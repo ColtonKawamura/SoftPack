@@ -26,6 +26,17 @@ itself is 0.8 s; the encoded MP4 is 4.3 MB against 3.4 MB. Choose `:flat` for a 
 small frames, or when a flat fill is what a figure wants; keep `:ball` when the movie is
 the page-sized picture, because the contacts are what a reader looks for.
 
+```@raw html
+<video autoplay loop muted playsinline poster="shading_poster.png" width="100%">
+  <source src="shading_side_by_side.mp4" type="video/mp4">
+  The poster frame shows both shadings side by side; the movie needs a browser that plays
+  MP4.
+</video>
+```
+
+*The same run and the same 351 frames, left with `shading = :ball` and right with
+`shading = :flat`; both are 800 pixels square at 20 frames per second.*
+
 A movie adds little to the run time: a 720-pixel frame of 256 disks takes about 5 ms, so
 a frame every 250 steps over 87,757 steps costs about 2.5 s. The frames are large (about
 1 MB each as PPM at 640 pixels) but they live in the temporary directory and only the
@@ -52,7 +63,7 @@ packing = pack(             # run the packing
         every = 500,        # steps between frames
         size = 720,         # frames 720 pixels wide
         fps = 30,           # 30 frames per second
-        shading = :flat,    # one color per particle: the cheaper render
+        shading = :ball,    # lit particles, the default
     ),                      # end of Movie call
     particles_count = 256,  # number of particles
     seed = 1,               # fixed random seed
