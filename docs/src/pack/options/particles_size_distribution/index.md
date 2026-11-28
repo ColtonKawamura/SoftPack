@@ -44,17 +44,17 @@ For now these sections are on the wiki.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                 # load the package
 
-packing = pack(
-    particles_size_distribution = Bidisperse(
-        diameter_small = 1.0,
-        diameter_ratio = 1.4,
-        fraction_small = 0.5,
-    ),
-    seed = 1,
-)
-packing.diameters
+packing = pack(                                # run the packing
+    particles_size_distribution = Bidisperse(  # the default two-diameter mixture
+        diameter_small = 1.0,                  # small diameter; sets the length unit
+        diameter_ratio = 1.4,                  # large diameter divided by small
+        fraction_small = 0.5,                  # half the particles are small
+    ),                                         # end of Bidisperse call
+    seed = 1,                                  # fixed random seed
+)                                              # end of pack call
+packing.diameters                              # the drawn diameters
 ```
 
 ## References

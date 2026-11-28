@@ -28,11 +28,11 @@ ensemble silently.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                # load the package
 
-packing = pack(
+packing = pack(               # run the packing
     failure_action = :error,  # throw PackingError instead of warning
-    particles_count = 256,
-    seed = 1,
-)
+    particles_count = 256,    # number of particles
+    seed = 1,                 # fixed random seed
+)                             # end of pack call
 ```

@@ -46,16 +46,16 @@ For now these sections are on the wiki.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                          # load the package
 
-packing = pack(
-    particles_size_distribution = UniformPolydisperse(
-        diameter_mean = 1.0,  # mean diameter; sets the length unit
-        spread = 0.2,         # diameters in [0.8, 1.2]
-    ),
-    seed = 1,
-)
-packing.diameters
+packing = pack(                                         # run the packing
+    particles_size_distribution = UniformPolydisperse(  # diameters spread around a mean
+        diameter_mean = 1.0,                            # mean diameter; sets the length unit
+        spread = 0.2,                                   # diameters in [0.8, 1.2]
+    ),                                                  # end of UniformPolydisperse call
+    seed = 1,                                           # fixed random seed
+)                                                       # end of pack call
+packing.diameters                                       # the drawn diameters
 ```
 
 ## References

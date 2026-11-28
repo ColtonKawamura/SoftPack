@@ -28,18 +28,18 @@ why the benchmark runs use `:always` for a tight tolerance.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                   # load the package
 
-packing = pack(
-    algorithm = DampedDynamics(
-        drag = StokesDrag(
-            velocity = 1.0,  # rate on the translational velocity
-            spin = 0.5,      # rate on the spin
-            during = :always,
-        ),
-    ),
-    particles_count = 64,
-    seed = 1,
-)
-packing.converged
+packing = pack(                  # run the packing
+    algorithm = DampedDynamics(  # damped dynamics
+        drag = StokesDrag(       # add Stokes drag
+            velocity = 1.0,      # rate on the translational velocity
+            spin = 0.5,          # rate on the spin
+            during = :always,    # drag on for the whole run
+        ),                       # end of StokesDrag call
+    ),                           # end of DampedDynamics call
+    particles_count = 64,        # small, fast example
+    seed = 1,                    # fixed random seed
+)                                # end of pack call
+packing.converged                # true if the run met the stopping test
 ```

@@ -24,19 +24,19 @@ normal force; the alternative `:total` is designed but not implemented.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                     # load the package
 
-packing = pack(
-    algorithm = DampedDynamics(
-        damping = ContactDamping(
-            normal = 0.98,
-            tangential = 0.98,
-        ),
-    ),
-    particles_count = 64,
-    seed = 1,
-)
-packing.converged
+packing = pack(                    # run the packing
+    algorithm = DampedDynamics(    # damped dynamics
+        damping = ContactDamping(  # dashpot on every contact
+            normal = 0.98,         # normal damping ratio
+            tangential = 0.98,     # tangential damping ratio
+        ),                         # end of ContactDamping call
+    ),                             # end of DampedDynamics call
+    particles_count = 64,          # small, fast example
+    seed = 1,                      # fixed random seed
+)                                  # end of pack call
+packing.converged                  # true if the run met the stopping test
 ```
 
 ## References

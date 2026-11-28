@@ -16,12 +16,12 @@ packing's own rule is in `packing.settings.rattlers`, and its result is
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                 # load the package
 
-packing = pack(
-    particles_count = 64,
-    seed = 1,
-)
-mask = find_rattlers(packing, ContactCount())
-count(mask)
+packing = pack(                                # run the packing
+    particles_count = 64,                      # small, fast example
+    seed = 1,                                  # fixed random seed
+)                                              # end of pack call
+mask = find_rattlers(packing, ContactCount())  # apply a rule to the finished packing
+count(mask)                                    # number of rattlers
 ```

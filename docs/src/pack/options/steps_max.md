@@ -25,12 +25,12 @@ cap.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    steps_max = 10^7,  # cap per call
-    particles_count = 256,
-    seed = 1,
-)
-packing.steps
+packing = pack(             # run the packing
+    steps_max = 10^7,       # cap per call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.steps               # steps the call took
 ```

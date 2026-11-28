@@ -37,13 +37,13 @@ their particles at the surface of the fluctuation; the rise is 0.0023 from 256 t
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack               # load the package
 
-packing = pack(
+packing = pack(              # run the packing
     particles_count = 1024,  # four times the default
-    seed = 1,
-)
-packing.packing_fraction
+    seed = 1,                # fixed random seed
+)                            # end of pack call
+packing.packing_fraction     # measured packing fraction
 ```
 
 ## References

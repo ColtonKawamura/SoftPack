@@ -20,14 +20,14 @@ None.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                # load the package
 
-packing = pack(
-    rattlers = TwoContact(),
-    particles_count = 256,
-    seed = 1,
-)
-count(packing.rattlers)
+packing = pack(               # run the packing
+    rattlers = TwoContact(),  # drop every particle with two contacts
+    particles_count = 256,    # number of particles
+    seed = 1,                 # fixed random seed
+)                             # end of pack call
+count(packing.rattlers)       # number of rattlers
 ```
 
 ## References

@@ -26,16 +26,16 @@ is inside the band. A test that never holds runs until `steps_max` and the run r
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                         # load the package
 
-packing = pack(
-    convergence = LeidenAcceleration(
-        tolerance = 1e-10,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.converged
+packing = pack(                        # run the packing
+    convergence = LeidenAcceleration(  # stop when every acceleration is small
+        tolerance = 1e-10,             # relative to the contact acceleration
+    ),                                 # end of LeidenAcceleration call
+    particles_count = 256,             # number of particles
+    seed = 1,                          # fixed random seed
+)                                      # end of pack call
+packing.converged                      # true if the run met the stopping test
 ```
 
 ## References

@@ -39,16 +39,16 @@ $10^{-6}$ 71,000 and $10^{-8}$ 87,000.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                    # load the package
 
-packing = pack(
-    convergence = RelativeForce(
-        tolerance = 1e-8,  # max force divided by the mean contact force
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.force_residual
+packing = pack(                   # run the packing
+    convergence = RelativeForce(  # force-balance test (default)
+        tolerance = 1e-8,         # max force divided by the mean contact force
+    ),                            # end of RelativeForce call
+    particles_count = 256,        # number of particles
+    seed = 1,                     # fixed random seed
+)                                 # end of pack call
+packing.force_residual            # final relative force residual
 ```
 
 ## References

@@ -27,14 +27,14 @@ the fourth decimal.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                  # load the package
 
-packing = pack(
+packing = pack(                 # run the packing
     pressure_tolerance = 1e-4,  # relative band around the target
-    particles_count = 256,
-    seed = 1,
-)
-packing.pressure
+    particles_count = 256,      # number of particles
+    seed = 1,                   # fixed random seed
+)                               # end of pack call
+packing.pressure                # final contact pressure
 ```
 
 ## References

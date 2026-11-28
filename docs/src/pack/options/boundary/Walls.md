@@ -31,16 +31,16 @@ the design leaves that open for `Walls`.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    boundary = Walls(
-        friction = false,  # normal wall contacts only
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.packing_fraction
+packing = pack(             # run the packing
+    boundary = Walls(       # rigid walls on every side
+        friction = false,   # normal wall contacts only
+    ),                      # end of Walls call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.packing_fraction    # measured packing fraction
 ```
 
 ## References

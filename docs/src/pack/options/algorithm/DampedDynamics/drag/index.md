@@ -21,16 +21,16 @@ contact dashpots cannot slow down is brought to rest by the drag.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                   # load the package
 
-packing = pack(
-    algorithm = DampedDynamics(
-        drag = StokesDrag(
-            velocity = 1.0,
-        ),
-    ),
-    particles_count = 64,
-    seed = 1,
-)
-packing.converged
+packing = pack(                  # run the packing
+    algorithm = DampedDynamics(  # damped dynamics
+        drag = StokesDrag(       # Stokes drag on every particle
+            velocity = 1.0,      # drag rate on the velocity
+        ),                       # end of StokesDrag call
+    ),                           # end of DampedDynamics call
+    particles_count = 64,        # small, fast example
+    seed = 1,                    # fixed random seed
+)                                # end of pack call
+packing.converged                # true if the run met the stopping test
 ```

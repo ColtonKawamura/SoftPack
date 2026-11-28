@@ -17,12 +17,12 @@ rule needs it. To test a rule on a finished packing without repacking, use
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                             # load the package
 
-packing = pack(
+packing = pack(                            # run the packing
     rattlers = p -> p.forces[1, :] .== 0,  # x force per particle
-    particles_count = 256,
-    seed = 1,
-)
-count(packing.rattlers)
+    particles_count = 256,                 # number of particles
+    seed = 1,                              # fixed random seed
+)                                          # end of pack call
+count(packing.rattlers)                    # number of rattlers
 ```

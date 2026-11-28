@@ -17,12 +17,12 @@ only when your function returns `true` and the pressure is inside the band.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                    # load the package
 
-packing = pack(
-    convergence = state -> state.step >= 10_000,
-    particles_count = 64,
-    seed = 1,
-)
-packing.converged
+packing = pack(                                   # run the packing
+    convergence = state -> state.step >= 10_000,  # your own rule of the RunState
+    particles_count = 64,                         # small, fast example
+    seed = 1,                                     # fixed random seed
+)                                                 # end of pack call
+packing.converged                                 # true if the run met the stopping test
 ```

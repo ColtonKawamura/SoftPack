@@ -17,16 +17,16 @@ answer decides whether the next step grows, shrinks or stays.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                        # load the package
 
-packing = pack(
-    protocol = IsotropicCompression(
-        strain_step = 5e-3,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.strain_step_final
+packing = pack(                       # run the packing
+    protocol = IsotropicCompression(  # shrink the box in isotropic steps
+        strain_step = 5e-3,           # half the default first shrink
+    ),                                # end of IsotropicCompression call
+    particles_count = 256,            # number of particles
+    seed = 1,                         # fixed random seed
+)                                     # end of pack call
+packing.strain_step_final             # box strain at the end
 ```
 
 ## References

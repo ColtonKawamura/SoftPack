@@ -25,18 +25,18 @@ tangential stiffness at every overlap.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                       # load the package
 
-packing = pack(
-    contact = Hertzian(),
-    friction = Mindlin(
-        friction_coefficient = 0.3,
-        poisson_ratio = 0.0,  # eta = 1, so k_t = k_n
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.contact_number
+packing = pack(                      # run the packing
+    contact = Hertzian(),            # Mindlin needs a Hertzian normal law
+    friction = Mindlin(              # Hertz-Mindlin tangential spring
+        friction_coefficient = 0.3,  # mu = 0.3
+        poisson_ratio = 0.0,         # eta = 1, so k_t = k_n
+    ),                               # end of Mindlin call
+    particles_count = 256,           # number of particles
+    seed = 1,                        # fixed random seed
+)                                    # end of pack call
+packing.contact_number               # mean contacts per particle
 ```
 
 ## References

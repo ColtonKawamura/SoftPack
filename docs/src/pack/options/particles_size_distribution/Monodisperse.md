@@ -32,17 +32,17 @@ For now these sections are on the wiki.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                   # load the package
 
-packing = pack(
-    dimension = 3,  # monodisperse disks crystallize in 2D
-    particles_count = 512,
-    particles_size_distribution = Monodisperse(
-        diameter = 1.0,  # every particle has this diameter
-    ),
-    seed = 1,
-)
-packing.packing_fraction
+packing = pack(                                  # run the packing
+    dimension = 3,                               # monodisperse disks crystallize in 2D
+    particles_count = 512,                       # more particles for better statistics
+    particles_size_distribution = Monodisperse(  # one diameter for every particle
+        diameter = 1.0,                          # every particle has this diameter
+    ),                                           # end of Monodisperse call
+    seed = 1,                                    # fixed random seed
+)                                                # end of pack call
+packing.packing_fraction                         # measured packing fraction
 ```
 
 ## References

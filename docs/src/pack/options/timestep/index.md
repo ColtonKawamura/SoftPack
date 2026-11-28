@@ -21,14 +21,14 @@ also accepted; it is interpreted in units of $\sqrt{m_{\mathrm{min}}/k}$.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    timestep = 0.02,  # a fixed step, in units of sqrt(m_min/k)
-    particles_count = 256,
-    seed = 1,
-)
-packing.timestep_start
+packing = pack(             # run the packing
+    timestep = 0.02,        # a fixed step, in units of sqrt(m_min/k)
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.timestep_start      # the initial time step
 ```
 
 ## References

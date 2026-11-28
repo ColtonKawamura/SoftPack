@@ -24,19 +24,19 @@ The default rate is 0.5 for both directions, a damping time of two in reduced un
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                   # load the package
 
-packing = pack(
-    algorithm = DampedDynamics(
-        damping = ViscousRate(
-            normal = 0.5,      # rate r_n
-            tangential = 0.5,  # rate r_t
-        ),
-    ),
-    particles_count = 64,
-    seed = 1,
-)
-packing.converged
+packing = pack(                  # run the packing
+    algorithm = DampedDynamics(  # damped dynamics
+        damping = ViscousRate(   # dashpot at a fixed rate per mass
+            normal = 0.5,        # normal rate, inverse time
+            tangential = 0.5,    # tangential rate, inverse time
+        ),                       # end of ViscousRate call
+    ),                           # end of DampedDynamics call
+    particles_count = 64,        # small, fast example
+    seed = 1,                    # fixed random seed
+)                                # end of pack call
+packing.converged                # true if the run met the stopping test
 ```
 
 ## References

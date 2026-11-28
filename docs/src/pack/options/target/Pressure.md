@@ -42,14 +42,14 @@ Both `Pressure()` and `Pressure(1e-3)` work.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                # load the package
 
-packing = pack(
+packing = pack(               # run the packing
     target = Pressure(1e-4),  # compress until the contact pressure is 1e-4
-    particles_count = 256,
-    seed = 1,
-)
-packing.pressure
+    particles_count = 256,    # number of particles
+    seed = 1,                 # fixed random seed
+)                             # end of pack call
+packing.pressure              # final contact pressure
 ```
 
 ## References

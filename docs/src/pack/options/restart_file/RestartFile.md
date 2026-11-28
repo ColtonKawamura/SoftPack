@@ -25,16 +25,16 @@ written.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                   # load the package
 
-packing = pack(
-    restart_file = RestartFile(
-        "run.h5",
-        every = 10_000,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
+packing = pack(                  # run the packing
+    restart_file = RestartFile(  # save the run state during the run
+        "run.h5",                # the restart file to write
+        every = 10_000,          # steps between saves
+    ),                           # end of RestartFile call
+    particles_count = 256,       # number of particles
+    seed = 1,                    # fixed random seed
+)                                # end of pack call
 ```
 
 ## References

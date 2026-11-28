@@ -29,16 +29,16 @@ spheres in 3D. Other shapes are on the [Roadmap](../../../roadmap.md).
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    mass = Density(
-        density = 1.0,  # m_i = rho pi d_i^2/4 in 2D
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.masses
+packing = pack(             # run the packing
+    mass = Density(         # mass from a material density
+        density = 1.0,      # m_i = rho pi d_i^2/4 in 2D
+    ),                      # end of Density call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.masses              # the particle masses
 ```
 
 ## References

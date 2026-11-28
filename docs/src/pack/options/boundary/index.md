@@ -23,16 +23,16 @@ the surface, but not the physics of the contact law.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    boundary = Walls(
-        friction = true,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.packing_fraction
+packing = pack(             # run the packing
+    boundary = Walls(       # rigid walls instead of periodic
+        friction = true,    # frictional wall contacts (default)
+    ),                      # end of Walls call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.packing_fraction    # measured packing fraction
 ```
 
 ## References

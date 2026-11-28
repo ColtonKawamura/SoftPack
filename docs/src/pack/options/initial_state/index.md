@@ -17,16 +17,16 @@ random placement at rest is the simplest such state [Agnolin2007] and is the one
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                    # load the package
 
-packing = pack(
-    initial_state = Dilute(
-        packing_fraction = 0.20,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.packing_fraction
+packing = pack(                   # run the packing
+    initial_state = Dilute(       # start from a dilute random placement
+        packing_fraction = 0.20,  # a looser start than the default
+    ),                            # end of Dilute call
+    particles_count = 256,        # number of particles
+    seed = 1,                     # fixed random seed
+)                                 # end of pack call
+packing.packing_fraction          # measured packing fraction
 ```
 
 ## References

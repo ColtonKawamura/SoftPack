@@ -43,13 +43,13 @@ invalid setting raises an error at the call rather than after a minute of packin
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-params = PackParams(
-    dimension = 3,
-    particles_count = 512,
-    seed = 7,
-)
-packing = pack(params)
-packing.packing_fraction
+params = PackParams(        # build one reusable set of settings
+    dimension = 3,          # spheres in a cube
+    particles_count = 512,  # number of particles
+    seed = 7,               # random seed of the run
+)                           # end of PackParams call
+packing = pack(params)      # run the packing from those settings
+packing.packing_fraction    # measured packing fraction
 ```

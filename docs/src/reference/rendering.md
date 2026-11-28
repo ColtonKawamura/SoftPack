@@ -35,14 +35,14 @@ Pass `markers = true` or `markers = false` to `render_frame!` or to `render_pack
 force the lines on or off; the default `nothing` follows the friction setting.
 
 ```
-render_packing("packing.ppm", packing; size = 720)
-SoftPack.render_packing("packing.ppm", packing, markers = false)
+render_packing("packing.ppm", packing; size = 720)                # one frame, 720 pixels wide
+SoftPack.render_packing("packing.ppm", packing, markers = false)  # same frame, no rotation lines
 ```
 
 ## Movies
 
 ```julia
-pack(movie = Movie("packing.mp4"; every = 500, size = 720, fps = 30))
+pack(movie = Movie("packing.mp4"; every = 500, size = 720, fps = 30))  # a movie, a frame every 500 steps
 ```
 
 A `Movie` renders a frame every `every` steps (or every elapsed interval) into a

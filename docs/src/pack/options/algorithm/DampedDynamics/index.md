@@ -35,24 +35,24 @@ $5\times10^5$ steps, while FIRE does in about $10^5$. Use a looser tolerance or
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                   # load the package
 
-packing = pack(
-    algorithm = DampedDynamics(
-        damping = ContactDamping(
-            normal = 0.98,
-            tangential = 0.98,
-        ),
-        drag = StokesDrag(
-            velocity = 1.0,
-            during = :compression,
-        ),
-        integrator = :centered_velocity_verlet,
-    ),
-    particles_count = 64,
-    seed = 1,
-)
-packing.converged
+packing = pack(                                  # run the packing
+    algorithm = DampedDynamics(                  # damped dynamics, a real trajectory
+        damping = ContactDamping(                # one dashpot per contact
+            normal = 0.98,                       # normal damping ratio
+            tangential = 0.98,                   # tangential damping ratio
+        ),                                       # end of ContactDamping call
+        drag = StokesDrag(                       # add Stokes drag
+            velocity = 1.0,                      # drag rate on the velocity
+            during = :compression,               # drag only while compressing
+        ),                                       # end of StokesDrag call
+        integrator = :centered_velocity_verlet,  # damping treated implicitly
+    ),                                           # end of DampedDynamics call
+    particles_count = 64,                        # small, fast example
+    seed = 1,                                    # fixed random seed
+)                                                # end of pack call
+packing.converged                                # true if the run met the stopping test
 ```
 
 ## References

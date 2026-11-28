@@ -20,14 +20,14 @@ Nothing is recorded by default (**SoftPack choice**).
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    movie = Movie(
-        "packing.mp4",
-        every = 1_000,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
+packing = pack(             # run the packing
+    movie = Movie(          # render a movie of the run
+        "packing.mp4",      # the movie file to write
+        every = 1_000,      # steps between frames
+    ),                      # end of Movie call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
 ```

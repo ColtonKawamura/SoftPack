@@ -22,14 +22,14 @@ is $z_\text{iso} = 2D$ frictionless and $D + 1$ with friction.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
+packing = pack(             # run the packing
     dimension = 3,          # 2 gives disks, 3 gives spheres
     particles_count = 512,  # more particles for a 3D fluctuation
-    seed = 1,
-)
-packing.packing_fraction
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.packing_fraction    # measured packing fraction
 ```
 
 In 3D use more particles than in 2D for the same quality: the surface-to-volume ratio of

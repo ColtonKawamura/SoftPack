@@ -47,16 +47,16 @@ with its complement.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                # load the package
 
-packing = pack(
-    rattlers = ContactCount(
-        cone_test = true,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-count(packing.rattlers)
+packing = pack(               # run the packing
+    rattlers = ContactCount(  # the default contact-count rule
+        cone_test = true,     # test the friction cones too
+    ),                        # end of ContactCount call
+    particles_count = 256,    # number of particles
+    seed = 1,                 # fixed random seed
+)                             # end of pack call
+count(packing.rattlers)       # number of rattlers
 ```
 
 ## References

@@ -26,17 +26,17 @@ at a loose tolerance. `ForceFloor()` puts the threshold where you set it.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    rattlers = ForceFloor(
-        floor = 1e-3,
-        cone_test = true,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-count(packing.rattlers)
+packing = pack(             # run the packing
+    rattlers = ForceFloor(  # drop contacts below a force floor
+        floor = 1e-3,       # a thousandth of the mean force
+        cone_test = true,   # test the friction cones too
+    ),                      # end of ForceFloor call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+count(packing.rattlers)     # number of rattlers
 ```
 
 ## References

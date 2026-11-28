@@ -29,7 +29,7 @@ wall tangential springs, and four exported accessors had no method for a `Packin
 To rerun it:
 
 ```
-julia --project=. benchmarks/coverage.jl
+julia --project=. benchmarks/coverage.jl  # run the coverage sweep
 ```
 
 The run takes about six minutes. `benchmarks/coverage.md` lists what each section varies

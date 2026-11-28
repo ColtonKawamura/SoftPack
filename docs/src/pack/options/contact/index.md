@@ -29,16 +29,16 @@ time step of the run; it does not change the jamming packing fraction.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    contact = Hertzian(
-        stiffness = 1.0,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.packing_fraction
+packing = pack(             # run the packing
+    contact = Hertzian(     # Hertzian contact law
+        stiffness = 1.0,    # prefactor k in f_n = k delta^(3/2)
+    ),                      # end of Hertzian call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.packing_fraction    # measured packing fraction
 ```
 
 ## References

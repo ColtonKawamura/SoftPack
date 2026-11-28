@@ -25,18 +25,18 @@ for every acceptance.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                    # load the package
 
-packing = pack(
-    convergence = RestartTest(
-        watch = 2000,        # steps after zeroing the velocities
-        growth = 2.0,        # allowed force growth
-        energy_tolerance = 1e-8,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.converged
+packing = pack(                   # run the packing
+    convergence = RestartTest(    # force test, then a restart check
+        watch = 2000,             # steps after zeroing the velocities
+        growth = 2.0,             # allowed force growth
+        energy_tolerance = 1e-8,  # kinetic energy scale
+    ),                            # end of RestartTest call
+    particles_count = 256,        # number of particles
+    seed = 1,                     # fixed random seed
+)                                 # end of pack call
+packing.converged                 # true if the run met the stopping test
 ```
 
 ## References

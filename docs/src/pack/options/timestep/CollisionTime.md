@@ -41,16 +41,16 @@ distribution; with the default stiffness and equal masses, a fixed 0.02 correspo
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                 # load the package
 
-packing = pack(
-    timestep = CollisionTime(
-        fraction = 1/50,  # Delta t = t_col / 50
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.timestep_start
+packing = pack(                # run the packing
+    timestep = CollisionTime(  # derive the step from the contact time
+        fraction = 1/50,       # Delta t = t_col / 50
+    ),                         # end of CollisionTime call
+    particles_count = 256,     # number of particles
+    seed = 1,                  # fixed random seed
+)                              # end of pack call
+packing.timestep_start         # the initial time step
 ```
 
 ## References

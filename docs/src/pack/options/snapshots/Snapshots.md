@@ -19,14 +19,14 @@ intermediate states matter for analysis but a movie does not.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                        # load the package
 
-packing = pack(
-    snapshots = Snapshots(
-        every = 5_000,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-write_packing("packing.h5", packing)
+packing = pack(                       # run the packing
+    snapshots = Snapshots(            # store positions during the run
+        every = 5_000,                # steps between snapshots
+    ),                                # end of Snapshots call
+    particles_count = 256,            # number of particles
+    seed = 1,                         # fixed random seed
+)                                     # end of pack call
+write_packing("packing.h5", packing)  # write the snapshots into the file
 ```

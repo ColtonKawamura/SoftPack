@@ -37,16 +37,16 @@ $\mu = 0.3$ and $0.7825$ at $\mu = 0.5$, against $0.8387$ frictionless.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                       # load the package
 
-packing = pack(
-    friction = CundallStrack(
-        friction_coefficient = 0.3,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.packing_fraction
+packing = pack(                      # run the packing
+    friction = CundallStrack(        # tangential spring with a Coulomb cap
+        friction_coefficient = 0.3,  # mu = 0.3
+    ),                               # end of CundallStrack call
+    particles_count = 256,           # number of particles
+    seed = 1,                        # fixed random seed
+)                                    # end of pack call
+packing.packing_fraction             # measured packing fraction
 ```
 
 ## References

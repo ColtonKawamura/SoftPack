@@ -30,10 +30,10 @@ The `particles` group holds the remaining particles after the rattler rule; with
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                  # load the package
 
-packing = pack(particles_count = 64, seed = 1)
-write_packing("packing.csv", packing)  # CSV from the extension
+packing = pack(particles_count = 64, seed = 1)  # a small packing to write
+write_packing("packing.csv", packing)           # CSV from the extension
 ```
 
 ## References

@@ -45,11 +45,11 @@ For now these sections are on the wiki.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                   # load the package
 
-packing = pack(
+packing = pack(                                  # run the packing
     particles_diameters = [1.0, 1.4, 1.0, 1.4],  # one diameter per particle
-    seed = 1,
-)
-packing.diameters
+    seed = 1,                                    # fixed random seed
+)                                                # end of pack call
+packing.diameters                                # the diameters as given
 ```

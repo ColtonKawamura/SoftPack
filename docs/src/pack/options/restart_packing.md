@@ -31,13 +31,13 @@ $10^{-8}$ without paying for the first part twice.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                   # load the package
 
-packing = pack(
-    restart_packing = "run.h5",
-    steps_max = 10^7,
-)
-packing.converged
+packing = pack(                  # run the packing
+    restart_packing = "run.h5",  # continue the run from this file
+    steps_max = 10^7,            # fresh step budget
+)                                # end of pack call
+packing.converged                # true if the run met the stopping test
 ```
 
 ## References

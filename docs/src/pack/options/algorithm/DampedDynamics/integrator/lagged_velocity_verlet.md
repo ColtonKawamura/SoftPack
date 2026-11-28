@@ -21,16 +21,16 @@ None; the integrator is chosen by name.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                 # load the package
 
-packing = pack(
-    algorithm = DampedDynamics(
-        integrator = :lagged_velocity_verlet,
-    ),
-    particles_count = 64,
-    seed = 1,
-)
-packing.converged
+packing = pack(                                # run the packing
+    algorithm = DampedDynamics(                # damped dynamics
+        integrator = :lagged_velocity_verlet,  # damping from the previous step's velocities
+    ),                                         # end of DampedDynamics call
+    particles_count = 64,                      # small, fast example
+    seed = 1,                                  # fixed random seed
+)                                              # end of pack call
+packing.converged                              # true if the run met the stopping test
 ```
 
 ## References

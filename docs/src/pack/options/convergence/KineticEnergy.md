@@ -32,17 +32,17 @@ so with FIRE the plain force test is the natural one.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                     # load the package
 
-packing = pack(
+packing = pack(                    # run the packing
     algorithm = DampedDynamics(),  # velocities are physical
-    convergence = KineticEnergy(
-        tolerance = 1e-8,
-    ),
-    particles_count = 64,
-    seed = 1,
-)
-packing.converged
+    convergence = KineticEnergy(   # stop when the packing is at rest
+        tolerance = 1e-8,          # relative to the target-pressure energy
+    ),                             # end of KineticEnergy call
+    particles_count = 64,          # small, fast example
+    seed = 1,                      # fixed random seed
+)                                  # end of pack call
+packing.converged                  # true if the run met the stopping test
 ```
 
 ## References

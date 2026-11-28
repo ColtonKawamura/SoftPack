@@ -27,16 +27,16 @@ time includes it.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    mass = Density(
-        density = 1.0,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.masses
+packing = pack(             # run the packing
+    mass = Density(         # mass from area or volume
+        density = 1.0,      # material density rho
+    ),                      # end of Density call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.masses              # the particle masses
 ```
 
 ## References

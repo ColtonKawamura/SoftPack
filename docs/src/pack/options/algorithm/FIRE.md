@@ -65,18 +65,18 @@ restart with a different seed or a looser tolerance is the way forward.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                      # load the package
 
-packing = pack(
-    algorithm = FIRE(
-        delay = 20,             # downhill steps before growth
-        timestep_grow = 1.1,
-        mixing_coefficient = 0.25,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.converged
+packing = pack(                     # run the packing
+    algorithm = FIRE(               # FIRE minimization
+        delay = 20,                 # downhill steps before growth
+        timestep_grow = 1.1,        # step grows by 10% downhill
+        mixing_coefficient = 0.25,  # starting mixing weight alpha
+    ),                              # end of FIRE call
+    particles_count = 256,          # number of particles
+    seed = 1,                       # fixed random seed
+)                                   # end of pack call
+packing.converged                   # true if the run met the stopping test
 ```
 
 ## References

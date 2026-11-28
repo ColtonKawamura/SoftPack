@@ -24,18 +24,18 @@ it is not the model of a contact, so its damping does not scale with the stiffne
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                              # load the package
 
-packing = pack(
-    algorithm = DampedDynamics(
-        damping = RelativeVelocityDamping(
-            rate = 0.5,  # one dashpot on the full relative velocity
-        ),
-    ),
-    particles_count = 64,
-    seed = 1,
-)
-packing.converged
+packing = pack(                             # run the packing
+    algorithm = DampedDynamics(             # damped dynamics
+        damping = RelativeVelocityDamping(  # one dashpot on the relative velocity
+            rate = 0.5,                     # dashpot rate, inverse time
+        ),                                  # end of RelativeVelocityDamping call
+    ),                                      # end of DampedDynamics call
+    particles_count = 64,                   # small, fast example
+    seed = 1,                               # fixed random seed
+)                                           # end of pack call
+packing.converged                           # true if the run met the stopping test
 ```
 
 ## References

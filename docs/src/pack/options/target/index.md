@@ -21,14 +21,14 @@ the pair contacts and, for a `Walls` box, the wall contacts.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                # load the package
 
-packing = pack(
+packing = pack(               # run the packing
     target = Pressure(1e-3),  # a looser, faster packing
-    particles_count = 256,
-    seed = 1,
-)
-packing.packing_fraction
+    particles_count = 256,    # number of particles
+    seed = 1,                 # fixed random seed
+)                             # end of pack call
+packing.packing_fraction      # measured packing fraction
 ```
 
 ## References

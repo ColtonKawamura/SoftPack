@@ -32,17 +32,17 @@ damped dynamics alike.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                       # load the package
 
-packing = pack(
-    friction = CundallStrack(
+packing = pack(                      # run the packing
+    friction = CundallStrack(        # linear tangential spring, Coulomb cap
         friction_coefficient = 0.3,  # mu in the Coulomb cap
         stiffness_ratio = :matched,  # k_t/k_n = 1/3 in 2D
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.contact_number
+    ),                               # end of CundallStrack call
+    particles_count = 256,           # number of particles
+    seed = 1,                        # fixed random seed
+)                                    # end of pack call
+packing.contact_number               # mean contacts per particle
 ```
 
 ## References

@@ -25,13 +25,13 @@ The result records the seed and the generator, so a packing file says how to rep
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    seed = 7,  # independent member of the ensemble
-    particles_count = 256,
-)
-packing.packing_fraction
+packing = pack(             # run the packing
+    seed = 7,               # independent member of the ensemble
+    particles_count = 256,  # number of particles
+)                           # end of pack call
+packing.packing_fraction    # measured packing fraction
 ```
 
 ## References

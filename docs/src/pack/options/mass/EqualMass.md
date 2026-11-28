@@ -25,16 +25,16 @@ Both `EqualMass()` and `EqualMass(mass = 2.0)` work.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    mass = EqualMass(
-        mass = 1.0,  # every particle has mass 1
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.masses[1]
+packing = pack(             # run the packing
+    mass = EqualMass(       # the same mass for every particle
+        mass = 1.0,         # every particle has mass 1
+    ),                      # end of EqualMass call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.masses[1]           # first particle's mass
 ```
 
 ## References

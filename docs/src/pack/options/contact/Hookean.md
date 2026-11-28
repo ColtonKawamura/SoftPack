@@ -51,16 +51,16 @@ records the difference).
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    contact = Hookean(
-        stiffness = 2.0,  # spring constant of every pair
-    ),
-    particles_count = 256,
-    seed = 1,
-)
-packing.packing_fraction
+packing = pack(             # run the packing
+    contact = Hookean(      # linear spring between two particles
+        stiffness = 2.0,    # spring constant of every pair
+    ),                      # end of Hookean call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
+packing.packing_fraction    # measured packing fraction
 ```
 
 Doubling the stiffness halves the elastic time scale, so the packer takes a smaller time

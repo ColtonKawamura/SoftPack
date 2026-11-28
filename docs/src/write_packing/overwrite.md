@@ -21,12 +21,12 @@ packing in place of a good one.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack                                  # load the package
 
-packing = pack(particles_count = 64, seed = 1)
-write_packing(
-    "packing.h5",
-    packing;
-    overwrite = true,
-)
+packing = pack(particles_count = 64, seed = 1)  # a small packing to write
+write_packing(                                  # write one Packing to disk
+    "packing.h5",                               # output path; HDF5 from the extension
+    packing;                                    # the Packing; the ; starts the keywords
+    overwrite = true,                           # replace an existing file
+)                                               # end of write_packing call
 ```

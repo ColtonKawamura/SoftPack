@@ -31,16 +31,16 @@ kept.
 ## Example
 
 ```julia
-using SoftPack
+using SoftPack              # load the package
 
-packing = pack(
-    movie = Movie(
-        "packing.mp4",
-        every = 500,
-        size = 720,
-        fps = 30,
-    ),
-    particles_count = 256,
-    seed = 1,
-)
+packing = pack(             # run the packing
+    movie = Movie(          # render a movie of the run
+        "packing.mp4",      # the movie file to write
+        every = 500,        # steps between frames
+        size = 720,         # frames 720 pixels wide
+        fps = 30,           # 30 frames per second
+    ),                      # end of Movie call
+    particles_count = 256,  # number of particles
+    seed = 1,               # fixed random seed
+)                           # end of pack call
 ```
