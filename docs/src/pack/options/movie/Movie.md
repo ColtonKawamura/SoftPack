@@ -21,7 +21,7 @@ stores each frame on its own, so a shaded movie is about ten times smaller as MP
 ball; `:flat` fills it with one color. Flat is the cheaper render, and the price is the
 contact cue: in a shaded frame a contact or a small gap reads from the shading, and in a
 flat one it has to be read from the background alone. Over the 351-frame movie of the
-default packing at 800 pixels, `:ball` takes 4.0 s and `:flat` 2.4 s, of which the packing
+default packing at 800 pixels, `:ball` takes 4.0 s and `:flat` 2.5 s, of which the packing
 itself is 0.8 s; the encoded MP4 is 4.3 MB against 3.4 MB. Choose `:flat` for a long run at
 small frames, or when a flat fill is what a figure wants; keep `:ball` when the movie is
 the page-sized picture, because the contacts are what a reader looks for.

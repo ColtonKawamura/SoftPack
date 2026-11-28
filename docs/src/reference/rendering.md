@@ -122,5 +122,5 @@ Rendering is a per-pixel loop in Julia and costs milliseconds per frame:
 
 A movie every 250 steps over the 87,757 step default run is 351 frames. End to end, the
 packing takes 0.76 s and the frames plus the encode take 4.0 s with `:ball` at 800 pixels
-and 2.4 s with `:flat`; the PPM frames are 3 bytes per pixel before encoding (1.9 MB at
+and 2.5 s with `:flat`; the PPM frames are 3 bytes per pixel before encoding (1.9 MB at
 800 pixels), they live in the temporary directory, and only the encoded movie is kept.
