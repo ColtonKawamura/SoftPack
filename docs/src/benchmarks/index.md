@@ -16,12 +16,19 @@ The checks answer three questions a reader should ask before trusting a packing:
 
 ## The default packing
 
-![Compression of the default 256-disk packing](packing.gif)
+```@raw html
+<video autoplay loop muted playsinline poster="packing_poster.png" width="100%">
+  <source src="packing.mp4" type="video/mp4">
+  The poster frame shows the finished packing; the movie needs a browser that plays MP4.
+</video>
+```
 
 *The default `pack()` run: 256 frictionless Hookean disks, 50:50 bidisperse with diameter
 ratio 1.4, compressed from $\varphi = 0.25$ to $P = 10^{-4}$. The frame is the periodic
-box; blue and orange mark the two diameters. The packing takes under a second; rendering
-and encoding this movie adds a few seconds.*
+box; blue and orange mark the two diameters, and every particle is shaded as a ball, so
+the contacts read as contacts. The movie is 800 pixels square at 20 frames per second,
+one frame every 250 steps. The packing takes under a second; rendering the 351 frames and
+encoding them adds about seven seconds.*
 
 The run ends at $\varphi = 0.8387$ and $z = 4.016$ after 12 rattlers are removed, against
 the literature values $\varphi_J \approx 0.84$ and $z_J = 4$ [OHern2003].

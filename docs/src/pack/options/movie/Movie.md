@@ -6,18 +6,21 @@ Recording is a **SoftPack choice**. Render a frame every `every` steps into a te
 `path` when the run ends. `every` can also be a wall-clock period. The frame
 is `size` pixels square; `fps` is the frame rate of the encoded movie.
 
-The renderer is the one of [`render_frame!`](../../../reference/rendering.md): disks or
-spheres with depth fog, wrapped at the edges of a periodic box, and a thin diameter line on
-every particle when the packing has friction, so the rotation is visible in the movie.
+The renderer is the one of [`render_frame!`](../../../reference/rendering.md): anti-aliased
+disks or spheres, shaded as balls, wrapped at the edges of a periodic box, and a thin
+diameter line on every particle when the packing has friction, so the rotation is visible
+in the movie.
 
 Encoding needs `ffmpeg` on the `PATH`. Without it the run still packs and the movie is
 skipped with a warning in `packing.control.warnings`; if encoding fails, the frame
-directory is kept and its path is reported, so the frames are not lost.
+directory is kept and its path is reported, so the frames are not lost. MP4 is the
+container to choose: the encoder builds the GIF palette from every frame, but a GIF still
+stores each frame on its own, so a shaded movie is about ten times smaller as MP4.
 
-A movie adds little to the run time: a 720-pixel frame of 256 disks takes 1.3 ms, so a
-frame every 500 steps over 87,000 steps costs about 0.2 s. The frames are large (about
-1.5 MB each as PPM) but they live in the temporary directory and only the encoded movie is
-kept.
+A movie adds little to the run time: a 720-pixel frame of 256 disks takes about 5 ms, so
+a frame every 250 steps over 87,757 steps costs about 2.5 s. The frames are large (about
+1 MB each as PPM at 640 pixels) but they live in the temporary directory and only the
+encoded movie is kept.
 
 ## Options
 

@@ -175,9 +175,14 @@ function finish_movie!(control::RunControl)
     end
     path = control.movie_path
     pattern = joinpath(control.movie_directory, "frame%06d.ppm")
+    # the anti-aliased, shaded frames have gradients; a plain palette quantizes them into
+    # visible bands, so build the palette from the whole movie and dither the mapping
     codec = endswith(lowercase(path), ".gif") ?
-        ["-filter_complex", "[0:v]split[a][b];[a]palettegen[p];[b][p]paletteuse"] :
-        ["-pix_fmt", "yuv420p", "-vcodec", "libx264"]
+        ["-filter_complex",
+         "[0:v]split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];" *
+         "[b][p]paletteuse=dither=sierra2_4a"] :
+        ["-pix_fmt", "yuv420p", "-vcodec", "libx264", "-crf", "18", "-preset", "medium",
+         "-movflags", "+faststart"]
     command = `ffmpeg -y -framerate $(control.movie_fps) -i $pattern $codec $path`
     result = try
         run(pipeline(command; stdout = devnull, stderr = devnull); wait = true)

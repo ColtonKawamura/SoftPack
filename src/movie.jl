@@ -2,18 +2,46 @@
 #  Movie frames (design §11): each frame is a PPM image drawn straight from the
 #  positions; ffmpeg turns the frames into the movie at the end of the run.
 #  A PPM needs no library, and ffmpeg is the only external tool.
+#
+#  The frame is anti-aliased (analytic one-pixel coverage, no supersampling) and,
+#  by default, every particle is shaded as a lit ball: a light from the upper
+#  left, a diffuse term, a specular highlight and a thin darker rim. Contacts and
+#  overlaps then read without transparency, which a flat fill cannot show.
+#  `shading = :flat` restores the plain fill for print figures that want it.
 # ---------------------------------------------------------------------------
 
 const SMALL_COLOR = (UInt8(70), UInt8(130), UInt8(180))
 const LARGE_COLOR = (UInt8(235), UInt8(145), UInt8(60))
 const MARKER_COLOR = (UInt8(30), UInt8(30), UInt8(30))
+const FRAME_COLOR = (UInt8(60), UInt8(60), UInt8(60))
+const BACKGROUND_COLOR = (UInt8(255), UInt8(255), UInt8(255))
+
+# light from the upper left and in front of the page, unit length
+const LIGHT = (-0.42, 0.55, 0.72)
+# the half vector between LIGHT and the view direction (0, 0, 1)
+const HALF = (-0.226, 0.297, 0.928)
 
 """
-    render_frame!(path, system, size; markers = nothing, margin = 0.0)
+    render_frame!(path, system, size; markers = nothing, margin = 0.0,
+                  shading = :ball, background = (255, 255, 255))
 
 Draw the current state as a `size` by `size` PPM image: disks (2D) or spheres seen from
-above (3D, with the far particles drawn first, smaller and fainter), coloured by diameter,
-with a frame for walls. No axes, no labels.
+above (3D), coloured by diameter, with a frame for walls. No axes, no labels.
+
+Edges are anti-aliased by covering each boundary pixel in proportion to the area of the
+particle inside it, so a still or a movie frame has no stair-stepped rim at any size.
+
+`shading = :ball` (the default) lights every particle as a ball from the upper left: a
+diffuse term, a specular highlight and a thin darker rim. The silhouette is exactly the
+particle's diameter, so the size stays readable, and a contact or a small gap reads from
+the shading instead of from a colour change. `shading = :flat` fills each particle with
+one colour, the way a print figure often does; it is cheaper, and it hides nothing behind
+a gradient. `background` sets the colour behind the particles.
+
+In 3D the particles are drawn in orthographic projection, far ones first, so a sphere
+behind another is occluded by it, and the far ones are faded slightly toward the
+background to give the depth a cue. Their drawn diameter is the true diameter: the depth
+does not shrink them, because the view has no perspective.
 
 When the system carries friction, every particle also gets a thin dark line through its
 diameter, at the particle's own rotation angle, so the rotation is visible in a movie or
@@ -33,9 +61,16 @@ vector with Rodrigues' formula and then projected on the image plane.
 """
 function render_frame!(path::AbstractString, s::System{D}, size::Int;
                        markers::Union{Bool,Nothing} = nothing,
-                       margin::Float64 = 0.0) where {D}
+                       margin::Float64 = 0.0,
+                       shading::Symbol = :ball,
+                       background::NTuple{3,<:Integer} = BACKGROUND_COLOR) where {D}
     draw_markers = markers === nothing ? s.friction !== nothing : markers
-    image = fill(UInt8(255), 3, size, size)
+    shading in (:ball, :flat) ||
+        throw(ArgumentError("shading must be :ball or :flat, got :$shading"))
+    image = Array{Float32}(undef, 3, size, size)
+    image[1, :, :] .= Float32(background[1])
+    image[2, :, :] .= Float32(background[2])
+    image[3, :, :] .= Float32(background[3])
     scale = size / (s.side + 2 * margin)
     order = collect(eachindex(s.positions))
     if D == 3
@@ -46,14 +81,10 @@ function render_frame!(path::AbstractString, s::System{D}, size::Int;
         x = (s.positions[i][1] + margin) * scale
         y = (s.positions[i][2] + margin) * scale
         radius = 0.5 * s.diameters[i] * scale
-        depth = D == 3 ? 0.7 + 0.3 * (s.positions[i][3] / s.side) : 1.0
-        radius *= depth
         color = s.diameters[i] >= 0.9 * diameter_max ? LARGE_COLOR : SMALL_COLOR
-        # in 3D, fog the far spheres toward white so the depth is readable
-        fog = D == 3 ? 0.35 + 0.65 * (s.positions[i][3] / s.side) : 1.0
-        triple = (UInt8(round(Int, fog * color[1] + (1 - fog) * 252)),
-                  UInt8(round(Int, fog * color[2] + (1 - fog) * 252)),
-                  UInt8(round(Int, fog * color[3] + (1 - fog) * 252)))
+        # in 3D the far spheres fade a little toward the background; the fade is
+        # small, because the shading already carries the depth
+        fade = D == 3 ? 0.12 * (1 - s.positions[i][3] / s.side) : 0.0
         # a periodic box wraps particles that cross the frame, so draw the copies too;
         # with a margin the frame is wider than the box, so the copies would be dishonest
         xs = Float64[x]
@@ -65,37 +96,38 @@ function render_frame!(path::AbstractString, s::System{D}, size::Int;
             y + radius > size && push!(ys, y - size)
         end
         ux, uy, visibility = draw_markers ? marker_direction(s, i) : (1.0, 0.0, 0.0)
-        marker = draw_markers ?
-            ntuple(_ -> UInt8(round(Int, fog * MARKER_COLOR[1] + (1 - fog) * 252)), 3) :
-            triple
         thickness = max(1, round(Int, radius / 12))
         for dx in xs, dy in ys
-            draw_disk!(image, dx, dy, radius, triple, size)
+            draw_ball!(image, dx, dy, radius, color, size, shading, fade, background)
             draw_markers || continue
             if visibility < 1 / 6
-                draw_disk!(image, dx, dy, max(1.0, 0.18 * radius), marker, size)
+                draw_ball!(image, dx, dy, max(1.0, 0.18 * radius), MARKER_COLOR, size,
+                           :flat, fade, background)
             else
                 half = radius * min(visibility, 1.0)
                 draw_segment!(image, dx - half * ux, dy - half * uy,
-                              dx + half * ux, dy + half * uy, marker, thickness, size)
+                              dx + half * ux, dy + half * uy, MARKER_COLOR,
+                              thickness, size, fade, background)
             end
         end
     end
     if s.boundary isa Walls
-        border = (UInt8(60), UInt8(60), UInt8(60))
         low = round(Int, margin * scale) + 1
         high = round(Int, (margin + s.side) * scale)
-        draw_rectangle!(image, low, low, high, high, border)
+        draw_rectangle!(image, low, low, high, high, FRAME_COLOR,
+                        max(1, round(Int, size / 480)), size)
     end
     open(path, "w") do io
         write(io, "P6\n", string(size), " ", string(size), "\n255\n")
         bytes = Vector{UInt8}(undef, 3 * size * size)
         k = 1
         @inbounds for row in 1:size, column in 1:size
-            bytes[k] = image[1, row, column]
-            bytes[k + 1] = image[2, row, column]
-            bytes[k + 2] = image[3, row, column]
-            k += 3
+            pixel_row = size - row + 1
+            for channel in 1:3
+                value = round(Int, image[channel, pixel_row, column])
+                bytes[k] = UInt8(clamp(value, 0, 255))
+                k += 1
+            end
         end
         write(io, bytes)                            # row-major, red-green-blue
     end
@@ -131,91 +163,137 @@ function marker_direction(s::System, i::Int)
 end
 
 """
-    draw_disk!(image, x, y, radius, color, size)
+    blend_pixel!(image, column, row, color, alpha, size)
 
-Fill a disk into the image; `y` counts up from the bottom.
+Blend one pixel with `alpha` in `[0, 1]`; `row` counts up from the bottom.
 """
-function draw_disk!(image, x::Float64, y::Float64, radius::Float64, color, size::Int)
-    x_min = max(1, floor(Int, x - radius))
-    x_max = min(size, ceil(Int, x + radius))
-    y_min = max(1, floor(Int, y - radius))
-    y_max = min(size, ceil(Int, y + radius))
-    radius_squared = radius^2
+@inline function blend_pixel!(image, column::Int, row::Int, color, alpha::Float64,
+                              size::Int)
+    if 1 <= column <= size && 1 <= row <= size
+        pixel_row = size - row + 1
+        stay = 1 - alpha
+        @inbounds image[1, pixel_row, column] = alpha * color[1] + stay * image[1, pixel_row, column]
+        @inbounds image[2, pixel_row, column] = alpha * color[2] + stay * image[2, pixel_row, column]
+        @inbounds image[3, pixel_row, column] = alpha * color[3] + stay * image[3, pixel_row, column]
+    end
+    return nothing
+end
+
+"""
+    draw_ball!(image, x, y, radius, color, size, shading, fade, background)
+
+Fill one particle, anti-aliased at the rim. With `shading = :ball` the fill is the light
+on a sphere whose silhouette is the disc: the surface normal is recovered from the
+distance to the centre, a diffuse term follows `LIGHT`, a specular highlight follows
+`HALF`, and a thin darker rim separates the particle from its neighbours.
+"""
+function draw_ball!(image, x::Float64, y::Float64, radius::Float64, color, size::Int,
+                    shading::Symbol, fade::Float64, background)
+    x_min = max(1, floor(Int, x - radius - 1))
+    x_max = min(size, ceil(Int, x + radius + 1))
+    y_min = max(1, floor(Int, y - radius - 1))
+    y_max = min(size, ceil(Int, y + radius + 1))
+    x_min > x_max && return nothing
+    y_min > y_max && return nothing
+    ball = shading === :ball && radius >= 2.0
     @inbounds for row in y_min:y_max, column in x_min:x_max
         dx = column - x
         dy = row - y
-        if dx^2 + dy^2 <= radius_squared
-            pixel_row = size - row + 1
-            image[1, pixel_row, column] = color[1]
-            image[2, pixel_row, column] = color[2]
-            image[3, pixel_row, column] = color[3]
+        distance = sqrt(dx * dx + dy * dy)
+        alpha = radius + 0.5 - distance          # one-pixel coverage ramp at the rim
+        alpha <= 0 && continue
+        alpha > 1 && (alpha = 1.0)
+        r = Float32(color[1])
+        g = Float32(color[2])
+        b = Float32(color[3])
+        if ball
+            u = dx / radius
+            v = dy / radius
+            inside = 1 - (u * u + v * v)
+            nz = inside > 0 ? sqrt(inside) : 0.0
+            diffuse = u * LIGHT[1] + v * LIGHT[2] + nz * LIGHT[3]
+            diffuse > 0 || (diffuse = 0.0)
+            half = u * HALF[1] + v * HALF[2] + nz * HALF[3]
+            specular = half > 0 ? 0.30 * half^22 : 0.0
+            lambert = (0.30 + 0.70 * diffuse) * (0.80 + 0.20 * nz)
+            r = r * Float32(lambert) + Float32(255 * specular)
+            g = g * Float32(lambert) + Float32(255 * specular)
+            b = b * Float32(lambert) + Float32(255 * specular)
         end
+        if fade > 0
+            r = Float32((1 - fade) * r + fade * background[1])
+            g = Float32((1 - fade) * g + fade * background[2])
+            b = Float32((1 - fade) * b + fade * background[3])
+        end
+        blend_pixel!(image, column, row, (r, g, b), alpha, size)
     end
     return nothing
 end
 
 """
-    set_pixel!(image, column, row, color, size)
+    draw_segment!(image, x0, y0, x1, y1, color, thickness, size, fade, background)
 
-Set one pixel, if it lies inside the image; `row` counts up from the bottom.
-"""
-@inline function set_pixel!(image, column::Int, row::Int, color, size::Int)
-    if 1 <= column <= size && 1 <= row <= size
-        pixel_row = size - row + 1
-        @inbounds image[1, pixel_row, column] = color[1]
-        @inbounds image[2, pixel_row, column] = color[2]
-        @inbounds image[3, pixel_row, column] = color[3]
-    end
-    return nothing
-end
-
-"""
-    draw_segment!(image, x0, y0, x1, y1, color, thickness, size)
-
-Draw a straight segment `thickness` pixels wide between two points, sampling along the
-longer axis so the line has no gaps.
+Draw a straight segment `thickness` pixels wide between two points, anti-aliased by
+covering each pixel in proportion to its distance from the segment.
 """
 function draw_segment!(image, x0::Float64, y0::Float64, x1::Float64, y1::Float64,
-                       color, thickness::Int, size::Int)
-    steps = max(1, ceil(Int, max(abs(x1 - x0), abs(y1 - y0))))
-    half = (thickness - 1) / 2
-    for k in 0:steps
-        t = k / steps
-        x = x0 + t * (x1 - x0)
-        y = y0 + t * (y1 - y0)
-        for dy in -half:half, dx in -half:half
-            set_pixel!(image, round(Int, x + dx), round(Int, y + dy), color, size)
+                       color, thickness::Int, size::Int, fade::Float64, background)
+    half_width = max(0.5, thickness / 2)
+    reach = half_width + 1
+    x_min = max(1, floor(Int, min(x0, x1) - reach))
+    x_max = min(size, ceil(Int, max(x0, x1) + reach))
+    y_min = max(1, floor(Int, min(y0, y1) - reach))
+    y_max = min(size, ceil(Int, max(y0, y1) + reach))
+    ex = x1 - x0
+    ey = y1 - y0
+    length_squared = ex * ex + ey * ey
+    rgb = (Float32((1 - fade) * color[1] + fade * background[1]),
+           Float32((1 - fade) * color[2] + fade * background[2]),
+           Float32((1 - fade) * color[3] + fade * background[3]))
+    @inbounds for row in y_min:y_max, column in x_min:x_max
+        px = column - x0
+        py = row - y0
+        t = length_squared > 0 ? clamp((px * ex + py * ey) / length_squared, 0.0, 1.0) : 0.0
+        distance = hypot(px - t * ex, py - t * ey)
+        alpha = half_width + 0.5 - distance
+        alpha <= 0 && continue
+        alpha > 1 && (alpha = 1.0)
+        blend_pixel!(image, column, row, rgb, alpha, size)
+    end
+    return nothing
+end
+
+"""
+    draw_rectangle!(image, x_min, y_min, x_max, y_max, color, thickness, size)
+
+A `thickness` pixel rectangle at the image border.
+"""
+function draw_rectangle!(image, x_min::Int, y_min::Int, x_max::Int, y_max::Int, color,
+                         thickness::Int, size::Int)
+    for k in 0:(thickness - 1)
+        for column in x_min:x_max, row in (y_min + k, y_max - k)
+            blend_pixel!(image, column, row, color, 1.0, size)
+        end
+        for row in y_min:y_max, column in (x_min + k, x_max - k)
+            blend_pixel!(image, column, row, color, 1.0, size)
         end
     end
     return nothing
 end
 
 """
-    draw_rectangle!(image, x_min, y_min, x_max, y_max, color)
+    render_packing(path, packing; size = 1024, markers = nothing, margin = 0.0,
+                   shading = :ball, background = (255, 255, 255))
 
-A one-pixel rectangle at the image border.
+Draw a finished packing to a PPM image `path`. The marker and shading rules are the ones
+of [`render_frame!`](@ref).
 """
-function draw_rectangle!(image, x_min::Int, y_min::Int, x_max::Int, y_max::Int, color)
-    for column in x_min:x_max, row in (y_min, y_max)
-        pixel_row = size(image, 2) - row + 1
-        image[:, pixel_row, column] .= color
-    end
-    for row in y_min:y_max, column in (x_min, x_max)
-        pixel_row = size(image, 2) - row + 1
-        image[:, pixel_row, column] .= color
-    end
-    return nothing
-end
-
-"""
-    render_packing(path, packing; size = 640, markers = nothing)
-
-Draw a finished packing to a PPM image `path`. The marker rule is the one of
-[`render_frame!`](@ref).
-"""
-function render_packing(path::AbstractString, p::Packing; size::Int = 640,
+function render_packing(path::AbstractString, p::Packing; size::Int = 1024,
                         markers::Union{Bool,Nothing} = nothing,
-                        margin::Float64 = 0.0)
-    render_frame!(path, p.system, size; markers = markers, margin = margin)
+                        margin::Float64 = 0.0,
+                        shading::Symbol = :ball,
+                        background::NTuple{3,<:Integer} = BACKGROUND_COLOR)
+    render_frame!(path, p.system, size; markers = markers, margin = margin,
+                  shading = shading, background = background)
     return nothing
 end

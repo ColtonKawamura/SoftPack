@@ -608,6 +608,21 @@ end
         SoftPack.render_packing(joinpath(directory, "walled.ppm"), walled; size = 80,
                                 margin = 0.3)   # the border follows the box, not the frame
         @test isfile(joinpath(directory, "walled.ppm"))
+        # the shading and the background are part of the image, and both are keyword-set
+        flat = joinpath(directory, "flat.ppm")
+        SoftPack.render_packing(flat, p; size = 80, shading = :flat)
+        @test read(flat) != read(tight)
+        dark = joinpath(directory, "dark.ppm")
+        SoftPack.render_packing(dark, p; size = 80, background = (0, 0, 0))
+        @test read(dark) != read(tight)
+        @test_throws ArgumentError SoftPack.render_packing(
+            joinpath(directory, "bad.ppm"), p; size = 80, shading = :glossy)
+        # the rim is anti-aliased: the flat frame holds intermediate colors the fill
+        # and the background alone cannot produce
+        header = length("P6\n80 80\n255\n")
+        bytes = read(flat)[(header + 1):end]
+        colors = Set(Tuple(bytes[3i - 2:3i]) for i in 1:div(length(bytes), 3))
+        @test length(colors) > 8             # far more than the two fills plus white
     end
 end
 

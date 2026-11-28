@@ -7,12 +7,22 @@ draws the current state into a PPM file with no plotting library. A movie is a d
 of such frames encoded by ffmpeg at the end of the run; a snapshot stores positions rather
 than pixels, so it can be redrawn later at any size.
 
+![A frictionless 2D packing of 256 disks](rendering_2d.png)
+
+*256 frictionless Hookean disks at the default packing fraction, 800 pixels square. Blue
+and orange mark the two diameters; the shading is the default `shading = :ball`.*
+
 ## What a frame shows
 
 - Disks in 2D and spheres seen from above in 3D, colored by diameter: the small
   population in one color, the large one in another.
-- In 3D the far particles are drawn first, smaller and blended toward white, so the
-  depth reads without lighting or transparency.
+- Edges are anti-aliased. Each boundary pixel holds the particle in proportion to the
+  area of the particle that falls inside the pixel, so a rim is a smooth curve at any
+  size instead of a staircase, and a movie frame does not shimmer as particles move.
+- In 3D the particles are drawn far ones first in orthographic projection: a sphere is
+  hidden by the sphere in front of it, and its drawn diameter is its true diameter. The
+  far ones fade slightly toward the background, which gives the depth a cue without
+  shrinking them, because the view has no perspective.
 - In a periodic box a particle that crosses the frame is drawn again on the opposite
   side, so the packing looks continuous at the edges. A `Walls` system gets a frame
   instead.
@@ -20,6 +30,39 @@ than pixels, so it can be redrawn later at any size.
   `margin` widens the frame beyond the box on every side, which is how a rotated view of
   a periodic packing is drawn without cutting its corners off; with a margin the wrapped
   copies are not drawn, because the frame no longer ends at the box edge.
+
+![A 3D packing of 2000 spheres](rendering_3d.png)
+
+*2000 bidisperse spheres at $P = 10^{-4}$, 800 pixels square: the spheres are drawn in
+orthographic projection, far ones first, under the same light.*
+
+## Shading
+
+`shading = :ball` is the default. Every particle is lit as a ball from the upper left: a
+diffuse term, a specular highlight and a thin darker rim. The silhouette is exactly the
+particle's diameter, so the size stays readable, and a contact or a small gap reads from
+the shading rather than from a color change, which is what makes a dense packing look
+like particles in contact instead of a pattern of flat dots.
+
+![The same packing with flat shading](rendering_2d_flat.png)
+
+*The same frame with `shading = :flat`: one fill color per particle, and nothing else.*
+
+`shading = :flat` fills each particle with one color, the way a print figure often does.
+It is the cheaper of the two (about half the render time) and it makes the color-to-
+diameter mapping unambiguous at a glance, but contacts and gaps have to be read from the
+white background alone, and the flat fill shows the aliasing no better than the shading
+does.
+
+`background` sets the color behind the particles, in the same 8-bit RGB triple form; the
+default is white.
+
+```julia
+render_packing("packing.ppm", packing; size = 720)      # one frame, 720 pixels wide
+render_packing("flat.ppm", packing; shading = :flat)    # print-style flat fill
+render_packing("dark.ppm", packing; background = (20, 22, 28))   # a dark page
+render_packing("plain.ppm", packing, markers = false)   # no rotation lines
+```
 
 ## The rotation marker
 
@@ -29,20 +72,24 @@ rotation and rolling are visible in a still as well as in a movie. The line is b
 in 2D its angle is the rotation angle, and in 3D it is the particle's $x$ diameter turned
 by the rotation vector with Rodrigues' formula and then projected on the image plane. A
 sphere whose diameter points at the camera shows a foreshortened line, and below a sixth
-of the diameter the frame draws a small dot instead, because the line would vanish.
+of the diameter the frame draws a small dot instead, because the line would vanish. The
+line is anti-aliased with the same coverage rule as the particle edge, so it stays a
+smooth one-pixel stroke rather than a dashed one.
+
+![A 2D packing with the rotation markers](rendering_2d_friction.png)
+
+*256 disks with `CundallStrack(friction_coefficient = 0.3)`: the diameter lines are drawn
+on every particle, at its own rotation angle, and the packing is looser than the
+frictionless one above.*
 
 Pass `markers = true` or `markers = false` to `render_frame!` or to `render_packing` to
 force the lines on or off; the default `nothing` follows the friction setting.
 
-```
-render_packing("packing.ppm", packing; size = 720)                # one frame, 720 pixels wide
-SoftPack.render_packing("packing.ppm", packing, markers = false)  # same frame, no rotation lines
-```
-
 ## Movies
 
 ```julia
-pack(movie = Movie("packing.mp4"; every = 500, size = 720, fps = 30))  # a movie, a frame every 500 steps
+movie = Movie("packing.mp4"; every = 250, size = 800, fps = 20)  # 800 px, 20 fps
+pack(movie = movie)                                             # frames during the run
 ```
 
 A `Movie` renders a frame every `every` steps (or every elapsed interval) into a
@@ -51,9 +98,23 @@ deleted afterwards unless encoding failed, in which case the directory is kept a
 path is reported in `packing.control.warnings`. Encoding needs `ffmpeg` on the `PATH`; a
 run without it still packs, and the movie is skipped with a warning.
 
+MP4 is the container to choose for shaded frames. The encoder builds the palette from
+every frame, so the gradients in the shading survive, but a GIF still stores each frame on
+its own: the default packing at 800 pixels and 20 frames per second is about 4 MB as MP4
+and about 50 MB as GIF.
+
 ## Cost
 
-Rendering a 720 pixel frame of 256 disks takes a few milliseconds, so a movie every 500
-steps over an 87,000 step run adds about a second to the run and one frame per 500 steps.
-The frames are 3 bytes per pixel before encoding; a full video of the default packing is
-about 1.5 MB.
+Rendering is a per-pixel loop in Julia and costs milliseconds per frame:
+
+| Frame | `:flat` | `:ball` |
+|:---|:---|:---|
+| 256 disks, 720 pixels | 2 ms | 5 ms |
+| 256 disks, 1024 pixels | 6 ms | 12 ms |
+| 512 spheres, 720 pixels | 12 ms | 39 ms |
+| 512 spheres, 1024 pixels | 26 ms | 79 ms |
+
+A movie every 250 steps over the 87,757 step default run is 351 frames, so it adds about
+2.5 s to the run and about 4 s to the encode. The PPM frames are 3 bytes per pixel before
+encoding (1.9 MB at 800 pixels); they live in the temporary directory, and only the
+encoded movie is kept.
