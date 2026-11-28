@@ -17,6 +17,15 @@ directory is kept and its path is reported, so the frames are not lost. MP4 is t
 container to choose: the encoder builds the GIF palette from every frame, but a GIF still
 stores each frame on its own, so a shaded movie is about ten times smaller as MP4.
 
+`shading` picks how every frame is drawn. `:ball` (the default) lights each particle as a
+ball; `:flat` fills it with one color. Flat is the cheaper render, and the price is the
+contact cue: in a shaded frame a contact or a small gap reads from the shading, and in a
+flat one it has to be read from the background alone. Over the 351-frame movie of the
+default packing at 800 pixels, `:ball` takes 4.0 s and `:flat` 2.4 s, of which the packing
+itself is 0.8 s; the encoded MP4 is 4.3 MB against 3.4 MB. Choose `:flat` for a long run at
+small frames, or when a flat fill is what a figure wants; keep `:ball` when the movie is
+the page-sized picture, because the contacts are what a reader looks for.
+
 A movie adds little to the run time: a 720-pixel frame of 256 disks takes about 5 ms, so
 a frame every 250 steps over 87,757 steps costs about 2.5 s. The frames are large (about
 1 MB each as PPM at 640 pixels) but they live in the temporary directory and only the
@@ -30,6 +39,7 @@ encoded movie is kept.
 | `every` | required | steps (an integer) or a period between frames |
 | `size` | `640` | the image width in pixels |
 | `fps` | `25` | frames per second of the movie |
+| `shading` | `:ball` | the shading of every frame: `:ball` (lit) or `:flat` (one color) |
 
 ## Example
 
@@ -42,6 +52,7 @@ packing = pack(             # run the packing
         every = 500,        # steps between frames
         size = 720,         # frames 720 pixels wide
         fps = 30,           # 30 frames per second
+        shading = :flat,    # one color per particle: the cheaper render
     ),                      # end of Movie call
     particles_count = 256,  # number of particles
     seed = 1,               # fixed random seed

@@ -54,11 +54,15 @@ diameter mapping unambiguous at a glance, but contacts and gaps have to be read 
 white background alone, and the flat fill shows the aliasing no better than the shading
 does.
 
+`Movie()` carries the same choice as its `shading` field, so a movie can be drawn flat
+without going through `render_frame!`; the per-frame cost it saves is the same as in the
+table below.
+
 `background` sets the color behind the particles, in the same 8-bit RGB triple form; the
 default is white.
 
 ```julia
-render_packing("packing.ppm", packing; size = 720)      # one frame, 720 pixels wide
+render_packing("packing.ppm", packing; size = 720)      # one 720 px frame
 render_packing("flat.ppm", packing; shading = :flat)    # print-style flat fill
 render_packing("dark.ppm", packing; background = (20, 22, 28))   # a dark page
 render_packing("plain.ppm", packing, markers = false)   # no rotation lines
@@ -88,8 +92,10 @@ force the lines on or off; the default `nothing` follows the friction setting.
 ## Movies
 
 ```julia
-movie = Movie("packing.mp4"; every = 250, size = 800, fps = 20)  # 800 px, 20 fps
-pack(movie = movie)                                             # frames during the run
+options = (; every = 250, size = 800, fps = 20)  # settings both movies share
+shaded = Movie("packing.mp4"; options...)        # lit frames, the default
+flat = Movie("flat.mp4"; options..., shading = :flat)  # flat, about half the cost
+pack(movie = shaded)                             # frames during the run
 ```
 
 A `Movie` renders a frame every `every` steps (or every elapsed interval) into a
@@ -114,7 +120,7 @@ Rendering is a per-pixel loop in Julia and costs milliseconds per frame:
 | 512 spheres, 720 pixels | 12 ms | 39 ms |
 | 512 spheres, 1024 pixels | 26 ms | 79 ms |
 
-A movie every 250 steps over the 87,757 step default run is 351 frames, so it adds about
-2.5 s to the run and about 4 s to the encode. The PPM frames are 3 bytes per pixel before
-encoding (1.9 MB at 800 pixels); they live in the temporary directory, and only the
-encoded movie is kept.
+A movie every 250 steps over the 87,757 step default run is 351 frames. End to end, the
+packing takes 0.76 s and the frames plus the encode take 4.0 s with `:ball` at 800 pixels
+and 2.4 s with `:flat`; the PPM frames are 3 bytes per pixel before encoding (1.9 MB at
+800 pixels), they live in the temporary directory, and only the encoded movie is kept.

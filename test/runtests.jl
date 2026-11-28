@@ -563,6 +563,13 @@ end
             pack(particles_count = 32, movie = Movie(movie; every = 2000, size = 200),
                  steps_max = 200_000)
             @test isfile(movie) && filesize(movie) > 1000
+            # the flat shading is a per-movie option, and it reaches the encoder
+            flat_movie = joinpath(directory, "flat.mp4")
+            pack(particles_count = 32,
+                 movie = Movie(flat_movie; every = 2000, size = 200, shading = :flat),
+                 steps_max = 200_000)
+            @test isfile(flat_movie) && filesize(flat_movie) > 1000
+            @test filesize(flat_movie) != filesize(movie)
         end
     end
 end
@@ -586,6 +593,15 @@ end
         SoftPack.render_packing(off, f; size = 120, markers = false)
         @test read(on) != read(off)           # friction: the default draws them
     end
+    # the movie setting carries the shading, and an old restart file without the key
+    # still reads back the default
+    @test Movie("m.mp4"; every = 10).shading == :ball
+    @test Movie("m.mp4"; every = 10, shading = :flat).shading == :flat
+    @test SoftPack.movie_from_dict(
+        Dict("path" => "m.mp4", "every" => 10, "size" => 640, "fps" => 25)).shading == :ball
+    @test SoftPack.movie_from_dict(
+        Dict("path" => "m.mp4", "every" => 10, "size" => 640, "fps" => 25,
+             "shading" => "flat")).shading == :flat
     p.system.rotations[1] = SVector(0.0)
     @test SoftPack.marker_direction(p.system, 1) == (1.0, 0.0, 1.0)
     p.system.rotations[1] = SVector(pi / 2)
@@ -688,6 +704,7 @@ end
     @test_throws ArgumentError pack(snapshots = Snapshots(every = 0))
     @test_throws ArgumentError pack(movie = Movie("m.mp4"; every = 0))
     @test_throws ArgumentError pack(movie = Movie("m.mp4"; every = 10, size = 0))
+    @test_throws ArgumentError pack(movie = Movie("m.mp4"; every = 10, shading = :glossy))
     @test_throws ArgumentError pack(restart_file = RestartFile("r.h5"; every = Millisecond(0)))
 end
 

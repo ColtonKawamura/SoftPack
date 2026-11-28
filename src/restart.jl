@@ -154,7 +154,9 @@ snapshots_from_dict(d) =
 movie_from_dict(d) =
     (d isa String) ? nothing :
     Movie(path = d["path"], every = interval_from_value(d["every"]),
-          size = Int(d["size"]), fps = Int(d["fps"]))
+          size = Int(d["size"]), fps = Int(d["fps"]),
+          # a restart file written before the shading option has no such key
+          shading = haskey(d, "shading") ? Symbol(d["shading"]) : :ball)
 
 interval_from_value(v) = v isa Dict ? Dates.Millisecond(round(Int, 1000 * v["seconds"])) : Int(v)
 

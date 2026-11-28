@@ -441,21 +441,30 @@ Base.@kwdef struct Snapshots
 end
 
 """
-    Movie(path; every, size = 640, fps = 25)
+    Movie(path; every, size = 640, fps = 25, shading = :ball)
 
 Render a frame every `every` steps (or wall-clock `every`, which must be positive) during
 the run and encode them into `path` with ffmpeg at the end (design §11). The image is
 `size` pixels wide and `size` and `fps` must be positive; `.gif` and `.mp4` are
 understood.
+
+`shading` is the shading of every frame, with the same meaning as in
+[`render_frame!`](@ref): `:ball` (the default) lights each particle as a ball, and `:flat`
+fills it with one color, which renders in about half the time and is the cheaper choice
+for a long movie with small frames.
 """
 Base.@kwdef struct Movie
     path::String
     every::Interval
     size::Int = 640
     fps::Int = 25
+    shading::Symbol = :ball
 end
-Movie(path::AbstractString; every, size::Int = 640, fps::Int = 25) =
-    Movie(path, every, size, fps)
+Movie(path::AbstractString; every, size::Int = 640, fps::Int = 25,
+      shading::Symbol = :ball) = Movie(path, every, size, fps, shading)
+# positional form without the shading, so older calls and restart files keep working
+Movie(path::AbstractString, every, size::Int, fps::Int) =
+    Movie(path, every, size, fps, :ball)
 
 """
     RestartFile(path; every)
@@ -568,6 +577,9 @@ function validate(p::PackParams)
         validate_interval(p.movie.every, "movie")
         p.movie.size > 0 || throw(ArgumentError("movie size must be positive"))
         p.movie.fps > 0 || throw(ArgumentError("movie fps must be positive"))
+        p.movie.shading in (:ball, :flat) ||
+            throw(ArgumentError("movie shading must be :ball or :flat, got " *
+                                ":$(p.movie.shading)"))
     end
     p.restart_file === nothing || validate_interval(p.restart_file.every, "restart_file")
     0 <= p.seed <= typemax(Int) ||
