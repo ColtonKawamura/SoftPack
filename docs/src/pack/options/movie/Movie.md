@@ -27,8 +27,13 @@ small frames, or when a flat fill is what a figure wants; keep `:ball` when the 
 the page-sized picture, because the contacts are what a reader looks for.
 
 ```@raw html
-<video autoplay loop muted playsinline poster="shading_poster.png" width="100%">
-  <source src="shading_side_by_side.mp4" type="video/mp4">
+<!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
+     live site uses pretty URLs, so a relative path would resolve one directory too deep
+     (pack/options/movie/Movie/shading_side_by_side.mp4). -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/movie/shading_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/movie/shading_side_by_side.mp4"
+          type="video/mp4">
   The poster frame shows both shadings side by side; the movie needs a browser that plays
   MP4.
 </video>
