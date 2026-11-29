@@ -1,7 +1,7 @@
 name = "SoftPack"
 uuid = "fb7fb89e-e452-41c0-b84b-71b3d64946c5"
-authors = ["Colton Kawamura"]
 version = "0.1.0-DEV"
+authors = ["Colton Kawamura"]
 
 [deps]
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
@@ -15,19 +15,24 @@ StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 
 [compat]
+Aqua = "0.8"
 Dates = "1"
 HDF5 = "0.17"
+JET = "0.13"
 LinearAlgebra = "1"
 Printf = "1"
 Random = "1"
 SparseArrays = "1"
-TOML = "1"
 StableRNGs = "1"
 StaticArrays = "1"
+TOML = "1"
+Test = "1"
 julia = "1.10"
 
 [extras]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test"]
+test = ["Aqua", "JET", "Test"]

@@ -613,9 +613,14 @@ function validate_friction(friction, contact)
         not_implemented("friction", friction)
     friction.friction_coefficient >= 0 ||
         throw(ArgumentError("friction_coefficient must be non-negative"))
-    if friction isa CundallStrack && friction.stiffness_ratio isa Real
-        friction.stiffness_ratio > 0 ||
-            throw(ArgumentError("stiffness_ratio must be positive"))
+    if friction isa CundallStrack
+        # :matched picks k_t/k_n from the moment of inertia; any other Symbol used to
+        # pass validation and then fail inside the force loop on `ratio * stiffness`
+        ratio = friction.stiffness_ratio
+        ratio === :matched ||
+            (ratio isa Real && ratio > 0) ||
+            throw(ArgumentError("stiffness_ratio must be :matched or a positive number, " *
+                               "not $(repr(ratio))"))
     end
     friction isa Mindlin && !(contact isa Hertzian) &&
         throw(ArgumentError("Mindlin friction needs Hertzian contacts (design §13)"))

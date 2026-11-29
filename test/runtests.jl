@@ -1,3 +1,4 @@
+using Aqua
 using SoftPack
 using SoftPack: SVector, StableRNG, RunControl, ConvergenceContext, run_state
 using LinearAlgebra: dot, norm
@@ -833,6 +834,36 @@ end
         PackParams(target = Pressure(1e-6)), d, 1.0)
     @test_logs SoftPack.float64_floor_warning(PackParams(), d, 1.0)
     @test_logs SoftPack.float64_floor_warning(PackParams(target = Pressure(1e-5)), d, 1.0)
+end
+
+
+@testset "package hygiene (Aqua)" begin
+    # method ambiguities, unbound type parameters, undefined exports, stale or unpacked
+    # dependencies, and a compat bound for every dependency and extra
+    Aqua.test_all(SoftPack)
+end
+
+@testset "a stiffness ratio must be :matched or a positive number (§13)" begin
+    @test_throws ArgumentError pack(friction = CundallStrack(stiffness_ratio = :matched2),
+                                    particles_count = 16, steps_max = 1)
+    @test_throws ArgumentError pack(friction = CundallStrack(stiffness_ratio = -1.0),
+                                    particles_count = 16, steps_max = 1)
+    @test CundallStrack(stiffness_ratio = 0.5).stiffness_ratio == 0.5
+end
+
+if get(ENV, "SOFTPACK_JET", "0") == "1"
+    # Type inference, reported rather than gated: most of JET's reports at this stage are
+    # inside HDF5 and StaticArrays, which SoftPack does not control, so a pass/fail here
+    # would fire on other people's code. The CI job prints the report for a human to read.
+    using JET
+    @testset "type inference (JET, report only)" begin
+        report = JET.report_package(SoftPack)
+        reports = collect(JET.get_reports(report))
+        @info "JET reports (informational)" length(reports)
+        for entry in Iterators.take(reports, 10)
+            println(first(split(string(entry), '\n')))
+        end
+    end
 end
 
 end
