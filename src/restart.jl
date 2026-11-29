@@ -332,6 +332,25 @@ function write_state(path::AbstractString, s::System{D,NR}, control::RunControl{
             _put!(f, "state/contacts/tangential",
                   isempty(table.tangential_forces) ? zeros(D, 0) :
                   positions_matrix(table.tangential_forces), level)
+            # The contact history of design §7 and the rebuild schedule both live in the
+            # neighbor list, so the list itself is what a restart needs. Its pair order
+            # decides the order the forces are summed in, and its reference positions
+            # decide when it is rebuilt next; a list rebuilt from scratch would give the
+            # same physics but not the same trajectory, and the trajectory is chaotic.
+            # Note the table's `tangential` column is a *force*; only the list holds the
+            # spring's stretch, which is what seeds the next step.
+            put_neighbors!(f, "state/neighbors", s.neighbors, level)
+            state = control.compression
+            if state.mid_trial && state.trial_list !== nothing
+                # a mid-trial file is read back as the state the trial started from
+                _put!(f, "state/compression/trial_positions",
+                      positions_matrix(state.trial_positions), level)
+                _put!(f, "state/compression/trial_rotations",
+                      positions_matrix(state.trial_rotations), level)
+                attributes(f)["trial_side"] = state.trial_side
+                put_neighbors!(f, "state/compression/trial_neighbors", state.trial_list,
+                               level)
+            end
             if size(s.wall_tangential, 1) > 0
                 walls, count = size(s.wall_tangential)
                 tangential = Array{Float64}(undef, D, walls, count)
@@ -380,6 +399,54 @@ end
 # --- Reading -----------------------------------------------------------------
 
 """
+    restore_neighbors!(list, columns, f)
+
+Fill `list` from the `state/neighbors` group written by `write_state`: the pairs, the
+tangential stretch and sliding flag of each, and the reference positions, side and skin
+that `needs_rebuild` reads next.
+"""
+function restore_neighbors!(list::NeighborList{D}, columns, f,
+                            path = "state/neighbors") where {D}
+    empty!(list.first)
+    empty!(list.second)
+    empty!(list.tangential)
+    empty!(list.sliding)
+    append!(list.first, Int.(read(f[path * "/first"])))
+    append!(list.second, Int.(read(f[path * "/second"])))
+    stretch = read(f[path * "/tangential"])
+    for p in eachindex(list.first)
+        push!(list.tangential, SVector{D,Float64}(ntuple(a -> stretch[a, p], Val(D))))
+    end
+    append!(list.sliding, Bool.(read(f[path * "/sliding"])))
+    list.reference_positions = columns(read(f[path * "/reference"]))
+    prefix = path == "state/neighbors" ? "neighbors" : "trial_neighbors"
+    list.skin = read(attributes(f)[prefix * "_skin"])
+    list.side = read(attributes(f)[prefix * "_side"])
+    list.periodic = read(attributes(f)[prefix * "_periodic"])
+    return list
+end
+
+"""
+    put_neighbors!(f, path, list, D, level)
+
+Write `list` under `path`, with its side, skin and periodic flag as attributes.
+"""
+function put_neighbors!(f, path::AbstractString, list, level)
+    D = length(first(list.reference_positions))
+    prefix = path == "state/neighbors" ? "neighbors" : "trial_neighbors"
+    _put!(f, path * "/first", collect(Int64.(list.first)), level)
+    _put!(f, path * "/second", collect(Int64.(list.second)), level)
+    _put!(f, path * "/tangential",
+          isempty(list.tangential) ? zeros(D, 0) : positions_matrix(list.tangential), level)
+    _put!(f, path * "/sliding", collect(UInt8.(list.sliding)), level)
+    _put!(f, path * "/reference", positions_matrix(list.reference_positions), level)
+    attributes(f)[prefix * "_skin"] = list.skin
+    attributes(f)[prefix * "_side"] = list.side
+    attributes(f)[prefix * "_periodic"] = list.periodic
+    return nothing
+end
+
+"""
     read_state(path) -> (params, system, control, results, provenance)
 
 Read a restart file written by `write_state` or `write_packing`.
@@ -394,38 +461,58 @@ function read_state(path::AbstractString)
         diameters = read(f["state/particles/diameter"])
         masses = read(f["state/particles/mass"])
         moments = read(f["state/particles/moment"])
-        positions_matrix_read = read(f["state/positions"])
-        velocity_matrix_read = read(f["state/velocities"])
-        rotation_matrix_read = read(f["state/rotations"])
-        spin_matrix_read = read(f["state/spins"])
-        acceleration_matrix_read = read(f["state/accelerations"])
-        angular_matrix_read = read(f["state/angular_accelerations"])
+        # A file written in the middle of a compression trial holds the state the *trial*
+        # started from, because the trial is what the resumed run repeats (see
+        # checkpoint!). Those are the positions, rotations, side and neighbor list read
+        # here; the mid-trial velocities and spins are dropped, since a trial starts from
+        # rest.
+        resume_trial = attrs["compression_mid_trial"] &&
+                       haskey(f, "state/compression/trial_positions")
+        positions_matrix_read = read(f[resume_trial ? "state/compression/trial_positions" :
+                                                     "state/positions"])
+        rotation_matrix_read = read(f[resume_trial ? "state/compression/trial_rotations" :
+                                                   "state/rotations"])
         count = size(positions_matrix_read, 2)
         columns(matrix) = [SVector{size(matrix, 1),Float64}(matrix[:, i]) for i in 1:count]
         positions = columns(positions_matrix_read)
-        side = attrs["box_side"]
+        side = resume_trial ? attrs["trial_side"] : attrs["box_side"]
         system = System(positions, diameters, masses, side, params.contact, params.friction,
                         params.boundary; moments = moments)
-        copyto!(system.velocities, columns(velocity_matrix_read))
         copyto!(system.rotations, columns(rotation_matrix_read))
-        copyto!(system.spins, columns(spin_matrix_read))
-        copyto!(system.accelerations, columns(acceleration_matrix_read))
-        copyto!(system.angular_accelerations, columns(angular_matrix_read))
-        first = read(f["state/contacts/first"])
-        second = read(f["state/contacts/second"])
-        sliding = Bool.(read(f["state/contacts/sliding"]))
-        tangential = read(f["state/contacts/tangential"])
-        build!(system.neighbors, system.positions, system.diameters, side,
-               params.boundary isa Periodic)
-        lookup = Dict((system.neighbors.first[p], system.neighbors.second[p]) => p
-                      for p in eachindex(system.neighbors.first))
-        for k in eachindex(first)
-            pair = (Int(first[k]), Int(second[k]))
-            p = get(lookup, pair, 0)
-            p == 0 && continue
-            system.neighbors.tangential[p] =
-                SVector{D,Float64}(ntuple(a -> tangential[a, k], Val(D)))
-            system.neighbors.sliding[p] = sliding[k]
+        if !resume_trial
+            copyto!(system.velocities, columns(read(f["state/velocities"])))
+            copyto!(system.spins, columns(read(f["state/spins"])))
+            copyto!(system.accelerations, columns(read(f["state/accelerations"])))
+            copyto!(system.angular_accelerations,
+                    columns(read(f["state/angular_accelerations"])))
+        end
+        # Restore the neighbor list verbatim when the file has it: its pair order and its
+        # reference positions are part of the state a chaotic trajectory needs (see
+        # write_state). A file written before that group existed is rebuilt from the
+        # positions instead, and seeds the contact history from the contact table, whose
+        # `tangential` column is a force rather than a stretch: such a checkpoint still
+        # resumes, but not on the same trajectory.
+        if resume_trial && haskey(f, "state/compression/trial_neighbors/first")
+            restore_neighbors!(system.neighbors, columns, f,
+                               "state/compression/trial_neighbors")
+        elseif haskey(f, "state/neighbors/first")
+            restore_neighbors!(system.neighbors, columns, f)
+        else
+            build!(system.neighbors, system.positions, system.diameters, side,
+                   params.boundary isa Periodic)
+            lookup = Dict((system.neighbors.first[p], system.neighbors.second[p]) => p
+                          for p in eachindex(system.neighbors.first))
+            first = read(f["state/contacts/first"])
+            second = read(f["state/contacts/second"])
+            sliding = Bool.(read(f["state/contacts/sliding"]))
+            tangential = read(f["state/contacts/tangential"])
+            for k in eachindex(first)
+                p = get(lookup, (Int(first[k]), Int(second[k])), 0)
+                p == 0 && continue
+                system.neighbors.tangential[p] =
+                    SVector{D,Float64}(ntuple(a -> tangential[a, k], Val(D)))
+                system.neighbors.sliding[p] = sliding[k]
+            end
         end
         if size(system.wall_tangential, 1) > 0
             wall = read(f["state/walls/tangential"])
@@ -445,6 +532,7 @@ function read_state(path::AbstractString)
         control.compression.rejected = Int(attrs["compression_rejected"])
         control.compression.drag_on = attrs["compression_drag_on"]
         control.compression.mid_trial = attrs["compression_mid_trial"]
+        control.compression.resume_trial = resume_trial
         accepted = read(f["state/compression/accepted_positions"])
         control.compression.accepted_positions =
             [SVector{D,Float64}(accepted[:, i]) for i in 1:size(accepted, 2)]

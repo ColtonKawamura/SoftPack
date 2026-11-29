@@ -20,11 +20,17 @@ mutable struct CompressionState{D}
     drag_on::Bool
     fire_state::Union{Nothing,Any}
     mid_trial::Bool
+    trial_rotations::Union{Nothing,Any}
+    trial_positions::Union{Nothing,Any}
+    trial_side::Float64
+    trial_list::Union{Nothing,Any}
+    resume_trial::Bool
 end
 
 CompressionState(positions::Vector{SVector{D,Float64}}, side::Float64,
                  strain::Float64) where {D} =
-    CompressionState{D}(copy(positions), side, strain, 0, 0, false, nothing, false)
+    CompressionState{D}(copy(positions), side, strain, 0, 0, false, nothing, false,
+                        nothing, nothing, 0.0, nothing, false)
 
 """
     Schedule
@@ -120,26 +126,40 @@ function RunControl(positions::Vector{SVector{D,Float64}}, side::Float64,
 end
 
 """
+    checkpoint!(control, system)
+
+Write the restart file when its schedule is due (design §6). Called at a *trial
+boundary*, never inside a compression trial: a trial re-runs from the accepted state, so
+a checkpoint taken mid-trial would hold a state the run has already left behind and a
+resume would diverge from the trajectory it came from. Recording never changes the
+trajectory.
+"""
+function checkpoint!(control::RunControl{D}, s::System{D}) where {D}
+    schedule = control.restart_schedule
+    schedule === nothing && return nothing
+    due!(schedule, control.step) || return nothing
+    pressure = contact_pressure(s.table, s.side, D)
+    fraction = total_volume(s.diameters, D) / s.side^D
+    results = RunResults(pressure, fraction, NaN, NaN, false, :running,
+                         diameter_reference(control.params.particles_size_distribution),
+                         sum_in_order(d -> d, s.diameters) / length(s.diameters),
+                         mass_reference(control.params.mass, s.masses),
+                         control.time_step)
+    # Snapshot frames are output (§11), not run state: rewriting every frame collected
+    # so far into every restart file makes the I/O quadratic in the frame count. The
+    # final write_state and write_packing still store them.
+    write_state(control.params.restart_file.path, s, control, results; snapshots = false)
+    advance!(schedule, control.step)
+    return nothing
+end
+
+"""
     record_step!(control, system)
 
-Called after every step: write a restart file, take a snapshot or render a movie frame
-when its schedule is due (design §6, §11). Recording never changes the trajectory.
+Called after every step: take a snapshot or render a movie frame when its schedule is due
+(design §11). Recording never changes the trajectory.
 """
 function record_step!(control::RunControl{D}, s::System{D}) where {D}
-    if control.restart_schedule !== nothing && due!(control.restart_schedule, control.step)
-        pressure = contact_pressure(s.table, s.side, D)
-        fraction = total_volume(s.diameters, D) / s.side^D
-        results = RunResults(pressure, fraction, NaN, NaN, false, :running,
-                             diameter_reference(control.params.particles_size_distribution),
-                             sum_in_order(d -> d, s.diameters) / length(s.diameters),
-                             mass_reference(control.params.mass, s.masses),
-                             control.time_step)
-        # Snapshot frames are output (§11), not run state: rewriting every frame collected
-        # so far into every mid-run restart file makes the I/O quadratic in the frame
-        # count. The final write_state and write_packing still store them.
-        write_state(control.params.restart_file.path, s, control, results; snapshots = false)
-        advance!(control.restart_schedule, control.step)
-    end
     if control.snapshot_schedule !== nothing && due!(control.snapshot_schedule, control.step)
         push!(control.snapshot_frames, positions_matrix(s.positions))
         advance!(control.snapshot_schedule, control.step)

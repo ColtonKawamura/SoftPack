@@ -541,6 +541,44 @@ end
             @test continued.converged || continued.stop_reason === :steps_max
             @test continued.positions isa Matrix{Float64}
         end
+        # a restart continues the same run, bit for bit (design §6): every field the
+        # packing carries has to come back identical, not merely close. The frictional
+        # case is the demanding one, because the tangential springs and the sliding
+        # flags live in the neighbor list and have to survive the round trip too.
+        function bitwise_restart(tag; kwargs...)
+            fresh = pack(particles_count = 64; kwargs...)
+            checkpoint = joinpath(directory, "bitwise_" * tag * ".h5")
+            pack(particles_count = 64; steps_max = 10_000, kwargs...,
+                 restart_file = RestartFile(checkpoint; every = 10_000))
+            resumed = pack(restart_packing = checkpoint)
+            @test resumed.converged == fresh.converged
+            @test resumed.positions == fresh.positions
+            @test resumed.diameters == fresh.diameters
+            @test resumed.masses == fresh.masses
+            @test resumed.forces == fresh.forces
+            @test resumed.torques == fresh.torques
+            @test resumed.rattlers == fresh.rattlers
+            @test resumed.pressure == fresh.pressure
+            @test resumed.packing_fraction == fresh.packing_fraction
+            @test resumed.contact_number == fresh.contact_number
+            @test resumed.strain_step_final == fresh.strain_step_final
+            @test resumed.contacts.overlaps == fresh.contacts.overlaps
+            @test resumed.contacts.normal_forces == fresh.contacts.normal_forces
+            @test resumed.contacts.tangential_forces == fresh.contacts.tangential_forces
+            @test resumed.contacts.sliding == fresh.contacts.sliding
+            return fresh, resumed
+        end
+        bitwise_restart("frictionless")
+        bitwise_restart("friction"; friction = CundallStrack(friction_coefficient = 0.3))
+        # saving does not change the trajectory (design §6): a run that writes restart
+        # files lands on the same packing as one that does not
+        plain = pack(particles_count = 64)
+        saved = mktempdir() do directory
+            pack(particles_count = 64,
+                 restart_file = RestartFile(joinpath(directory, "saved.h5"); every = 3000))
+        end
+        @test saved.positions == plain.positions
+        @test saved.pressure == plain.pressure
         # the rattlers file and gzip compression
         marked = joinpath(directory, "marked.h5")
         write_packing(marked, p; rattlers_file = true, compression = (:gzip, 4))

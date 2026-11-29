@@ -58,17 +58,23 @@ function compress!(s::System{D}, params::PackParams, control::RunControl{D},
     zero_rotation = zero(eltype(s.spins))
     total = 0
     while true
-        factor = 1 - compression.strain
-        s.side = factor * compression.accepted_side
-        @inbounds for i in eachindex(s.positions)
-            s.positions[i] = factor * compression.accepted_positions[i]
-            s.velocities[i] = zero_translation
-            s.spins[i] = zero_rotation
-            s.accelerations[i] = zero_translation
-            s.angular_accelerations[i] = zero_rotation
+        if compression.resume_trial
+            # The file held the state this trial started from, so the trial continues
+            # rather than being started again (see checkpoint! and read_state).
+            compression.resume_trial = false
+        else
+            factor = 1 - compression.strain
+            s.side = factor * compression.accepted_side
+            @inbounds for i in eachindex(s.positions)
+                s.positions[i] = factor * compression.accepted_positions[i]
+                s.velocities[i] = zero_translation
+                s.spins[i] = zero_rotation
+                s.accelerations[i] = zero_translation
+                s.angular_accelerations[i] = zero_rotation
+            end
+            copyto!(s.last_positions, s.positions)
+            copyto!(s.last_rotations, s.rotations)
         end
-        copyto!(s.last_positions, s.positions)
-        copyto!(s.last_rotations, s.rotations)
         # A packing fraction of 1 puts more particle volume in the box than the box holds;
         # past it the overlaps exceed the particle diameter and the contact model no longer
         # describes a packing. Treat such a trial like an over-pressure one: reject it and
@@ -92,6 +98,21 @@ function compress!(s::System{D}, params::PackParams, control::RunControl{D},
             continue
         end
         compression.mid_trial = true
+        # The state this trial starts from, kept so that a checkpoint written in the
+        # middle of the trial can be read back as the trial's own start (see checkpoint!):
+        # the reset above moves the positions but not the rotation angles, and the pair
+        # order and reference positions of the neighbor list are part of the state a
+        # chaotic trajectory needs.
+        compression.trial_positions = copy(s.positions)
+        compression.trial_rotations = copy(s.rotations)
+        compression.trial_side = s.side
+        compression.trial_list = (first = copy(s.neighbors.first),
+                                  second = copy(s.neighbors.second),
+                                  tangential = copy(s.neighbors.tangential),
+                                  sliding = copy(s.neighbors.sliding),
+                                  reference_positions = copy(s.neighbors.reference_positions),
+                                  skin = s.neighbors.skin, side = s.neighbors.side,
+                                  periodic = s.neighbors.periodic)
         steps_left = control.steps_max - (control.step - control.step_at_start)
         steps_left <= 0 &&
             return CompressionOutcome(:steps_max, total, compression.accepted,
@@ -144,6 +165,10 @@ function compress!(s::System{D}, params::PackParams, control::RunControl{D},
                                           compression.rejected, compression.strain)
         end
         compression.mid_trial = false
+        # a trial boundary is the only point a restart can reproduce the trajectory
+        # from: the next trial re-runs from the accepted state, so the accepted state,
+        # the rotations and the FIRE state written here are exactly what the run uses next
+        checkpoint!(control, s)
     end
     return CompressionOutcome(:steps_max, total, compression.accepted,
                               compression.rejected, compression.strain)
