@@ -26,7 +26,7 @@ and reappearing on the far side.
 </video>
 ```
 
-*Twelve disks in the box, with a red ring on one of them. The ringed disk leaves the right edge and comes back in on the left; while it straddles the edge it is drawn on both sides, so the frame reads as a window on an infinite medium. Nothing bounces, because there is no wall. The diameter line on each disk is the rotation marker, forced on here so the motion is easy to follow.*
+*Twelve disks in the box, with a red ring on one of them. The ringed disk leaves the right edge and comes back in on the left; while it straddles the edge it is drawn on both sides, so the frame reads as a window on an infinite medium. Nothing bounces, because there is no wall. The diameter line on each disk is the rotation marker, forced on here so the motion is easy to follow, and the contact is stiff ($k = 2000$) so a collision lasts about a frame and the disks read as hard disks.*
 
 ## Why it is the default
 
