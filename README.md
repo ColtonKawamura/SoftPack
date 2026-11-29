@@ -42,6 +42,16 @@ fraction moves in the third decimal, which is the size of the effect many of the
 measure. SoftPack makes each of those choices a named setting with a stated default and a
 citation, so a packing is describable by the arguments that made it.
 
+A DEM code has no opinion about the preparation step. LAMMPS, LIGGGHTS, YADE and
+MercuryDPM can all be made to produce a packing, and all of them stop at a volume fraction
+or a fill level rather than at a target pressure with a stated stopping rule; the rest of
+the protocol lives in whatever script the group wrote, which is why it does not travel with
+the data. That is the gap this fills: adopting it does not move anyone's numbers (the
+benchmarks below are the field's published values), so two groups can make the same packing
+or say exactly how theirs differ. And the choices are not cosmetic — on the default system,
+tightening the force tolerance from $10^{-4}$ to $10^{-8}$ moves the packing fraction from
+0.8378 to 0.8387, the size of the effect many of these studies measure.
+
 | What a packing needs | In LAMMPS or a DEM engine | In SoftPack |
 |---|---|---|
 | Reach a pressure | `fix deform` or `fix press/berendsen`, stopped by eye | `target = Pressure(1e-4)` |
