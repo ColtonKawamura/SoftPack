@@ -7,7 +7,7 @@ otherwise.
 
 ## Scaling, default settings (P = 1e-4, seed 1)
 
-| D | N | phi | z | rattlers | steps | time (s) | ms per 1e3 steps |
+| D | N | phi | z | rattlers | steps | time (s) | s per 1e3 steps |
 |---|---|---|---|---|---|---|---|
 | 2 | 256 | 0.8387 | 4.0164 | 12 | 87757 | 0.7 | 0.01 |
 | 2 | 1024 | 0.8410 | 4.0429 | 46 | 206737 | 7.5 | 0.04 |
