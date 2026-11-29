@@ -26,7 +26,7 @@ const HALF = (-0.226, 0.297, 0.928)
                   shading = :ball, background = (255, 255, 255))
 
 Draw the current state as a `size` by `size` PPM image: disks (2D) or spheres seen from
-above (3D), coloured by diameter, with a frame for walls. No axes, no labels.
+above (3D), colored by diameter, with a frame for walls. No axes, no labels.
 
 Edges are anti-aliased by covering each boundary pixel in proportion to the area of the
 particle inside it, so a still or a movie frame has no stair-stepped rim at any size.
@@ -34,9 +34,9 @@ particle inside it, so a still or a movie frame has no stair-stepped rim at any 
 `shading = :ball` (the default) lights every particle as a ball from the upper left: a
 diffuse term, a specular highlight and a thin darker rim. The silhouette is exactly the
 particle's diameter, so the size stays readable, and a contact or a small gap reads from
-the shading instead of from a colour change. `shading = :flat` fills each particle with
-one colour, the way a print figure often does; it is cheaper, and it hides nothing behind
-a gradient. `background` sets the colour behind the particles.
+the shading instead of from a color change. `shading = :flat` fills each particle with
+one color, the way a print figure often does; it is cheaper, and it hides nothing behind
+a gradient. `background` sets the color behind the particles.
 
 In 3D the particles are drawn in orthographic projection, far ones first, so a sphere
 behind another is occluded by it, and the far ones are faded slightly toward the
@@ -188,8 +188,8 @@ end
 
 Fill one particle, anti-aliased at the rim. With `shading = :ball` the fill is the light
 on a sphere whose silhouette is the disc: the surface normal is recovered from the
-distance to the centre, a diffuse term follows `LIGHT`, a specular highlight follows
-`HALF`, and a thin darker rim separates the particle from its neighbours.
+distance to the center, a diffuse term follows `LIGHT`, a specular highlight follows
+`HALF`, and a thin darker rim separates the particle from its neighbors.
 """
 function draw_ball!(image, x::Float64, y::Float64, radius::Float64, color, size::Int,
                     shading::Symbol, fade::Float64, background)

@@ -24,7 +24,7 @@ force is on the Coulomb cap, so a tangential velocity cannot do work against it.
 
 ![ContactDamping() highlighted against the other two](damping-blue.png)
 
-*The same run with ContactDamping() in color and the other two models grey, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*
+*The same run with ContactDamping() in color and the other two models gray, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*
 
 ## Options
 

@@ -2,7 +2,7 @@
 
 *Up:* [Benchmarks](index.md)
 
-[Silbert2010] compressed soft spheres towards jamming for a range of friction coefficients
+[Silbert2010] compressed soft spheres toward jamming for a range of friction coefficients
 and extrapolated the jamming packing fraction $\varphi_c^{\mu}$ and coordination
 $z_c^{\mu}$ at $P \to 0$. The packing fraction falls from random close packing,
 $\varphi_{\text{rcp}} \approx 0.64$, to random loose packing,

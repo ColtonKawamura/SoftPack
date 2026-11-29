@@ -17,7 +17,7 @@ $\delta \le 0$ the energy and the force are zero.
 
 ![The Hookean law](hookean.png)
 
-*The Hookean normal force, linear in the overlap, against the Hertzian curve in grey. It is the default because the linear force keeps the collision time independent of the overlap, which makes the time step and the damping easy to reason about.*
+*The Hookean normal force, linear in the overlap, against the Hertzian curve in gray. It is the default because the linear force keeps the collision time independent of the overlap, which makes the time step and the damping easy to reason about.*
 
 ## Why it is the default
 

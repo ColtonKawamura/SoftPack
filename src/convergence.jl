@@ -136,7 +136,7 @@ end
     is_converged(test, state, context) -> Bool
 
 The option's rest test at the current box (design §5). A `true` ends the current
-minimization; the pressure band is checked by the protocol afterwards.
+minimization; the pressure band is checked by the protocol afterward.
 """
 is_converged(test::RelativeForce, state::RunState, ctx::ConvergenceContext) =
     forces_at_rest(state, test.tolerance, ctx.force_floor, ctx.mean_diameter)

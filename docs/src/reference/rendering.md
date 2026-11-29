@@ -100,7 +100,7 @@ pack(movie = shaded)                             # frames during the run
 
 A `Movie` renders a frame every `every` steps (or every elapsed interval) into a
 temporary directory and encodes them into `path` when the run ends. The PPM frames are
-deleted afterwards unless encoding failed, in which case the directory is kept and its
+deleted afterward unless encoding failed, in which case the directory is kept and its
 path is reported in `packing.control.warnings`. Encoding needs `ffmpeg` on the `PATH`; a
 run without it still packs, and the movie is skipped with a warning.
 

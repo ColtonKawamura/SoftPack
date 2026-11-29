@@ -36,7 +36,7 @@ an ensemble can count failures. Every option is on the
 ## What it gives you that an input script does not
 
 A packing is the start of most granular studies, and it is usually made as the end state
-of a script somebody wrote: compress, stop when the pressure looks flat, decide afterwards
+of a script somebody wrote: compress, stop when the pressure looks flat, decide afterward
 which particles are rattlers. Change the stopping rule or the rattler rule and the packing
 fraction moves in the third decimal, which is the size of the effect many of these studies
 measure. SoftPack makes each of those choices a named setting with a stated default and a
@@ -45,7 +45,7 @@ citation, so a packing is describable by the arguments that made it.
 | What a packing needs | In LAMMPS or a DEM engine | In SoftPack |
 |---|---|---|
 | Reach a pressure | `fix deform` or `fix press/berendsen`, stopped by eye | `target = Pressure(1e-4)` |
-| Decide the state is jammed | your criterion, on the log afterwards | `convergence = RelativeForce(1e-8)` |
+| Decide the state is jammed | your criterion, on the log afterward | `convergence = RelativeForce(1e-8)` |
 | Say what a rattler is | `compute coord/atom`, then post-processing | `rattlers = Unresolved()` |
 | Record what made it | the input script, kept beside the data | settings, seed, versions inside the file |
 | Resume correctly | restart file, documented as incomplete | `restart_packing`, identical bit for bit |

@@ -82,7 +82,7 @@ def title_of(text: str) -> str:
 def page_label(path: str, text: str) -> str:
     """A nav-style label: the page's first heading, else the path's stem.
 
-    An index page is labelled by its folder, which is how the nav reads
+    An index page is labeled by its folder, which is how the nav reads
     ("pack", "benchmarks"); the site's root index is "Home".
     """
     p = Path(path)

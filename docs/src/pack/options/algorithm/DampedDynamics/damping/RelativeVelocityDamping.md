@@ -17,7 +17,7 @@ it is not the model of a contact, so its damping does not scale with the stiffne
 
 ![RelativeVelocityDamping() highlighted against the other two](damping-purple.png)
 
-*The same run with RelativeVelocityDamping() in color and the other two models grey, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*
+*The same run with RelativeVelocityDamping() in color and the other two models gray, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*
 
 ## Options
 

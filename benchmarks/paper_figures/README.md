@@ -70,7 +70,7 @@ Published values are Silbert, Soft Matter 6, 2918 (2010), Table I.
 
 **What does not, and why.**
 
-- In 2D at mu = 0.1-0.5 SoftPack sits up to 0.024 below Silbert's table. Silbert's protocol *decreases* the packing fraction towards jamming; SoftPack compresses from a dilute start. Xiong et al., Granular Matter 21, 109 (2019), who use isotropic compression, report `phi_J` from about 0.835 to 0.765 and `z_J` from 4 to 3, with a crossover near mu_c = 0.1; SoftPack's 2D curve lies inside those limits (dotted lines in the figure) and tracks the compression protocol rather than Silbert's decompression one. This is a protocol difference, not a failed check.
+- In 2D at mu = 0.1-0.5 SoftPack sits up to 0.024 below Silbert's table. Silbert's protocol *decreases* the packing fraction toward jamming; SoftPack compresses from a dilute start. Xiong et al., Granular Matter 21, 109 (2019), who use isotropic compression, report `phi_J` from about 0.835 to 0.765 and `z_J` from 4 to 3, with a crossover near mu_c = 0.1; SoftPack's 2D curve lies inside those limits (dotted lines in the figure) and tracks the compression protocol rather than Silbert's decompression one. This is a protocol difference, not a failed check.
 - The 2D `z` at mu = 1 is 3.10 against Silbert's 2.91, and 3D `z` is systematically 0.1-0.3 above Silbert's table. Part of that is finite-size: the N = 1024 (2D) and N = 512 (3D) packings keep a larger fraction of rattlers, and the coordination is computed after the same `ContactCount` rule but on a smaller network. The frictionless anchors show the same +0.08 (2D) and +0.14 (3D) offset, so it is not a friction-model error.
 
 ## Caveats

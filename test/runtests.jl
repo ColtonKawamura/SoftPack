@@ -403,7 +403,7 @@ end
     # so particle 5 (kept at two contacts before) is now a rattler too
     @test findall(find_rattlers(ForceFloor(floor = 0.5), table, 7, settings)) == [5, 6, 7]
     @test all(find_rattlers(ForceFloor(floor = 2.0), table, 7, settings))
-    # the cone test: particle 1 has exactly two contacts; its neighbours 2 and 3 keep
+    # the cone test: particle 1 has exactly two contacts; its neighbors 2 and 3 keep
     # three each, so only the geometry of particle 1 decides
     function cone_table(n1, n2)
         t = SoftPack.ContactTable{2}()
