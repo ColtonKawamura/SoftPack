@@ -962,12 +962,12 @@ and adds the buffers back in chunk order.
   becomes a different packing, so the count is part of the run: it is recorded in the file
   and cannot change on a restart. **SoftPack choice.**
 - Measured (`benchmarks/threading.md`, medians of three runs, each count in its own
-  process): 0.61x to 1.16x. It costs 35 per cent at 1024 disks and gains 16 per cent at
-  16384 disks and at 4096 spheres, because a short pair list is mostly task overhead while
-  a long one runs out of memory bandwidth before it runs out of cores. **SoftPack note**:
-  the switch is there because it is the only knob that helps at large N, not because it
-  pays everywhere, and the honest headline is the cost per step (N^1.03) rather than the
-  speedup.
+  process): a speedup of 0.61x to 1.16x, i.e. **64 per cent longer** at 1024 disks and
+  **14 per cent shorter** at 16384 disks and at 4096 spheres. A short pair list is mostly
+  task overhead; a long one runs out of memory bandwidth before it runs out of cores.
+  **SoftPack note**: the switch is there because it is the only knob that helps at large
+  N, not because it pays everywhere, and the honest headline is the cost per step
+  (N^1.03) rather than the speedup.
 - Why `1` is the default: the reproducibility promise is the product, and a threaded
   default would make "bit for bit" mean "for the same thread count", which is a weaker
   claim than the one §6 makes. **SoftPack choice.**

@@ -33,9 +33,11 @@ that was also running other work:
 | 3D, 512 spheres | 37.4 | 56.9 | 0.66 |
 | 3D, 4096 | 353.4 | 305.2 | 1.16 |
 
-Threading is not free either way: it costs at small N, where the pair list is short and
-the per-evaluation bookkeeping dominates, and gains about 16 per cent at the sizes where a
-run takes minutes. The sweep over thread counts at 4096 disks peaks at one thread; eight
+Threading is not free either way, and it is worth stating on wall time rather than as a
+ratio: at 1024 disks four threads take **64 per cent longer**, and at 16384 disks and 4096
+spheres they take **14 per cent less**. Small systems lose because the pair list is short
+and the per-evaluation bookkeeping dominates; large ones gain slowly because the loop runs
+out of memory bandwidth before it runs out of cores. The sweep over thread counts at 4096 disks peaks at one thread; eight
 is half speed, because this machine's cores are of two kinds. It is a switch for large
 systems, not a default.
 
