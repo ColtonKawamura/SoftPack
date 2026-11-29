@@ -99,7 +99,7 @@ pack(particles_count = 1024, target = Pressure(1e-5), seed = 7)
 pack(friction = CundallStrack(friction_coefficient = 0.3))
 pack(dimension = 3, contact = Hertzian(), friction = Mindlin(friction_coefficient = 0.3))
 pack(boundary = Walls())                       # walls instead of a periodic box
-pack(algorithm = DampedDynamics())             # instead of FIRE
+pack(algorithm = DampedDynamics())             # damped dynamics; slower, see Limits
 ```
 
 Save the packing, and continue a run that stopped early:
@@ -184,8 +184,10 @@ Settings still open in the design are coded provisionally and marked in the sour
 ## Limits worth knowing
 
 - Damped dynamics is correct but slow to reach a tight force tolerance: contact dashpots
-  die out slowest on the soft modes, so a frictional `DampedDynamics` run usually needs
-  `StokesDrag(during = :compression)` and a looser `RelativeForce`. FIRE is the default for
+  die out slowest on the soft modes, so `DampedDynamics` at the default settings does not
+  reach the default `RelativeForce(1e-8)` within its step budget (measured here: 20000
+  steps in 5 s at N = 256 and still compressing). A production run wants
+  `StokesDrag(during = :compression)` and a looser tolerance, and FIRE is the default for
   that reason. [`benchmarks/results.md`](benchmarks/results.md) has the measurements.
 - Pre-release, `0.1.0-DEV`, unregistered. The API can still move between minor versions;
   `docs/design-references.md` records the decisions behind each name.
