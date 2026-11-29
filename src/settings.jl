@@ -536,7 +536,7 @@ effective_threads(spec::AbstractFloat) =
 
 function not_implemented(setting::AbstractString, value)
     throw(ArgumentError("$setting = $(repr(value)) is designed but not implemented yet; " *
-                        "see docs/design-references.md for the list of settings."))
+                        "see docs/decisions.md for the list of settings."))
 end
 
 """

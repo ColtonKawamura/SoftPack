@@ -32,7 +32,7 @@ import re
 import sys
 from pathlib import Path
 
-DESIGN_DOC = "https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md"
+DESIGN_DOC = "https://github.com/ColtonKawamura/SoftPack/blob/main/docs/decisions.md"
 WIKI_URL = "https://github.com/ColtonKawamura/SoftPack/wiki/"
 NOT_PAGES = {"References", "Home", "_Sidebar", "AGENTS"}
 
@@ -187,7 +187,7 @@ def main() -> int:
 
     global bib_keys_cached
     bib_keys_cached = bib_keys(repo)
-    design = (repo / "docs" / "design-references.md").read_text(encoding="utf-8")
+    design = (repo / "docs" / "decisions.md").read_text(encoding="utf-8")
     order = section_order(wiki)
     wpages = wiki_pages(wiki)
     spages = site_pages(repo)

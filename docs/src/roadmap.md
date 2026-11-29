@@ -5,7 +5,7 @@
 !!! note "Roadmap, not designed"
     Nothing on this page is designed, and none of it is promised for a first release.
     It records what is planned and what the design keeps open, so that it can be added without changing the meaning of any call made today.
-    The decision is in section 15 of the [design document](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#15-roadmap-other-particle-shapes), and the wiki has the same page: [Roadmap](https://github.com/ColtonKawamura/SoftPack/wiki/Roadmap).
+    The decision is in section 15 of the [design document](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/decisions.md#15-roadmap-other-particle-shapes), and the wiki has the same page: [Roadmap](https://github.com/ColtonKawamura/SoftPack/wiki/Roadmap).
 
 SoftPack's particles are disks in 2D and spheres in 3D, fixed by [`dimension`](pack/options/dimension.md) (see [`mass`](pack/options/mass/index.md)).
 

@@ -1,0 +1,105 @@
+# SoftPack architecture
+
+Where the code is. Why it is that way is in [decisions.md](decisions.md): every file
+header in `src/` names the section (`§N`) that governs it. Section numbers are stable, so
+`grep -rn "§8" src` finds the code a decision touches.
+
+## What `pack()` does
+
+```
+pack(; kwargs...)                              pack.jl
+  PackParams(kwargs), validate                 settings.jl
+  restart_packing given?  ->  restart_pack     pack.jl, restart.jl
+      reads the file, lets only the run-control keywords change, continues compress!
+  draw diameters, reference scales, masses     particles.jl
+  place_dilute: random non-touching start      initial_state.jl, box.jl
+  timestep_start                               timestep.jl
+  System (positions, state, force model)       contacts.jl, neighbors.jl
+  RunControl (step counter, schedules)         control.jl
+  compress!                                    compression.jl
+    loop:  shrink the box by the strain from the last accepted state
+           run_minimization!  ->  FIRE minimize!             fire.jl
+                              or  DampedDynamics relax!      damped.jl, damping.jl
+             every step:  evaluate_forces!                   contacts.jl
+                          converged_now                      convergence.jl
+           pressure in the band      -> done
+           pressure below the target -> accept, compress again
+           pressure above the target -> reject, halve the strain
+           checkpoint!: restart file when its schedule is due   control.jl
+  finish_packing                               pack.jl
+    find_rattlers                              rattlers.jl
+    Packing                                    packing.jl
+    restart file, movie                        restart.jl, movie.jl
+write_packing, write_lammps                    output.jl
+```
+
+A run that stops short (step budget, strain step too small, target out of reach) returns a
+`Packing` with `converged = false` and a `stop_reason`; it does not throw.
+
+## Files
+
+`src/SoftPack.jl` includes them in this order, which is also the dependency order.
+
+| File | § | Owns |
+|---|---|---|
+| `settings.jl` | 0, 1 | every setting type (`ContactLaw`, `FrictionModel`, `Algorithm`, ...), `PackParams`, `validate_*`, `not_implemented` |
+| `particles.jl` | 3, 4 | diameters, reference scales, masses, moments of inertia |
+| `box.jl` | 2 | periodic square or cube box, rotation and vector helpers, `sum_in_order` |
+| `neighbors.jl` | 7 | Verlet list on a cell grid; carries the contact history (tangential spring, sliding flag) |
+| `contacts.jl` | 7 | `System` (all particle state), the force model, `ContactTable`, `evaluate_forces!`, `contact_pressure`, the threaded pair loop |
+| `initial_state.jl` | 2 | `place_dilute`, random sequential addition |
+| `timestep.jl` | 12 | starting time step, stability check |
+| `convergence.jl` | 5 | `RunState`, `ConvergenceContext`, one `converged_now` method per test |
+| `control.jl` | 2, 6, 11 | `RunControl`, `CompressionState` (what a restart needs), recording schedules, `checkpoint!` |
+| `damping.jl` | 8 | dashpot coefficients, Stokes drag, the damping matrix |
+| `fire.jl` | 14 | FIRE 2.0, one minimization at a fixed box |
+| `damped.jl` | 8 | `DampedDynamics`, the three integrators |
+| `compression.jl` | 2 | `compress!`, the outer loop to the target pressure |
+| `packing.jl` | 11 | `Packing`, the value `pack()` returns, and `PackingError` |
+| `rattlers.jl` | 9 | `find_rattlers`, `contact_number` |
+| `restart.jl` | 6 | the HDF5 restart file, `write_state` and `read_state`, the settings round trip |
+| `output.jl` | 11 | `write_packing` (HDF5 or CSV), `write_lammps` |
+| `movie.jl` | 11 | PPM frames, ffmpeg |
+| `pack.jl` | 1, 2, 6 | `pack`, `restart_pack`, `finish_packing`, `softpack_commit`, `design_revision` |
+
+## Rules the code keeps
+
+- **The force model never sees a velocity** (§7, §8). Damping belongs to the algorithm;
+  `contacts.jl` hands out the `ContactTable` and nothing else.
+- **One table, many readers.** The pressure, the convergence tests, the rattler rules and
+  the dashpots all read `ContactTable`. None of them recompute contacts.
+- **Sums that feed the trajectory use `sum_in_order`** (§10). Base's `sum` may reorder
+  additions, and a last-bit change sends FIRE down another path, so a seed would stop
+  giving the same packing across Julia versions.
+- **A restart continues the same trajectory** (§6). The file holds the state the current
+  compression trial started from, the contact history and the FIRE state, so any new piece
+  of run state has to go into `write_state` and `read_state` too.
+- **A threaded run is reproducible at its own thread count**, not across counts, so a run
+  keeps the count it resolved (§7).
+- **Open choices are marked `PROVISIONAL` in the source.** `grep -rn PROVISIONAL src`
+  lists them; each one is a decision still open in `decisions.md`.
+
+## Adding or changing a setting
+
+A setting is more than its type. Touch every place that applies:
+
+1. `decisions.md`: the call, the default, the reason and the source (§0 first).
+2. `settings.jl`: the type and its `validate_*`; `not_implemented` for values refused.
+3. The file that uses it (the table above says which).
+4. `restart.jl`: the `*_dict` and `*_from_dict` pair for its kind of setting, so it
+   survives a restart. The test "every serializable setting survives the restart round
+   trip" covers this.
+5. `test/runtests.jl`, with the section number in the test name.
+6. `benchmarks/factorial.jl` (a new discrete axis) and `benchmarks/coverage.jl` (one run).
+7. The docs-site page under `docs/src/pack/options/`, and the wiki page for the section.
+
+## Tests, benchmarks, docs
+
+- `test/runtests.jl`: the suite, run by CI on three operating systems and Julia 1.10 and
+  current. `test/jet.jl` is a type-inference report, not a gate.
+- `benchmarks/`: `factorial.jl` crosses every discrete axis (a machine-checkable spec for
+  a change), `paper_figures/` reproduces published results, `cross_code.jl` checks the
+  forces against LAMMPS.
+- `docs/`: `make.jl` builds the Documenter site from `docs/src/`; `decisions.md` and this
+  file are read on GitHub, not built. The wiki is a separate repository
+  (`SoftPack.wiki`) with one page per section of `decisions.md`.

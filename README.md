@@ -1,7 +1,7 @@
 # SoftPack
 
 **[Documentation](https://coltonkawamura.github.io/SoftPack/)** ·
-[Design decisions](docs/design-references.md) ·
+[Design decisions](docs/decisions.md) ·
 [Wiki](https://github.com/ColtonKawamura/SoftPack/wiki) ·
 [Benchmarks](benchmarks/paper_figures/README.md) ·
 [CI](https://github.com/ColtonKawamura/SoftPack/actions/workflows/CI.yml)
@@ -85,7 +85,7 @@ forces from it, to about $10^{-11}$ of the mean contact force.
 - Self-describing files: settings, seed, RNG, code version and git commit travel with the
   data.
 - The reason for every default is quoted in the repo
-  ([design document](docs/design-references.md)), so a choice can be justified instead of
+  ([design document](docs/decisions.md)), so a choice can be justified instead of
   guessed.
 - `benchmarks/factorial.jl` crosses every discrete axis of `pack()` (about 2,700 attempts,
   one CSV row per attempt, resumable): a machine-checkable spec for a change.
