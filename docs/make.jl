@@ -133,6 +133,7 @@ makedocs(;
             "`compression`" => "write_packing/compression.md",
             "`overwrite`" => "write_packing/overwrite.md",
         ],
+        "Interoperability" => "interoperability.md",
         "Benchmarks" => [
             "Overview" => "benchmarks/index.md",
             "Jamming scaling" => "benchmarks/jamming-scaling.md",

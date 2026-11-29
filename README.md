@@ -70,7 +70,9 @@ results of O'Hern et al. (2003) and Silbert et al. (2010)
 versions.
 
 SoftPack is not a flow or shear solver, has no shapes beyond disks and spheres, and runs on
-one thread. It makes the packing; a simulator takes it from there.
+one thread. It makes the packing; a simulator takes it from there — `write_lammps` writes
+the LAMMPS data file, and `benchmarks/cross_code.jl` checks that LAMMPS computes the same
+forces from it, to about $10^{-11}$ of the mean contact force.
 
 ## Built for agents and automation
 
