@@ -14,6 +14,12 @@ positive the algorithm is going downhill, so the step is allowed to grow and $\a
 shrunk; when the power is negative it is going uphill, so the step is cut and $\alpha$ is
 reset.
 
+## What it looks like
+
+![FIRE on the default run](fire.png)
+
+*The mean kinetic energy through the default 128-disk run with FIRE. The step grows while the power $F \cdot v$ stays positive and shrinks on an uphill step, which is why the curve keeps dropping in the same trial instead of settling on a floor.*
+
 ## Why it is the default
 
 FIRE therefore needs no tuning of its time step for a new packing, which is why it

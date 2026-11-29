@@ -7,6 +7,12 @@ The default is a 50:50 mixture of two diameters in the ratio 1.4, the mixture th
 Each choice fixes the length unit through its own defaults: `Bidisperse()` makes the small diameter 1, `UniformPolydisperse()` makes the mean diameter 1 [Somfai2005], and `Monodisperse()` makes its one diameter 1.
 Every output stores each particle's diameter.
 
+## What it looks like
+
+![Monodisperse, bidisperse and polydisperse packings at the same pressure](distributions.png)
+
+*The three laws at the same target pressure, $P = 10^{-4}$, 256 disks each. Left, `Monodisperse()`: equal disks crystallize into hexagonal domains. Middle, `Bidisperse()` (the default): the two diameters frustrate crystallization. Right, `UniformPolydisperse()`: a continuous spread does the same job with a softer size contrast.*
+
 ## The call with the default written out
 
 ```julia

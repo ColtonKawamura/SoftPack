@@ -20,6 +20,12 @@ $10^{-3}$ and small enough to run in under a second.
 
 With `particles_diameters` the count is taken from the list; the two cannot disagree.
 
+## What it looks like
+
+![64, 256 and 1024 disks at the same pressure](counts.png)
+
+*The same run at 64, 256 and 1024 disks, all at $P = 10^{-4}$. The box grows with the count while the particle size stays fixed, so the picture shows why more particles mean less scatter but a larger frame: the packing fraction moves from $0.818$ at 64 disks to $0.839$ at 256 and $0.841$ at 1024: that is the finite-size trend the page quotes.*
+
 ## Finite-size effect
 
 Default settings, seed 1, 2D:

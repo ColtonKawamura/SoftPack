@@ -19,6 +19,20 @@ $$P = \frac{1}{D V}\left(\sum_\text{pairs} f_n \, l + \sum_\text{walls} f_n \, h
 and the walls move with the box during compression, so the container shrinks with the
 packing.
 
+## What it looks like
+
+```@raw html
+<!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
+     live site serves this page one directory deeper than the default local build. -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/boundary/walls_bounce_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/boundary/walls_bounce.mp4" type="video/mp4">
+  The movie needs a browser that plays MP4.
+</video>
+```
+
+*The same twelve disks from the same start, in a box with walls. The dark frame is the wall: the ringed disk reaches it and is turned back instead of crossing it, and every particle stays inside. A wall is a soft contact too, so a disk may overlap the frame slightly at the moment of impact.*
+
 Counting a wall contact like a pair contact in the coordination number is provisional:
 the design leaves that open for `Walls`.
 

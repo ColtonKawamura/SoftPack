@@ -14,6 +14,20 @@ the same $\varepsilon$. If the step overshoots the band, it is rejected: the sta
 box are restored, $\varepsilon$ is halved, and the step is tried again. The halving stops
 at `strain_step_min`, below which the run reports `:strain_step_min` and stops.
 
+## What it looks like
+
+```@raw html
+<!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
+     live site serves this page one directory deeper than the default local build. -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/protocol/compression_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/protocol/compression.mp4" type="video/mp4">
+  The movie needs a browser that plays MP4.
+</video>
+```
+
+*A 128-disk run in a box with walls, so the dark frame is the box itself: every accepted step shrinks it by the same factor and the packing fraction climbs from 0.25 to the target. Rejected steps are not visible, because a rejected step is undone before the minimization that follows.*
+
 ## Why it is the default
 
 Isotropic compression is the standard assembling protocol for model granular packings [Agnolin2007]: it has no shear, so the contact network is built by the same strain path in every direction. The record is kept on the result: the default 2D run does 69 accepted and 15 rejected

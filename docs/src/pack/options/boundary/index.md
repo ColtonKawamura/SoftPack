@@ -11,6 +11,20 @@ The choice changes the pressure bookkeeping (wall contacts add a term to the vir
 initial placement (walls are filled rather than wrapped), and the coordination number near
 the surface, but not the physics of the contact law.
 
+## What it looks like
+
+```@raw html
+<!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
+     live site serves this page one directory deeper than the default local build. -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/boundary/periodic_vs_walls_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/boundary/periodic_vs_walls.mp4" type="video/mp4">
+  The movie needs a browser that plays MP4.
+</video>
+```
+
+*The same twelve disks and the same start, left in a periodic box and right in a box with walls. In the periodic box the ringed disk leaves the right edge and re-enters on the left, drawn on both sides while it straddles the edge. In the walled box it hits the frame and turns back. The walls also draw the frame in every film, which is how a walled run is told apart at a glance.*
+
 **Default:** `Periodic()`
 
 ## Choices

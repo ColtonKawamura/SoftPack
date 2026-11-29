@@ -6,6 +6,12 @@ The algorithm moves the particles [Bitzek2006], [Guenole2020], [Agnolin2007]. So
 own time step and steps back half a step on an uphill move, and damped dynamics, a physical
 relaxation with contact dashpots and optional Stokes drag.
 
+## What it looks like
+
+![FIRE and damped dynamics on the same run](algorithm.png)
+
+*The mean kinetic energy through the same 128-disk relaxation, FIRE (blue) and `DampedDynamics()` (green). FIRE's adaptive step drives the energy to machine level; the contact dashpots of damped dynamics at their default restitution leave a finite kinetic energy and need many more steps to reach the same force tolerance. Both curves restart at every compression trial.*
+
 FIRE is the default because it reaches a tight force tolerance fastest on soft packings:
 in the benchmarks it converges the default run in 87,000 steps, while damped dynamics does
 not reach the same tolerance in five times as many. Damped dynamics is the choice when the

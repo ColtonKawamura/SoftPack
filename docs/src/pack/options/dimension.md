@@ -10,6 +10,12 @@ The default is 2 because the shortest runs and the clearest movies are 2D. At lo
 pressure, harmonic disks jam near $\phi = 0.84$ and spheres near $0.64$ [OHern2003]; the coordination
 is $z_\text{iso} = 2D$ frictionless and $D + 1$ with friction.
 
+## What it looks like
+
+![A 2D packing and a 3D packing](dimensions.png)
+
+*The same settings in two and three dimensions: 256 disks in 2D (left) and 512 spheres in 3D (right), both at $P = 10^{-4}$. 3D is drawn in orthographic projection from above, far spheres first and faded slightly, so the contacts at the top surface read but the depth is a shading cue, not a perspective one.*
+
 **Default:** `2`
 
 ## Options

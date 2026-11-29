@@ -43,6 +43,12 @@ The polydispersity (standard deviation over mean) of the default is $\sqrt{f(1-f
 - `diameter_ratio = 1.4` and `fraction_small = 0.5` — the [OHern2003] mixture.
   - [OHern2003] "In our two-dimensional (2D) simulations, we have used 50-50 mixtures of particles with a size ratio of 1.4 in order to prevent crystallization".
 
+## What it looks like
+
+![A bidisperse packing](bidisperse.png)
+
+*256 disks of the default 50:50 mixture with ratio 1.4, at $P = 10^{-4}$. The two diameters frustrate the hexagonal order that equal disks fall into, and the packing reaches $\varphi = 0.8387$.*
+
 ## Theory
 
 For now these sections are on the wiki.

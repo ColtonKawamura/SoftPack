@@ -22,6 +22,12 @@ pack(                                             # run the packing
 - `diameter = 1.0` **(default)** — the one diameter, which also sets the length unit.
   - **SoftPack choice**: the one diameter is the length unit.
 
+## What it looks like
+
+![A monodisperse packing](monodisperse.png)
+
+*256 equal disks at $P = 10^{-4}$. The hexagonal domains are why this law is not the default for jamming studies: the packing is a crystal in patches, and it reaches $\varphi = 0.8757$, well above the $0.8387$ of the default mixture.*
+
 ## Theory
 
 For now these sections are on the wiki.

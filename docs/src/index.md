@@ -5,6 +5,16 @@ The goal is one well-documented, reproducible place to make packings, so that pa
 
 Status: the engine implements every setting of the design; pre-release. The pages describe the interface.
 
+```@raw html
+<video autoplay loop muted playsinline poster="benchmarks/packing_poster.png" width="100%">
+  <source src="benchmarks/packing.mp4" type="video/mp4">
+  The poster frame shows the finished packing; the movie needs a browser that plays MP4.
+</video>
+```
+
+*The default `pack()`: 256 frictionless Hookean disks, compressed from $\varphi = 0.25$ to
+$P = 10^{-4}$, ending at $\varphi = 0.8387$ and $z = 4.016$.*
+
 ## Start here
 
 SoftPack has two functions you call. Each page opens with every default written out and goes deeper only as far as you follow the links.

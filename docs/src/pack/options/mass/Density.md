@@ -15,6 +15,12 @@ With $\rho = 1$ the small particle ($d = 1$) has mass 0.785 and the large one
 dynamics of the two species should follow their volume, for example when comparing with a
 granular experiment made of one material.
 
+## What it looks like
+
+![Mass against diameter, Density highlighted](mass.png)
+
+*`Density(1)` gives each particle the mass of its own area in 2D (orange): the large of the default mixture is twice as heavy as the small one. Choose it when the mass distribution should follow the size distribution, as in a real granular material.*
+
 ## Options
 
 | Option | Default | Meaning |

@@ -14,6 +14,20 @@ $$P = \frac{1}{D V}\sum_\text{pairs} f_n \, l,$$
 and the frame is the box, so a movie of a periodic run shows particles crossing the edge
 and reappearing on the far side.
 
+## What it looks like
+
+```@raw html
+<!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
+     live site serves this page one directory deeper than the default local build. -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/boundary/periodic_wrap_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/boundary/periodic_wrap.mp4" type="video/mp4">
+  The movie needs a browser that plays MP4.
+</video>
+```
+
+*Twelve disks in the box, with a red ring on one of them. The ringed disk leaves the right edge and comes back in on the left; while it straddles the edge it is drawn on both sides, so the frame reads as a window on an infinite medium. Nothing bounces, because there is no wall. The diameter line on each disk is the rotation marker, forced on here so the motion is easy to follow.*
+
 ## Why it is the default
 
 This is the default because it is the cleanest way to measure bulk jamming: the packing

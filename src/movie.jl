@@ -122,7 +122,11 @@ function render_frame!(path::AbstractString, s::System{D}, size::Int;
         bytes = Vector{UInt8}(undef, 3 * size * size)
         k = 1
         @inbounds for row in 1:size, column in 1:size
-            pixel_row = size - row + 1
+            # `blend_pixel!` already stores row 1 (the bottom of the box) at the last
+            # image row, so the file is written in that order: the first row of the
+            # file is the top of the box. Flipping again here would mirror the image
+            # and turn the light upside down.
+            pixel_row = row
             for channel in 1:3
                 value = round(Int, image[channel, pixel_row, column])
                 bytes[k] = UInt8(clamp(value, 0, 255))

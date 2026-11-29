@@ -19,6 +19,12 @@ time step of the run; it does not change the jamming packing fraction.
 
 **Default:** `Hookean()`
 
+## What it looks like
+
+![Hookean and Hertzian contact forces](contact-laws.png)
+
+*The normal force of the two laws against overlap, with the same stiffness $k$. The Hookean force is linear; the Hertzian one grows as $\delta^{3/2}$, so at the same overlap it is softer, and a packing at the same pressure overlaps more.*
+
 ## Choices
 
 | Choice | Default | Contact force |

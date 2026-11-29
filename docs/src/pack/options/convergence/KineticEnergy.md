@@ -23,6 +23,12 @@ so with FIRE the plain force test is the natural one.
     `drag = StokesDrag(...)`, which damps every particle, or use a force-based test, which
     does not see a uniform drift.
 
+## What it looks like
+
+![The kinetic-energy criterion during a run](criterion-kinetic.png)
+
+*The mean kinetic energy in units of $P_\text{target} d_\text{ref}^D$ during a 128-disk run with `KineticEnergy(1e-8)`. The curve comes down through the threshold in the last trials, and the run stops where it first stays below it with the force test also met.*
+
 ## Options
 
 | Option | Default | Meaning |

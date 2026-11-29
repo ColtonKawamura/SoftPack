@@ -22,6 +22,20 @@ The tangential force exerts a torque on each particle, $\tau = -R \times f_t$, s
 and spin are part of the dynamics. Friction applies during the minimization and during
 damped dynamics alike.
 
+## What it looks like
+
+```@raw html
+<!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
+     live site serves this page one directory deeper than the default local build. -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/friction/CundallStrack/rolling_packing_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/friction/CundallStrack/rolling_packing.mp4" type="video/mp4">
+  The movie needs a browser that plays MP4.
+</video>
+```
+
+*A 256-disk packing with `CundallStrack()` through the whole compression. The dark line on every particle is its rotation marker: the particles turn as the contact network builds, and a sliding contact is one whose marker keeps turning while its neighbor does not follow. The final state is looser than the frictionless default: $\varphi = 0.7825$ and $z = 3.18$ against $0.8387$ and $4.02$.*
+
 ## Options
 
 | Option | Default | Meaning |

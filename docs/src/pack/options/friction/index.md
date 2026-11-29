@@ -19,6 +19,20 @@ frictional packing is looser and its coordination number falls toward the isosta
 $z_\text{iso} = D + 1$, which is 3 for disks and 4 for spheres, instead of the
 frictionless $2D$.
 
+## What it looks like
+
+```@raw html
+<!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
+     live site serves this page one directory deeper than the default local build. -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/friction/rolling_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/friction/rolling.mp4" type="video/mp4">
+  The movie needs a browser that plays MP4.
+</video>
+```
+
+*Two disks pressed together, the lower one held in place by its mass, the upper one pushed sideways, with the rotation marker on both. Left, no friction model: the upper disk slides along its neighbor and its marker keeps its angle. Right, `CundallStrack(friction_coefficient = 0.5)`: the contact grips, the marker turns, and the disk rolls around its neighbor instead of sliding past it.*
+
 **Default:** `nothing` (frictionless)
 
 ## Choices

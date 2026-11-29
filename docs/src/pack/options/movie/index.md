@@ -10,6 +10,20 @@ Nothing is recorded by default (**SoftPack choice**).
 
 **Default:** `nothing`
 
+## What it looks like
+
+```@raw html
+<!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
+     live site serves this page one directory deeper than the default local build. -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/movie/short_movie_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/movie/short_movie.mp4" type="video/mp4">
+  The movie needs a browser that plays MP4.
+</video>
+```
+
+*A 64-disk run recorded with `Movie()` at 560 pixels, one frame every 200 steps. The frame is the periodic box, the two diameters are the two colors, and the shading makes a contact read as a contact. The full-size version of the same run is on the benchmarks page.*
+
 ## Choices
 
 | Choice | Default |

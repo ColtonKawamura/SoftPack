@@ -14,6 +14,12 @@ seed to reproduce a run or to compare two settings on the same start.
 
 **Default:** `1`
 
+## What it looks like
+
+![Two packings from two seeds](seeds.png)
+
+*The same settings with `seed = 1` (left) and `seed = 2` (right), both at $P = 10^{-4}$. The two arrangements are independent members of the ensemble and their packing fractions are $0.8387$ and $0.8370$: a difference in the third decimal, which is the seed scatter a single run carries.*
+
 ## Options
 
 | Value | Meaning |

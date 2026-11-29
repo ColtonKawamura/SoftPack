@@ -21,6 +21,12 @@ lets it act in both directions, which can help with a saddle but can also pair p
 that should separate. `coulomb_limit = :elastic` caps the tangential dashpot by the elastic
 normal force; the alternative `:total` is designed but not implemented.
 
+## What it looks like
+
+![The three damping models on the same run](damping.png)
+
+*The same 128-disk relaxation with the three damping models at their defaults: `ContactDamping()` (restitution 0.98, blue), `ViscousRate()` (rate 0.5, orange) and `RelativeVelocityDamping()` (rate 0.5, purple). The stronger rate of the last two removes the energy faster, and none of them drives it to zero the way FIRE does, because a dashpot only acts while a contact exists.*
+
 ## Example
 
 ```julia

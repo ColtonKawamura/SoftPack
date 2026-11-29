@@ -18,6 +18,12 @@ the fourth decimal.
 
 **Default:** `1e-4`
 
+## What it looks like
+
+![How close a run gets to the target pressure](pressure-tolerance.png)
+
+*The distance of the measured pressure from the target, relative to the target, over two runs. With `pressure_tolerance = 1e-2` (blue) the run stops as soon as it is within one part in a hundred, after about 10,000 steps; the default $10^{-4}$ (orange) keeps compressing until it is within one part in ten thousand, about 67,000 steps. The dashed lines are the two tolerances.*
+
 ## Options
 
 | Value | Meaning |
