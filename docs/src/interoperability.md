@@ -64,7 +64,7 @@ LAMMPS's default reading of the same number. Hookean needs no translation.
 
 ## Is it the same physics? Yes, and here is the check
 
-[Benchmarks](../benchmarks/index.md) has the cross-code comparison: three packings, the
+[Benchmarks](benchmarks/index.md) has the cross-code comparison: three packings, the
 same contact laws in both codes, every force compared. The per-atom forces and the virial
 pressure agree to about $10^{-11}$ of the mean contact force and $10^{-14}$ relative in
 the pressure.
