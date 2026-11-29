@@ -505,6 +505,9 @@ end
         @test isfile(path)
         h5open(path, "r") do f
             @test read(attributes(f)["format"]) == "softpack-1"
+            @test read(attributes(f)["design_revision"]) == design_revision()
+            @test design_revision() == "unknown" || occursin(r"^[0-9a-f]{40}$",
+                                                             design_revision())
             @test length(read(f["particles/diameter"])) == 64 - sum(p.rattlers)
             @test length(read(f["state/particles/diameter"])) == 64
             @test 0 < length(read(f["contacts/first"])) <= length(p.contacts)

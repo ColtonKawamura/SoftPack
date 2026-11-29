@@ -296,6 +296,7 @@ function write_state(path::AbstractString, s::System{D,NR}, control::RunControl{
             attributes(f)["format"] = "softpack-1"
             attributes(f)["softpack_version"] = softpack_version()
             attributes(f)["softpack_commit"] = softpack_commit()
+            attributes(f)["design_revision"] = design_revision()
             attributes(f)["julia_version"] = string(VERSION)
             attributes(f)["seed"] = control.params.seed
             attributes(f)["rng"] = "StableRNGs.LehmerRNG"

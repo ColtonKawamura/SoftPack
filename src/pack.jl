@@ -270,3 +270,31 @@ function softpack_commit()
     SOFTPACK_COMMIT[] = commit
     return commit
 end
+
+const DESIGN_REVISION = Ref{String}("")
+
+"""
+    design_revision()
+
+The content hash of `docs/design-references.md`, the design document every default is
+justified in, or `"unknown"` when it is not a git checkout.
+
+The hash is of the document's bytes, not of a commit, so it can be compared with
+`git hash-object docs/design-references.md` in any checkout: a packing made under a
+different revision of the design says so in its file, even when the code and the
+document were edited in different commits.
+"""
+function design_revision()
+    isempty(DESIGN_REVISION[]) || return DESIGN_REVISION[]
+    root = dirname(@__DIR__)
+    document = joinpath(root, "docs", "design-references.md")
+    revision = try
+        isfile(document) ||
+            throw(ArgumentError("no design document in this checkout"))
+        readchomp(pipeline(`git -C $root hash-object $document`; stderr = devnull))
+    catch
+        "unknown"
+    end
+    DESIGN_REVISION[] = revision
+    return revision
+end

@@ -176,7 +176,8 @@ function write_csv(path::AbstractString, p::Packing{D}; all::Bool, rattlers::Boo
     contacts_path = csv_contacts_path(path)
     write_atomic(particles_path) do io
         println(io, "# SoftPack ", p.softpack_version, " ", p.softpack_commit,
-                " seed ", p.seed, " dimension ", D, " box_side ", p.box_side,
+                " design ", design_revision(), " seed ", p.seed, " dimension ", D,
+                " box_side ", p.box_side,
                 " pressure ", p.pressure, " packing_fraction ", p.packing_fraction,
                 " converged ", p.converged)
         columns = ["id", "diameter", "mass"]
