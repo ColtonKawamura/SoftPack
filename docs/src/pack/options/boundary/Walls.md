@@ -31,7 +31,7 @@ packing.
 </video>
 ```
 
-*The same twelve disks from the same start, in a box with walls. The dark frame is the wall: the ringed disk reaches it and is turned back instead of crossing it, and every particle stays inside. The contact is stiff ($k = 2000$), so an impact reads as a bounce rather than a squash; a wall is still a soft contact, and a disk may overlap the frame by a few percent of its diameter at the moment of impact.*
+*The same twelve disks from the same start, in a box with walls. The dark frame is the wall: the ringed disk reaches it and is turned back instead of crossing it, and every particle stays inside. The contact is stiff ($k = 20000$, peak overlap 3.2% of a diameter), so an impact reads as a bounce rather than a squash; a wall is still a soft contact. The packing is frictionless, so no disk carries a rotation marker.*
 
 Counting a wall contact like a pair contact in the coordination number is provisional:
 the design leaves that open for `Walls`.
