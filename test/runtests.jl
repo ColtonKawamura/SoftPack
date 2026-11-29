@@ -4,6 +4,7 @@ using LinearAlgebra: dot, norm
 using Test
 using HDF5
 using StaticArrays
+using TOML
 using Dates: Millisecond
 
 # A brute-force copy of the probe that made the design's worked example
@@ -664,6 +665,11 @@ end
 @testset "rattler rule survives a restart file (§6, §9)" begin
     @test SoftPack.rattlers_from_dict(SoftPack.rattlers_dict(TwoContact())) isa TwoContact
     @test SoftPack.rattlers_from_dict(SoftPack.rattlers_dict(ContactCount())) == ContactCount()
+    force_floor = SoftPack.rattlers_from_dict(SoftPack.rattlers_dict(ForceFloor(floor = 1e-3,
+                                                                                cone_test = false)))
+    @test force_floor isa ForceFloor && force_floor.floor == 1e-3 && !force_floor.cone_test
+    unresolved = SoftPack.rattlers_from_dict(SoftPack.rattlers_dict(Unresolved(floor = 2e-4)))
+    @test unresolved isa Unresolved && unresolved.floor == 2e-4
     # a user function is refused on restart, not silently dropped
     @test_throws ArgumentError SoftPack.rattlers_from_dict("custom")
     mktempdir() do directory
@@ -673,6 +679,76 @@ end
         @test isfile(path)
         q = pack(restart_packing = path, steps_max = 200_000)
         @test q.settings.rattlers isa TwoContact
+    end
+    # every keyword of RestartTest survives the settings round trip
+    restart_test = SoftPack.convergence_from_dict(SoftPack.convergence_dict(
+        RestartTest(watch = 10, growth = 5.0, energy_tolerance = 1e-6)))
+    @test restart_test isa RestartTest
+    @test restart_test.watch == 10 && restart_test.growth == 5.0 &&
+          restart_test.energy_tolerance == 1e-6
+    # FIRE's displacement_max is part of the settings, not a build-time constant
+    fire = SoftPack.algorithm_from_dict(SoftPack.setting_dict(FIRE(displacement_max = 0.7)))
+    @test fire isa FIRE && fire.displacement_max == 0.7
+    # ... and all three survive an actual restart file, not only the dict helper
+    mktempdir() do directory
+        path = joinpath(directory, "nondefault.h5")
+        first_run = pack(particles_count = 32, steps_max = 500,
+                         rattlers = ForceFloor(floor = 1e-3),
+                         convergence = RestartTest(watch = 10, growth = 5.0,
+                                                   energy_tolerance = 1e-6),
+                         algorithm = FIRE(displacement_max = 0.5),
+                         restart_file = RestartFile(path; every = 250))
+        @test !first_run.converged
+        continued = pack(restart_packing = path, steps_max = 1000)
+        @test continued.settings.rattlers isa ForceFloor
+        @test continued.settings.rattlers.floor == 1e-3
+        @test continued.settings.convergence.watch == 10
+        @test continued.settings.convergence.growth == 5.0
+        @test continued.settings.convergence.energy_tolerance == 1e-6
+        @test continued.settings.algorithm.displacement_max == 0.5
+    end
+end
+
+@testset "every serializable setting survives the restart round trip (§6)" begin
+    # One value of every type, with non-default numbers, through settings_toml and back.
+    original = PackParams(
+        dimension = 3, particles_count = 37,
+        particles_size_distribution = UniformPolydisperse(diameter_mean = 1.2, spread = 0.3),
+        particles_diameters = nothing,
+        contact = Hertzian(stiffness = 0.7),
+        friction = Mindlin(friction_coefficient = 0.4, poisson_ratio = 0.2),
+        mass = Density(density = 2.5), target = Pressure(2e-3),
+        boundary = Walls(friction = false),
+        initial_state = Dilute(packing_fraction = 0.17),
+        protocol = IsotropicCompression(strain_step = 7e-3),
+        convergence = RestartTest(watch = 13, growth = 4.2, energy_tolerance = 3e-7),
+        pressure_tolerance = 0.03, steps_max = 12345, failure_action = :error,
+        restart_packing = nothing,
+        restart_file = RestartFile("restart.h5"; every = 17),
+        algorithm = FIRE(timestep_max = 7.0, timestep_min = 0.03, delay = 9,
+                         timestep_grow = 1.2, timestep_shrink = 0.4,
+                         mixing_coefficient = 0.15, mixing_shrink = 0.97,
+                         uphill_max = 40, inertia_correction = false,
+                         delay_initial = false, displacement_max = 0.42,
+                         damping = ViscousRate(normal = 0.3, tangential = 0.4),
+                         drag = StokesDrag(velocity = 0.8, spin = 0.2,
+                                           during = :compression)),
+        timestep = CollisionTime(fraction = 0.03),
+        rattlers = ForceFloor(floor = 2e-3, cone_test = false), seed = 99,
+        snapshots = Snapshots(every = 23),
+        movie = Movie("movie.gif"; every = 29, size = 120, fps = 7, shading = :flat))
+    restored = SoftPack.params_from_dict(TOML.parse(SoftPack.settings_toml(original)))
+    function same_setting(a, b)
+        typeof(a) === typeof(b) || return false
+        (a === nothing || a isa Number || a isa String || a isa Symbol || a isa Bool) &&
+            return a == b
+        a isa AbstractVector && return length(a) == length(b) &&
+            all(same_setting(a[i], b[i]) for i in eachindex(a))
+        return all(same_setting(getfield(a, f), getfield(b, f))
+                   for f in fieldnames(typeof(a)))
+    end
+    for field in fieldnames(PackParams)
+        @test same_setting(getfield(original, field), getfield(restored, field))
     end
 end
 

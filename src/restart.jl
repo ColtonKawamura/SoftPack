@@ -80,6 +80,14 @@ end
 function convergence_from_dict(d)
     d == "nothing" &&
         throw(ArgumentError("a user convergence function cannot be restarted"))
+    kind = get(d, "type", "")
+    kind == "LeidenAcceleration" && return LeidenAcceleration(tolerance = d["tolerance"])
+    kind == "KineticEnergy" && return KineticEnergy(tolerance = d["tolerance"])
+    kind == "RestartTest" && return RestartTest(watch = Int(get(d, "watch", 2000)),
+                                                growth = Float64(get(d, "growth", 2.0)),
+                                                energy_tolerance = Float64(get(d, "energy_tolerance", 1e-8)))
+    kind == "RelativeForce" && return RelativeForce(tolerance = d["tolerance"])
+    # restart files written before the type tag: identify the test by its fields
     haskey(d, "accelerations") && return LeidenAcceleration(tolerance = d["tolerance"])
     haskey(d, "energy") && return KineticEnergy(tolerance = d["tolerance"])
     haskey(d, "restart") && return RestartTest()
@@ -90,13 +98,19 @@ function rattlers_from_dict(d)
     d == "custom" &&
         throw(ArgumentError("a user rattler rule cannot be restarted; pass rattlers explicitly"))
     (d === nothing || d == "nothing") && return nothing
-    haskey(d, "two") && return TwoContact()
-    if haskey(d, "floor")
+    kind = get(d, "type", "")
+    kind == "TwoContact" && return TwoContact()
+    kind == "ForceFloor" && return ForceFloor(floor = d["floor"],
+                                              cone_test = d["cone_test"])
+    if kind == "Unresolved" || (isempty(kind) && haskey(d, "floor"))
         floor = d["floor"]
         return floor == "tolerance" ? Unresolved(floor = :tolerance,
                                                  cone_test = d["cone_test"]) :
                Unresolved(floor = Float64(floor), cone_test = d["cone_test"])
     end
+    # restart files written before the type tag: TwoContact is tagged by its field,
+    # and an untagged floor is read as Unresolved (the pre-tag behavior).
+    haskey(d, "two") && return TwoContact()
     return ContactCount(cone_test = d["cone_test"])
 end
 
@@ -134,6 +148,8 @@ function algorithm_from_dict(d)
                     inertia_correction = d["inertia_correction"],
                     delay_initial = d["delay_initial"],
                     integrator = Symbol(d["integrator"]),
+                    # files written before displacement_max was serialized fall back
+                    displacement_max = Float64(get(d, "displacement_max", 0.1)),
                     damping = damping_from_dict(d["damping"]),
                     drag = drag_from_dict(d["drag"]))
     end
@@ -201,20 +217,29 @@ function settings_toml(p::PackParams)
 end
 
 function convergence_dict(test)
-    test isa RelativeForce && return Dict("tolerance" => test.tolerance)
-    test isa LeidenAcceleration && return Dict("tolerance" => test.tolerance,
+    test isa RelativeForce && return Dict("type" => "RelativeForce",
+                                          "tolerance" => test.tolerance)
+    test isa LeidenAcceleration && return Dict("type" => "LeidenAcceleration",
+                                               "tolerance" => test.tolerance,
                                                "accelerations" => true)
-    test isa KineticEnergy && return Dict("tolerance" => test.tolerance, "energy" => true)
-    test isa RestartTest && return Dict("restart" => true)
+    test isa KineticEnergy && return Dict("type" => "KineticEnergy",
+                                          "tolerance" => test.tolerance,
+                                          "energy" => true)
+    test isa RestartTest && return Dict("type" => "RestartTest", "restart" => true,
+                                        "watch" => test.watch, "growth" => test.growth,
+                                        "energy_tolerance" => test.energy_tolerance)
     return "nothing"
 end
 
 function rattlers_dict(rule)
     rule === nothing && return "nothing"
-    rule isa ContactCount && return Dict("cone_test" => rule.cone_test)
-    rule isa TwoContact && return Dict("two" => true)
-    rule isa ForceFloor && return Dict("cone_test" => rule.cone_test, "floor" => rule.floor)
-    rule isa Unresolved && return Dict("cone_test" => rule.cone_test,
+    rule isa ContactCount && return Dict("type" => "ContactCount",
+                                         "cone_test" => rule.cone_test)
+    rule isa TwoContact && return Dict("type" => "TwoContact", "two" => true)
+    rule isa ForceFloor && return Dict("type" => "ForceFloor",
+                                       "cone_test" => rule.cone_test, "floor" => rule.floor)
+    rule isa Unresolved && return Dict("type" => "Unresolved",
+                                       "cone_test" => rule.cone_test,
                                        "floor" => rule.floor === :tolerance ?
                                                  "tolerance" : rule.floor)
     # A user function cannot be serialized; say so on restart instead of silently

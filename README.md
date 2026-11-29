@@ -41,7 +41,9 @@ with `DampedDynamics` usually needs `StokesDrag(during = :compression)` and a lo
 Choices still open on the design board are coded provisionally and marked in the source;
 `grep -rn PROVISIONAL src` lists them with their card.
 
-Run the tests with `julia --project -e 'using Pkg; Pkg.test()'`.
+Run the tests with `julia --project -e 'using Pkg; Pkg.test()'`. For the full
+combination sweep, run `julia --project=. benchmarks/factorial.jl all`; see
+[`benchmarks/factorial.md`](benchmarks/factorial.md) for the blocks and the last results.
 
 ## Documentation
 

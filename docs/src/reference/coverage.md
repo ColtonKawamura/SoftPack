@@ -35,6 +35,15 @@ julia --project=. benchmarks/coverage.jl  # run the coverage sweep
 The run takes about six minutes. `benchmarks/coverage.md` lists what each section varies
 and what the sweep found.
 
+`benchmarks/factorial.jl` is the broader companion: complete factorial blocks over the
+physics, algorithm, convergence, protocol, timestep, target, size, recording and restart
+axes at N = 32 (2D) and N = 64 (3D), plus 150 random full-cross samples and 250 settings
+round trips. The last run made 2730 attempts with no `error` or `invalid` row; the 18
+refusals were periodic boxes below the nearest-image guard. It found three restart
+serializer defects (`ForceFloor` read back as `Unresolved`, and lost `RestartTest` and
+`FIRE` keywords); [`benchmarks/factorial.md`](https://github.com/ColtonKawamura/SoftPack/blob/main/benchmarks/factorial.md)
+lists the blocks and the fixes.
+
 Paper-level benchmarks against the O'Hern 2003 and Silbert 2010 figures are in
 [`benchmarks/paper_figures`](https://github.com/ColtonKawamura/SoftPack/tree/main/benchmarks/paper_figures):
 118 runs and three figures that reproduce the published jamming values and scaling.
