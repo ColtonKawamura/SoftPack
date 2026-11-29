@@ -95,6 +95,19 @@ julia --project=. benchmarks/factorial.jl all       # combination sweep
 julia --project=. benchmarks/coverage.jl            # one run per setting
 ```
 
+## Roadmap
+
+Cylinders and user-defined shapes are designed against a shape interface that keeps today's
+calls unchanged ([wiki §15](https://github.com/ColtonKawamura/SoftPack/wiki/Roadmap)). The
+rest of what the model cannot do yet, none of it promised for `0.1.0`:
+
+- Cohesive contacts (van der Waals, capillary bridges) and rolling friction, which real
+  granular materials have and this contact model does not.
+- Rough walls, made of glued particles, for boundary-sensitive packings and for shear.
+- Protocols other than isotropic compression: decompression, settling under gravity,
+  shear.
+- Shared-memory threading, then MPI, to lift the single-core size ceiling.
+
 ## License
 
 MIT, see [`LICENSE`](LICENSE).
