@@ -92,9 +92,9 @@ forces from it, to about $10^{-11}$ of the mean contact force.
 
 ## Status
 
-`0.1.0-DEV`, pre-release. `threads = 1` is the default; `threads = n` splits the pair loop
-and is reproducible at its own count but not bit for bit across counts, so a run keeps its
-count. Damped dynamics is correct but slow to a tight
+`0.1.0-DEV`, pre-release. `threads = 1` is the default; `threads = 0` uses every thread
+Julia was started with, `threads = 0.25` uses that fraction of them, and a threaded run is
+reproducible at its own count but not bit for bit across counts, so a run keeps its count. Damped dynamics is correct but slow to a tight
 force tolerance (measured: 20000 steps in 5 s at N = 256, still compressing), so FIRE is
 the default; `StokesDrag(during = :compression)` with a looser `RelativeForce` is the
 production path. Settings still open in the design are marked `PROVISIONAL` in the source

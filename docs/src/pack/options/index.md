@@ -68,7 +68,7 @@ The random seed and what is recorded during the run.
 | Keyword | Sets | Default | Choices |
 |:---|:---|:---|:---|
 | [`seed`](seed.md) | the random seed | `1` | any integer |
-| [`threads`](threads.md) | how many threads the pair loop uses | `1` | any number ≥ 1 |
+| [`threads`](threads.md) | how many threads the pair loop uses | `1` | `0` (all), a fraction, or any count |
 | [`snapshots`](snapshots/index.md) | record the configuration during the run | `nothing` | [`Snapshots()`](snapshots/Snapshots.md) |
 | [`movie`](movie/index.md) | render a movie during the run | `nothing` | [`Movie()`](movie/Movie.md) |
 
