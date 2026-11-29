@@ -837,6 +837,34 @@ end
 end
 
 
+@testset "write_lammps (§11)" begin
+    p = pack(particles_count = 32, steps_max = 50_000)
+    mktempdir() do directory
+        path = joinpath(directory, "packing.lammps")
+        write_lammps(path, p)
+        lines = readlines(path)
+        @test startswith(lines[1], "# SoftPack")
+        @test any(startswith(l, "# pair_coeff 1 1 hooke") for l in lines)
+        @test (" " * string(length(p.diameters)) * " atoms") in lines
+        @test (" " * string(length(unique(p.diameters))) * " atom types") in lines
+        header = findfirst(==("Atoms # sphere"), lines)
+        @test header !== nothing
+        # id, type, diameter, density, x, y, z and three integer image flags
+        entry = split(lines[header + 2])
+        @test length(entry) == 10
+        @test parse(Int, entry[1]) == 1
+        @test parse(Int, entry[2]) == 1
+        @test parse(Float64, entry[3]) == p.diameters[1]
+        @test_throws ArgumentError write_lammps(path, p)
+        write_lammps(path, p; overwrite = true)
+        # 2D: the box spans unit thickness in z and every particle sits at z = 0
+        flat = pack(dimension = 2, particles_count = 16, steps_max = 20_000)
+        write_lammps(path, flat; overwrite = true)
+        flat_lines = readlines(path)
+        @test any(contains(l, " -0.5 0.5 zlo zhi") for l in flat_lines)
+    end
+end
+
 @testset "package hygiene (Aqua)" begin
     # method ambiguities, unbound type parameters, undefined exports, stale or unpacked
     # dependencies, and a compat bound for every dependency and extra

@@ -26,6 +26,7 @@ using StaticArrays: SVector
 using HDF5
 
 export pack, PackParams, Packing, PackingError, ContactTable, RunState, find_rattlers, write_packing,
+       write_lammps,
        is_converged, run_state, contact_pressure, mean_normal_force,
        softpack_version, softpack_commit, design_revision,
        Bidisperse, UniformPolydisperse, Monodisperse,

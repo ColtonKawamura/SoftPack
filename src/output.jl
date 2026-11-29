@@ -211,3 +211,110 @@ function write_csv(path::AbstractString, p::Packing{D}; all::Bool, rattlers::Boo
     end
     return nothing
 end
+
+# ---------------------------------------------------------------------------
+#  write_lammps (design §11, "a packing is the start of a study"): the hand-off
+#  to LAMMPS, which every granular group already has installed. A data file for
+#  atom_style sphere, with the pair_coeff line the settings call for written into
+#  the header, so the receiving input script cannot use the wrong one.
+# ---------------------------------------------------------------------------
+
+"""
+    write_lammps(path, packing; overwrite = false)
+
+Write a `Packing` as a LAMMPS data file, for `atom_style sphere` (design §11).
+
+One atom type per distinct diameter, sorted smallest first, so a bidisperse packing gets
+2 types and any pair combination can be given the same coefficients. The header records
+the SoftPack provenance, the packing's results and the `pair_style`/`pair_coeff` lines
+that reproduce its contact law:
+
+```
+pair_style granular
+pair_coeff * * hooke 1.0 0.0 tangential linear_nohistory 0.0 0.0
+```
+
+LAMMPS's `hertz` model carries the contact curvature (`sqrt(R_i R_j / (R_i + R_j))`),
+which SoftPack's single-stiffness Hertzian law does not, so for that law the header gives
+the stiffness to use per pair combination instead of the packing's own value.
+
+A two-dimensional packing is written with `dimension 2` in mind: the file spans a box of
+unit thickness in `z` with every particle at `z = 0`, which is what `atom_style sphere`
+wants in a 2D LAMMPS run. Velocities are not written: a packing is handed over at the
+start of a study, not in the middle of one.
+"""
+function write_lammps(path::AbstractString, p::Packing{D};
+                      overwrite::Bool = false) where {D}
+    isfile(path) && !overwrite && throw(ArgumentError(
+        "$path already exists; pass overwrite = true to replace it"))
+    count = length(p.diameters)
+    types = sort(unique(p.diameters))
+    type_of = Dict(d => i for (i, d) in enumerate(types))
+    low = D == 2 ? -0.5 : 0.0
+    high = D == 2 ? 0.5 : p.box_side
+    write_atomic(path) do io
+        println(io, "# SoftPack ", p.softpack_version, " ", p.softpack_commit,
+                ", design ", design_revision())
+        println(io, "# diameter_reference ", p.diameter_reference,
+                " packing_fraction ", p.packing_fraction, " pressure ", p.pressure,
+                " contact_number ", p.contact_number, " seed ", p.seed)
+        println(io, "# pair_style granular")
+        if p.settings.friction !== nothing
+            println(io, "# this packing sets friction; the file carries the normal law ",
+                        "only, so a LAMMPS run started from it is frictionless")
+        end
+        for line in pair_coeff_lines(p.settings.contact, types)
+            println(io, "# ", line)
+        end
+        println(io)
+        println(io, " ", count, " atoms")
+        println(io, " ", length(types), " atom types")
+        println(io)
+        println(io, " 0.0 ", p.box_side, " xlo xhi")
+        println(io, " 0.0 ", p.box_side, " ylo yhi")
+        println(io, " ", low, " ", high, " zlo zhi")
+        println(io)
+        println(io, "Atoms # sphere")
+        println(io)
+        for i in 1:count
+            diameter = p.diameters[i]
+            volume = D == 2 ? pi * diameter^2 / 4 : pi * diameter^3 / 6
+            density = p.masses[i] / volume
+            x, y = p.positions[1, i], p.positions[2, i]
+            z = D == 2 ? 0.0 : p.positions[3, i]
+            # the last three columns are the image flags, zero because the positions
+            # written here are already inside the box
+            println(io, " ", i, " ", type_of[diameter], " ", diameter, " ", density,
+                    " ", x, " ", y, " ", z, " 0 0 0")
+        end
+        # LAMMPS reads a Velocities section for atom_style sphere; a packing is handed
+        # over at rest, so every particle starts at zero velocity and zero spin
+        println(io)
+        println(io, "Velocities")
+        println(io)
+        for i in 1:count
+            println(io, " ", i, " 0.0 0.0 0.0 0.0 0.0 0.0")
+        end
+    end
+    return nothing
+end
+
+"One `pair_coeff` line per type combination, reproducing `contact` in LAMMPS."
+function pair_coeff_lines(contact, types)
+    model = contact isa Hookean ? "hooke" : "hertz"
+    stiffness = contact.stiffness
+    lines = String[]
+    for a in eachindex(types), b in a:length(types)
+        coefficient = stiffness
+        if contact isa Hertzian
+            # LAMMPS multiplies the stiffness by sqrt(R_i R_j / (R_i + R_j)), the contact
+            # curvature; SoftPack's law is one stiffness for every pair, so the LAMMPS
+            # coefficient is the stiffness divided by that factor
+            radius_a, radius_b = types[a] / 2, types[b] / 2
+            coefficient = stiffness / sqrt(radius_a * radius_b / (radius_a + radius_b))
+        end
+        push!(lines, "pair_coeff $a $b $model $coefficient 0.0 " *
+                     "tangential linear_nohistory 0.0 0.0")
+    end
+    return lines
+end
