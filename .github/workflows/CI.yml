@@ -37,11 +37,8 @@ jobs:
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
         with:
+          # the threaded path is only exercised when Julia has more than one thread
           julia_args: "--threads=2"
-        env:
-          # JET is slow, so it runs in one matrix entry rather than in all six
-          # (see the "type stability (JET)" testset)
-          SOFTPACK_JET: ${{ matrix.version == '1' && matrix.os == 'ubuntu-latest' && '1' || '0' }}
       - uses: julia-actions/julia-processcoverage@v1
         if: matrix.version == '1' && matrix.os == 'ubuntu-latest'
       - uses: codecov/codecov-action@v5
@@ -49,3 +46,18 @@ jobs:
         with:
           files: lcov.info
           fail_ci_if_error: false
+
+  jet:
+    # JET needs a newer Julia than the package supports, so it cannot sit in the test
+    # target without breaking Julia 1.10. It reports rather than gates: see test/jet.jl.
+    name: Type inference report (JET)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1"
+      - uses: julia-actions/cache@v2
+      - name: Report
+        run: julia --project=. test/jet.jl

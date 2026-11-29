@@ -895,19 +895,5 @@ end
     @test CundallStrack(stiffness_ratio = 0.5).stiffness_ratio == 0.5
 end
 
-if get(ENV, "SOFTPACK_JET", "0") == "1"
-    # Type inference, reported rather than gated: most of JET's reports at this stage are
-    # inside HDF5 and StaticArrays, which SoftPack does not control, so a pass/fail here
-    # would fire on other people's code. The CI job prints the report for a human to read.
-    using JET
-    @testset "type inference (JET, report only)" begin
-        report = JET.report_package(SoftPack)
-        reports = collect(JET.get_reports(report))
-        @info "JET reports (informational)" length(reports)
-        for entry in Iterators.take(reports, 10)
-            println(first(split(string(entry), '\n')))
-        end
-    end
-end
 
 end
