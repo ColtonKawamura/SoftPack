@@ -865,6 +865,22 @@ end
     end
 end
 
+@testset "threads (§7)" begin
+    serial = pack(particles_count = 64, threads = 1)
+    @test serial.settings.threads == 1
+    @test serial.positions == pack(particles_count = 64).positions   # serial is the default
+    @test_throws ArgumentError pack(threads = 0, particles_count = 8, steps_max = 1)
+    if Threads.nthreads() > 1
+        threaded = pack(particles_count = 64, threads = 2)
+        repeat = pack(particles_count = 64, threads = 2)
+        # reproducible at a fixed thread count, and a real packing
+        @test threaded.positions == repeat.positions
+        @test threaded.converged
+        @test threaded.packing_fraction > 0.7
+        @test threaded.contact_number > 3.5
+    end
+end
+
 @testset "package hygiene (Aqua)" begin
     # method ambiguities, unbound type parameters, undefined exports, stale or unpacked
     # dependencies, and a compat bound for every dependency and extra

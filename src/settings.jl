@@ -510,6 +510,7 @@ Base.@kwdef struct PackParams
     seed::Int = 1
     snapshots::Any = nothing
     movie::Any = nothing
+    threads::Int = 1
 end
 
 function not_implemented(setting::AbstractString, value)
@@ -525,6 +526,8 @@ Check that every setting is one this build implements and that the numbers make 
 function validate(p::PackParams)
     p.dimension in (2, 3) ||
         throw(ArgumentError("dimension must be 2 or 3, got $(p.dimension)"))
+    p.threads >= 1 ||
+        throw(ArgumentError("threads must be at least 1, got $(p.threads)"))
     if p.particles_diameters === nothing
         p.particles_count >= 2 ||
             throw(ArgumentError("particles_count must be at least 2, got $(p.particles_count)"))

@@ -69,8 +69,7 @@ results of O'Hern et al. (2003) and Silbert et al. (2010)
 ([benchmarks](benchmarks/paper_figures/README.md)), and seeds are stable across Julia
 versions.
 
-SoftPack is not a flow or shear solver, has no shapes beyond disks and spheres, and runs on
-one thread. It makes the packing; a simulator takes it from there — `write_lammps` writes
+SoftPack is not a flow or shear solver and has no shapes beyond disks and spheres. It makes the packing; a simulator takes it from there — `write_lammps` writes
 the LAMMPS data file, and `benchmarks/cross_code.jl` checks that LAMMPS computes the same
 forces from it, to about $10^{-11}$ of the mean contact force.
 
@@ -93,7 +92,9 @@ forces from it, to about $10^{-11}$ of the mean contact force.
 
 ## Status
 
-`0.1.0-DEV`, pre-release, single-threaded. Damped dynamics is correct but slow to a tight
+`0.1.0-DEV`, pre-release. `threads = 1` is the default; `threads = n` splits the pair loop
+and is reproducible at its own count but not bit for bit across counts, so a run keeps its
+count. Damped dynamics is correct but slow to a tight
 force tolerance (measured: 20000 steps in 5 s at N = 256, still compressing), so FIRE is
 the default; `StokesDrag(during = :compression)` with a looser `RelativeForce` is the
 production path. Settings still open in the design are marked `PROVISIONAL` in the source

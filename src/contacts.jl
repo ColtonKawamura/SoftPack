@@ -95,6 +95,20 @@ function tangential_stiffness(f::Mindlin, normal_stiffness::Float64, dimension::
 end
 
 """
+    ThreadBuffers{D,NR}
+
+One chunk's share of the pair loop (see `threaded_contacts!`): a force and torque array,
+a contact table, and the energy of the chunk. Allocated once per system and refilled, so a
+threaded run does not allocate per force evaluation.
+"""
+mutable struct ThreadBuffers{D,NR}
+    forces::Vector{Vector{SVector{D,Float64}}}
+    torques::Vector{Vector{SVector{NR,Float64}}}
+    tables::Vector{ContactTable{D}}
+    energies::Vector{Float64}
+end
+
+"""
     System{D,NR}
 
 Everything a run changes or reads: positions, velocities, rotations and spins, the net
@@ -128,12 +142,15 @@ mutable struct System{D,NR,L<:ContactLaw,F,BD}
     turned::Vector{SVector{NR,Float64}}
     energy::Float64
     force_evaluations::Int
+    threads::Int
+    thread_buffers::Any
 end
 
 function System(positions::Vector{SVector{D,Float64}}, diameters::Vector{Float64},
                 masses::Vector{Float64}, side::Float64, law::ContactLaw,
                 friction, boundary::Boundary;
-                skin = 0.4 * minimum(diameters), moments = nothing) where {D}
+                skin = 0.4 * minimum(diameters), moments = nothing,
+                threads::Int = 1) where {D}
     count = length(positions)
     NR = rotation_count(D)
     masses = masses
@@ -149,7 +166,7 @@ function System(positions::Vector{SVector{D,Float64}}, diameters::Vector{Float64
         NeighborList{D}(skin), ContactTable{D}(),
         zeros(SVector{D,Float64}, walls, count), falses(walls, count),
         copy(positions), copy(zero_rotation), copy(zero_translation),
-        copy(zero_rotation), 0.0, 0)
+        copy(zero_rotation), 0.0, 0, threads, nothing)
 end
 
 System(positions::Vector{SVector{D,Float64}}, diameters::Vector{Float64},
@@ -166,6 +183,13 @@ wall_friction(s::System) = s.friction !== nothing && s.boundary isa Walls &&
 Refresh the neighbor list if needed, then compute every net elastic force and torque, the
 elastic energy, and the contact table at the current positions. Friction springs advance
 from the displacement and rotation since the last evaluation (design §7).
+
+With `System(...; threads = n > 1)` the pair loop runs as `n` contiguous chunks, each
+summed into its own force, torque and contact buffers, and the buffers are added back in
+chunk order. A threaded run is reproducible at a fixed thread count — same chunks, same
+order of additions, same bits — and says nothing about another count: `threads = 1` is the
+default and the only setting under which a packing is bit for bit what a single-threaded
+run produced.
 """
 function evaluate_forces!(s::System{D,NR}) where {D,NR}
     is_periodic = periodic(s)
@@ -180,10 +204,38 @@ function evaluate_forces!(s::System{D,NR}) where {D,NR}
         stepped[i] = separation(s.positions[i], s.last_positions[i], s.side, is_periodic)
         turned[i] = s.rotations[i] - s.last_rotations[i]
     end
+    list = s.neighbors
+    energy = if s.threads > 1
+        threaded_contacts!(s, list, stepped, turned, forces, torques, table)
+    else
+        pair_contacts!(s, list, stepped, turned, 1, length(list.first), forces, torques,
+                       table)
+    end
+    if s.boundary isa Walls
+        energy += wall_contacts!(s, table, stepped, turned)
+    end
+    copyto!(s.last_positions, s.positions)
+    copyto!(s.last_rotations, s.rotations)
+    s.energy = energy
+    s.force_evaluations += 1
+    return s
+end
+
+"""
+    pair_contacts!(system, list, stepped, turned, first, last, forces, torques, table)
+        -> energy
+
+The pair loop over neighbor-list entries `first:last`: adds into the `forces`, `torques`
+and `table` it is handed and returns the elastic energy of those contacts. A pair updates
+only its own contact history and the two particles it touches, so disjoint ranges of the
+list can run at the same time.
+"""
+function pair_contacts!(s::System{D}, list, stepped, turned, first::Int, last::Int,
+                        forces, torques, table::ContactTable{D}) where {D}
     energy = 0.0
     side = s.side
-    list = s.neighbors
-    @inbounds for p in eachindex(list.first)
+    is_periodic = periodic(s)
+    @inbounds for p in first:last
         i = list.first[p]
         j = list.second[p]
         branch = separation(s.positions[i], s.positions[j], side, is_periodic)
@@ -246,14 +298,77 @@ function evaluate_forces!(s::System{D,NR}) where {D,NR}
         push!(table.levers_second, lever_second)
         push!(table.sliding, flag)
     end
-    if s.boundary isa Walls
-        energy += wall_contacts!(s, table, stepped, turned)
+    return energy
+end
+
+"""
+    threaded_contacts!(system, list, stepped, turned, forces, torques, table) -> energy
+
+One contiguous chunk of the pair loop per thread, then the chunks are added back in chunk
+order: chunk `w` touches the particles and contacts of its own range only, and the order
+of the additions is what makes a threaded run reproducible at a fixed thread count.
+"""
+function threaded_contacts!(s::System{D,NR}, list, stepped, turned, forces, torques,
+                            table::ContactTable{D}) where {D,NR}
+    count = length(list.first)
+    workers = min(s.threads, Threads.nthreads())
+    count == 0 && return 0.0
+    workers <= 1 && return pair_contacts!(s, list, stepped, turned, 1, count,
+                                          forces, torques, table)
+    bounds = [div(count * (w - 1), workers) + 1 for w in 1:workers]
+    # The buffers live in the system and are reused: allocating one force array per thread
+    # per force evaluation costs more than the threading saves at these sizes.
+    buffers = s.thread_buffers
+    if buffers === nothing || length(buffers.forces) != workers
+        buffers = ThreadBuffers{D,NR}(
+            [fill(zero(SVector{D,Float64}), length(forces)) for _ in 1:workers],
+            [fill(zero(SVector{NR,Float64}), length(torques)) for _ in 1:workers],
+            [ContactTable{D}() for _ in 1:workers],
+            zeros(workers))
+        s.thread_buffers = buffers
     end
-    copyto!(s.last_positions, s.positions)
-    copyto!(s.last_rotations, s.rotations)
-    s.energy = energy
-    s.force_evaluations += 1
-    return s
+    # the field is Any (a system with one thread has none), so pin the type here: without
+    # this assertion every access below is dynamically dispatched and the pair loop runs
+    # untyped, which was measured at ten times slower than serial
+    buffers = buffers::ThreadBuffers{D,NR}
+    local_forces, local_torques, local_tables, energies = buffers.forces, buffers.torques,
+                                                          buffers.tables, buffers.energies
+    for w in 1:workers
+        fill!(local_forces[w], zero(SVector{D,Float64}))
+        fill!(local_torques[w], zero(SVector{NR,Float64}))
+        empty!(local_tables[w])
+    end
+    @sync for w in 1:workers
+        Threads.@spawn begin
+            energies[w] = pair_contacts!(s, list, stepped, turned, bounds[w],
+                                         w == workers ? count : bounds[w + 1] - 1,
+                                         local_forces[w], local_torques[w],
+                                         local_tables[w])
+        end
+    end
+    energy = 0.0
+    for w in 1:workers
+        @inbounds for i in eachindex(forces)
+            forces[i] += local_forces[w][i]
+            torques[i] += local_torques[w][i]
+        end
+        part = local_tables[w]
+        append!(table.first, part.first)
+        append!(table.second, part.second)
+        append!(table.wall_id, part.wall_id)
+        append!(table.normals, part.normals)
+        append!(table.branches, part.branches)
+        append!(table.overlaps, part.overlaps)
+        append!(table.normal_stiffnesses, part.normal_stiffnesses)
+        append!(table.tangential_stiffnesses, part.tangential_stiffnesses)
+        append!(table.normal_forces, part.normal_forces)
+        append!(table.tangential_forces, part.tangential_forces)
+        append!(table.levers_first, part.levers_first)
+        append!(table.levers_second, part.levers_second)
+        append!(table.sliding, part.sliding)
+        energy += energies[w]
+    end
+    return energy
 end
 
 """

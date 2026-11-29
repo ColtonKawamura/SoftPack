@@ -477,7 +477,7 @@ function read_state(path::AbstractString)
         positions = columns(positions_matrix_read)
         side = resume_trial ? attrs["trial_side"] : attrs["box_side"]
         system = System(positions, diameters, masses, side, params.contact, params.friction,
-                        params.boundary; moments = moments)
+                        params.boundary; moments = moments, threads = params.threads)
         copyto!(system.rotations, columns(rotation_matrix_read))
         if !resume_trial
             copyto!(system.velocities, columns(read(f["state/velocities"])))
