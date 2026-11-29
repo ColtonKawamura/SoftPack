@@ -3,7 +3,7 @@
 Every design decision for SoftPack's `pack()`, with the sources behind it. Quotes are
 copied from the sources' full texts: the published versions for [OHern2003],
 [Shundyak2007], [Somfai2007] and [Henkes2010], the arXiv versions or official docs
-for the rest. BibTeX for every key is in [`references.bib`](references.bib).
+for the rest. BibTeX for every key is in [`references.bib`](docs/references.bib).
 Decisions marked **SoftPack choice** have no literature source: they are our own
 call, and the reason is given.
 

@@ -1,20 +1,26 @@
 # SoftPack: agent instructions
 
 Julia package that makes jammed packings of soft particles with `pack()`. Pre-release
-(`0.1.0-DEV`). Read this file, then only the part of the design you are about to touch.
+(`0.1.0-DEV`).
+
+At the start of a session, read `AGENTS.md`, `SPEC.md`, `ARCHITECTURE.md`, then the
+section of `DECISIONS.md` you are about to touch. Report which of them is missing; do not
+recreate one from guesswork. At the end, update `DECISIONS.md`, and `SPEC.md` or
+`ARCHITECTURE.md` if they changed.
 
 ## Where things are
 
 | You need | Read |
 |---|---|
 | What it does, how to call it | `README.md` |
-| Which file owns what, how `pack()` flows, how to add a setting | `docs/architecture.md` |
-| Why a setting has its default, with sources | `docs/decisions.md`, one `§N` per topic |
+| What `pack()` must do, and what it is not for | `SPEC.md` (a draft until the maintainer confirms it) |
+| Which file owns what, how `pack()` flows, how to add a setting | `ARCHITECTURE.md` |
+| Why a setting has its default, with sources | `DECISIONS.md`, one `§N` per topic |
 | The same, with derivations | the wiki, `../SoftPack.wiki` (separate repo, one page per `§`, its own `AGENTS.md`) |
 | User-facing pages for every option | `docs/src/` (Documenter site) |
 | Notation | the wiki's `Notation` page |
 
-- `docs/decisions.md` is about 110 KB. Read the section you are touching (`grep -n '^## '`),
+- `DECISIONS.md` is about 110 KB. Read the section you are touching (`grep -n '^## '`),
   never the whole file.
 - Decisions still open are marked `PROVISIONAL` in the source: `grep -rn PROVISIONAL src`.
 - Section numbers (`§N`) appear in `src/` headers and in test names, so
@@ -42,7 +48,7 @@ python3 docs/scripts/citations.py                 # check the "Cited in" lists; 
 3. **North American spelling everywhere**: code, identifiers, docstrings, docs, filenames,
    commit messages. color, neighbor, analyze, behavior, normalize, gray, toward. Verbatim
    quotations and published titles keep the source's spelling.
-4. **A change in behavior changes `docs/decisions.md` in the same PR.** `design_revision()`
+4. **A change in behavior changes `DECISIONS.md` in the same PR.** `design_revision()`
    hashes that file and every output file records it, so the document and the code must
    not drift.
 5. **Every default has a reason**: a citation with the quoted sentence, or the words

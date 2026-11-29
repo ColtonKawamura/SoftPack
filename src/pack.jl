@@ -11,7 +11,7 @@ bidisperse mixture of diameter ratio 1.4, compressed isotropically with FIRE in 
 periodic box from packing fraction 0.25 until the elastic contact pressure is 1e-4
 within a relative 1e-4, every net force below 1e-8 of the mean contact force, rattlers
 removed, seed 1. Every keyword is a field of `PackParams`; the design doc
-(`docs/decisions.md`, §0) gives each default and its reason.
+(`DECISIONS.md`, §0) gives each default and its reason.
 
 `pack(restart_packing = path, ...)` continues a run from a file written by `write_packing`
 or a `RestartFile`: every setting is taken from the file and only the run-control ones
@@ -277,18 +277,18 @@ const DESIGN_REVISION = Ref{String}("")
 """
     design_revision()
 
-The content hash of `docs/decisions.md`, the design document every default is
+The content hash of `DECISIONS.md`, the design document every default is
 justified in, or `"unknown"` when it is not a git checkout.
 
 The hash is of the document's bytes, not of a commit, so it can be compared with
-`git hash-object docs/decisions.md` in any checkout: a packing made under a
+`git hash-object DECISIONS.md` in any checkout: a packing made under a
 different revision of the design says so in its file, even when the code and the
 document were edited in different commits.
 """
 function design_revision()
     isempty(DESIGN_REVISION[]) || return DESIGN_REVISION[]
     root = dirname(@__DIR__)
-    document = joinpath(root, "docs", "decisions.md")
+    document = joinpath(root, "DECISIONS.md")
     revision = try
         isfile(document) ||
             throw(ArgumentError("no design document in this checkout"))

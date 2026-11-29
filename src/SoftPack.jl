@@ -2,7 +2,7 @@
     SoftPack
 
 Jammed packings of soft particles. `pack()` with no arguments makes the default packing
-of the design (`docs/decisions.md`, §2): 256 frictionless Hookean disks in a
+of the design (`DECISIONS.md`, §2): 256 frictionless Hookean disks in a
 50:50 bidisperse mixture of diameter ratio 1.4, compressed isotropically with FIRE in a
 periodic box until the contact pressure is 1e-4, with rattlers removed.
 

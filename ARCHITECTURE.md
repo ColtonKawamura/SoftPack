@@ -1,6 +1,6 @@
 # SoftPack architecture
 
-Where the code is. Why it is that way is in [decisions.md](decisions.md): every file
+Where the code is. Why it is that way is in [DECISIONS.md](DECISIONS.md): every file
 header in `src/` names the section (`§N`) that governs it. Section numbers are stable, so
 `grep -rn "§8" src` finds the code a decision touches.
 
@@ -77,13 +77,13 @@ A run that stops short (step budget, strain step too small, target out of reach)
 - **A threaded run is reproducible at its own thread count**, not across counts, so a run
   keeps the count it resolved (§7).
 - **Open choices are marked `PROVISIONAL` in the source.** `grep -rn PROVISIONAL src`
-  lists them; each one is a decision still open in `decisions.md`.
+  lists them; each one is a decision still open in `DECISIONS.md`.
 
 ## Adding or changing a setting
 
 A setting is more than its type. Touch every place that applies:
 
-1. `decisions.md`: the call, the default, the reason and the source (§0 first).
+1. `DECISIONS.md`: the call, the default, the reason and the source (§0 first).
 2. `settings.jl`: the type and its `validate_*`; `not_implemented` for values refused.
 3. The file that uses it (the table above says which).
 4. `restart.jl`: the `*_dict` and `*_from_dict` pair for its kind of setting, so it
@@ -100,6 +100,7 @@ A setting is more than its type. Touch every place that applies:
 - `benchmarks/`: `factorial.jl` crosses every discrete axis (a machine-checkable spec for
   a change), `paper_figures/` reproduces published results, `cross_code.jl` checks the
   forces against LAMMPS.
-- `docs/`: `make.jl` builds the Documenter site from `docs/src/`; `decisions.md` and this
-  file are read on GitHub, not built. The wiki is a separate repository
-  (`SoftPack.wiki`) with one page per section of `decisions.md`.
+- `docs/`: `make.jl` builds the Documenter site from `docs/src/`. `SPEC.md`,
+  `ARCHITECTURE.md` and `DECISIONS.md` sit at the repository root and are read on GitHub,
+  not built. The wiki is a separate repository (`SoftPack.wiki`) with one page per section
+  of `DECISIONS.md`.

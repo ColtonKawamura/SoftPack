@@ -49,4 +49,4 @@ SoftPack has two functions you call. Each page opens with every default written 
 ## Where these pages live
 
 The pages are Markdown files in `docs/src/` of the [SoftPack repository](https://github.com/ColtonKawamura/SoftPack), and this site is built from them with Documenter.jl.
-The [design document](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/decisions.md) states each decision with its reasons and sources.
+The [design document](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md) states each decision with its reasons and sources.
