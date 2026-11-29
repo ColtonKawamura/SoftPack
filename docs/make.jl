@@ -114,6 +114,7 @@ makedocs(;
                     "`find_rattlers()`" => "pack/options/rattlers/find_rattlers.md",
                 ],
                 "`seed`" => "pack/options/seed.md",
+                "`threads`" => "pack/options/threads.md",
                 "`snapshots`" => [
                     "Overview" => "pack/options/snapshots/index.md",
                     "`Snapshots()`" => "pack/options/snapshots/Snapshots.md",

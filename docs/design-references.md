@@ -64,6 +64,7 @@ mixture, §3), contact stiffness 1, reference mass $m_\text{ref} = 1$ (§4).
 | FIRE parameters | LAMMPS FIRE 2.0 defaults | any value | 14 |
 | `rattlers` | `ContactCount(cone_test = true)` | `TwoContact()`, `ForceFloor(floor = 1e-3)`, `Unresolved(floor = :tolerance)`, `nothing`, any function | 9 |
 | `seed` | `1` | any integer | 10 |
+| `threads` | `1` | any number ≥ 1 (splits the pair loop) | 7 |
 | `snapshots`, `movie` | `nothing` | `Snapshots(every = interval)`, `Movie(path; every = interval)` | 11 |
 | file format (`write_packing`) | HDF5 | CSV | 11 |
 | `write_packing` `rattlers_file` | `false` | `true` | 11 |
@@ -946,6 +947,26 @@ Coulomb cap. The rules:
   second order in the rotation $\Delta\theta_c$ of the contact in one step. **SoftPack
   choice**: one code path for both dimensions. Whether the projected vector is rescaled to
   its old length (LAMMPS does) is not designed.
+
+```julia
+pack(threads = 1)
+```
+
+**Decision.** Default `1`, the pair loop serial. `threads = n` splits the neighbor list
+into `n` contiguous chunks, gives each chunk its own force, torque and contact buffers,
+and adds the buffers back in chunk order.
+
+- Why chunk order rather than atomic adds: a threaded run then reproduces itself at a
+  fixed thread count, bit for bit, because the chunks and the order of the additions are
+  fixed. Different counts differ in the last bits, and in a chaotic trajectory that
+  becomes a different packing, so the count is part of the run: it is recorded in the file
+  and cannot change on a restart. **SoftPack choice.**
+- Measured (`benchmarks/threading.md`): 1.07x to 2.26x faster on four threads, mean 1.5x.
+  The loop moves more memory than it computes, so it saturates bandwidth before cores.
+  **SoftPack note.**
+- Why `1` is the default: the reproducibility promise is the product, and a threaded
+  default would make "bit for bit" mean "for the same thread count", which is a weaker
+  claim than the one §6 makes. **SoftPack choice.**
 
 ## 8. Damping
 
