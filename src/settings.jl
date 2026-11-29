@@ -510,8 +510,29 @@ Base.@kwdef struct PackParams
     seed::Int = 1
     snapshots::Any = nothing
     movie::Any = nothing
-    threads::Int = 1
+    threads::Union{Int,Float64} = 1
 end
+
+"""
+    available_threads() -> Int
+
+How many threads this Julia was started with (`julia -t N`, or `JULIA_NUM_THREADS`). A
+`pack` run cannot use more than this, whatever `threads` asks for: the pool is fixed when
+the process starts.
+"""
+available_threads() = Threads.nthreads()
+
+"""
+    effective_threads(spec) -> Int
+
+What a `threads` setting comes to on this machine: a whole number is a count (`0` means
+every thread Julia has), a number in `(0, 1]` is that fraction of them. A count larger
+than the pool is clamped to the pool, since the pool cannot grow at run time.
+"""
+effective_threads(spec::Integer) =
+    spec == 0 ? Threads.nthreads() : min(Int(spec), Threads.nthreads())
+effective_threads(spec::AbstractFloat) =
+    clamp(round(Int, spec * Threads.nthreads()), 1, Threads.nthreads())
 
 function not_implemented(setting::AbstractString, value)
     throw(ArgumentError("$setting = $(repr(value)) is designed but not implemented yet; " *
@@ -526,8 +547,14 @@ Check that every setting is one this build implements and that the numbers make 
 function validate(p::PackParams)
     p.dimension in (2, 3) ||
         throw(ArgumentError("dimension must be 2 or 3, got $(p.dimension)"))
-    p.threads >= 1 ||
-        throw(ArgumentError("threads must be at least 1, got $(p.threads)"))
+    if p.threads isa Integer
+        p.threads >= 0 || throw(ArgumentError(
+            "threads must be 0 (every thread Julia has) or more, got $(p.threads)"))
+    else
+        0 < p.threads <= 1 || throw(ArgumentError(
+            "threads as a fraction must lie in (0, 1], got $(p.threads); " *
+            "use a whole number for a count"))
+    end
     if p.particles_diameters === nothing
         p.particles_count >= 2 ||
             throw(ArgumentError("particles_count must be at least 2, got $(p.particles_count)"))

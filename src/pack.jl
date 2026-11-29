@@ -127,7 +127,7 @@ function pack(p::PackParams)
                               diameter_ref = diameter_ref,
                               packing_fraction = dimension == 2 ? 0.84 : 0.64)
     system = System(positions, diameters, masses, side, p.contact, p.friction, p.boundary;
-                    threads = p.threads)
+                    threads = effective_threads(p.threads))
     control = RunControl(positions, side, p; step = 0, timestep = timestep)
     ctx = convergence_context(p, system, timestep)
     outcome = compress!(system, p, control, timestep, ctx)

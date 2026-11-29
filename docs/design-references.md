@@ -64,7 +64,7 @@ mixture, §3), contact stiffness 1, reference mass $m_\text{ref} = 1$ (§4).
 | FIRE parameters | LAMMPS FIRE 2.0 defaults | any value | 14 |
 | `rattlers` | `ContactCount(cone_test = true)` | `TwoContact()`, `ForceFloor(floor = 1e-3)`, `Unresolved(floor = :tolerance)`, `nothing`, any function | 9 |
 | `seed` | `1` | any integer | 10 |
-| `threads` | `1` | any number ≥ 1 (splits the pair loop) | 7 |
+| `threads` | `1` | `0` (every thread Julia has), a fraction in `(0, 1]`, or any count (splits the pair loop) | 7 |
 | `snapshots`, `movie` | `nothing` | `Snapshots(every = interval)`, `Movie(path; every = interval)` | 11 |
 | file format (`write_packing`) | HDF5 | CSV | 11 |
 | `write_packing` `rattlers_file` | `false` | `true` | 11 |
@@ -955,6 +955,10 @@ pack(threads = 1)
 **Decision.** Default `1`, the pair loop serial. `threads = n` splits the neighbor list
 into `n` contiguous chunks, gives each chunk its own force, torque and contact buffers,
 and adds the buffers back in chunk order.
+
+- `0` means every thread Julia has; a number in `(0, 1]` is that fraction of them; a count
+  above the pool is clamped to it. The pool is fixed when the process starts, so
+  `threads` asks about the machine rather than about the physics. **SoftPack choice.**
 
 - Why chunk order rather than atomic adds: a threaded run then reproduces itself at a
   fixed thread count, bit for bit, because the chunks and the order of the additions are

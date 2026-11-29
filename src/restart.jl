@@ -202,6 +202,7 @@ function params_from_dict(d)
         timestep = timestep_from_dict(d["timestep"]),
         rattlers = rattlers_from_dict(d["rattlers"]),
         seed = Int(d["seed"]),
+        threads = d["threads"],
         snapshots = snapshots_from_dict(d["snapshots"]),
         movie = movie_from_dict(d["movie"]))
 end
@@ -299,6 +300,10 @@ function write_state(path::AbstractString, s::System{D,NR}, control::RunControl{
             attributes(f)["design_revision"] = design_revision()
             attributes(f)["julia_version"] = string(VERSION)
             attributes(f)["seed"] = control.params.seed
+            # the resolved count, not what was asked: `threads = 0.5` means something
+            # different on a 4-core and a 48-core machine, and a resumed run has to use
+            # the count the trajectory was made with
+            attributes(f)["threads_effective"] = s.threads
             attributes(f)["rng"] = "StableRNGs.LehmerRNG"
             attributes(f)["rng_version"] = rng_version()
             attributes(f)["dimension"] = D
@@ -476,8 +481,10 @@ function read_state(path::AbstractString)
         columns(matrix) = [SVector{size(matrix, 1),Float64}(matrix[:, i]) for i in 1:count]
         positions = columns(positions_matrix_read)
         side = resume_trial ? attrs["trial_side"] : attrs["box_side"]
+        stored_threads = haskey(attrs, "threads_effective") ?
+            Int(attrs["threads_effective"]) : effective_threads(params.threads)
         system = System(positions, diameters, masses, side, params.contact, params.friction,
-                        params.boundary; moments = moments, threads = params.threads)
+                        params.boundary; moments = moments, threads = stored_threads)
         copyto!(system.rotations, columns(rotation_matrix_read))
         if !resume_trial
             copyto!(system.velocities, columns(read(f["state/velocities"])))

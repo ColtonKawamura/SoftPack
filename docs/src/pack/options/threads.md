@@ -11,14 +11,32 @@ pack(threads = 8)     # the pair list split eight ways
 
 - `threads = 1` **(default)** — the pair loop runs serially, and a packing is bit for bit
   what any earlier single-threaded run produced.
+- `threads = 0` — every thread this Julia was started with.
+- `threads = 0.25` — that fraction of them (rounded, at least one). A fraction is how you
+  ask for "half this machine" without knowing how many cores it has.
 - `threads = n` — the neighbor list is split into `n` contiguous chunks, each summed into
   its own force, torque and contact buffers, and the buffers are added back in chunk
   order. That order is what makes a threaded run reproduce itself at a fixed count; a
   different count differs in the last bits, and in a chaotic trajectory the last bits
   become a different packing.
 
-Because the count is part of the run, it is recorded in the file and cannot be changed by
-a restart.
+## How the number is chosen
+
+Julia fixes its thread pool when the process starts, so nothing at run time can create
+threads. The pool is set by `julia -t N`, by `julia -t auto` (one per core), or by the
+`JULIA_NUM_THREADS` environment variable; `available_threads()` reports it, and
+
+```julia
+pack(threads = round(Int, 0.5 * available_threads()))
+```
+
+is the same thing as `threads = 0.5` spelled out. A count larger than the pool is clamped
+to the pool rather than refused, because it is a request about the machine rather than
+about the physics.
+
+Because the *resolved* count is part of the run, it is what the file records, and a restart
+reuses it: `threads = 0.5` on a 48-core machine and a restart on a 4-core one still resume
+with the count the trajectory was made under.
 
 ## What it is worth
 

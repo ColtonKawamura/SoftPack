@@ -866,11 +866,24 @@ end
 end
 
 @testset "threads (§7)" begin
+    pool = Threads.nthreads()
     serial = pack(particles_count = 64, threads = 1)
     @test serial.settings.threads == 1
     @test serial.positions == pack(particles_count = 64).positions   # serial is the default
-    @test_throws ArgumentError pack(threads = 0, particles_count = 8, steps_max = 1)
-    if Threads.nthreads() > 1
+    # how a setting turns into a count: 0 is every thread Julia has, a fraction is that
+    # share of them, and a count above the pool is clamped to the pool
+    @test available_threads() == pool
+    @test effective_threads(0) == pool
+    @test effective_threads(1) == 1
+    @test effective_threads(10 * pool) == pool
+    @test effective_threads(0.5) == clamp(round(Int, 0.5 * pool), 1, pool)
+    @test_throws ArgumentError pack(threads = -1, particles_count = 8, steps_max = 1)
+    @test_throws ArgumentError pack(threads = 1.5, particles_count = 8, steps_max = 1)
+    @test_throws ArgumentError pack(threads = 0.0, particles_count = 8, steps_max = 1)
+    # asking for everything is the same run as asking for the pool count
+    @test pack(particles_count = 64, threads = 0).positions ==
+          pack(particles_count = 64, threads = pool).positions
+    if pool > 1
         threaded = pack(particles_count = 64, threads = 2)
         repeat = pack(particles_count = 64, threads = 2)
         # reproducible at a fixed thread count, and a real packing
@@ -878,6 +891,17 @@ end
         @test threaded.converged
         @test threaded.packing_fraction > 0.7
         @test threaded.contact_number > 3.5
+        # a restart reuses the count the run was made with, even when the setting was a
+        # fraction that would resolve differently on another machine
+        mktempdir() do directory
+            path = joinpath(directory, "threads.h5")
+            first_run = pack(particles_count = 64, threads = 0.5, steps_max = 10_000)
+            write_packing(path, first_run)
+            resumed = pack(restart_packing = path)
+            @test resumed.converged == (pack(particles_count = 64,
+                                             threads = effective_threads(0.5)).converged)
+            @test first_run.settings.threads == 0.5
+        end
     end
 end
 
