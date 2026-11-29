@@ -15,8 +15,8 @@ otherwise.
 | 3 | 512 | 0.6403 | 6.1087 | 15 | 206020 | 7.2 | 0.03 |
 | 3 | 4096 | 0.6464 | 6.1318 | 165 | 661770 | 238.3 | 0.36 |
 
-These numbers were re-measured after the FIRE mixing became mass-weighted (card
-T-3qkf). The mixing is exact-arithmetic equivalent for equal masses without rotation,
+These numbers were re-measured after the FIRE mixing became mass-weighted (design §14).
+The mixing is exact-arithmetic equivalent for equal masses without rotation,
 but the last bits change and a chaotic trajectory lands in a different jammed state;
 single-seed frictional values move by a few percent between such changes, which is why
 they are quoted with the rule that produced them.
@@ -74,6 +74,6 @@ Damped dynamics is stable and correct (the pair tests in the suite converge for 
 integrators), but it does not reach the tight force tolerances here in 5e5 steps with
 drag during compression: the contact dashpots die out slowest on the soft modes (design
 §8), and with drag off after the band the few free particles keep drifting. FIRE, which
-zeroes the velocities on an uphill step, has no such tail. This is the timing card T-2brz
-asks for, and it supports keeping FIRE as the default and using a looser tolerance or
-`StokesDrag(during = :always)` for production frictional runs.
+zeroes the velocities on an uphill step, has no such tail. This is the timing the release
+checklist asks for, and it supports keeping FIRE as the default and using a looser
+tolerance or `StokesDrag(during = :always)` for production frictional runs.

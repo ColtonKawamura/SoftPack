@@ -10,9 +10,9 @@ The diameters of `count` particles. Only `UniformPolydisperse` draws random numb
 random stream starts with the positions of the initial state.
 """
 function draw_diameters(d::Bidisperse, count::Int, rng)
-    # PROVISIONAL T-c822 / T-73sy: N_s = round(f N) small particles, which take the first
-    # indices; no random draw, so the seed's stream starts with the positions (this is how
-    # the design's worked example was made, §2).
+    # PROVISIONAL: N_s = round(f N) small particles, which take the first indices; no
+    # random draw, so the seed's stream starts with the positions (this is how the design's
+    # worked example was made, §2; the rounding rule is §3).
     small_count = round(Int, d.fraction_small * count)
     large = d.diameter_small * d.diameter_ratio
     return [i <= small_count ? d.diameter_small : large for i in 1:count]

@@ -1,8 +1,8 @@
 # ---------------------------------------------------------------------------
 #  FIRE 2.0 (design §14), one minimization at a fixed box.
 #
-#  The step rules are Algorithm 2 of the wiki's FIRE settings page, adopted with
-#  card T-vcne (option 1). They match LAMMPS `min_fire.cpp` (develop, read
+#  The step rules are Algorithm 2 of the wiki's FIRE settings page (design §14). They
+#  match LAMMPS `min_fire.cpp` (develop, read
 #  2026-11-26): the step grows only after MORE than `delay` downhill steps; the
 #  mixing coefficient shrinks on every such step, also once the step sits at its
 #  maximum; every counted uphill step resets the mixing coefficient and shrinks
@@ -15,7 +15,7 @@
 #
 #  With friction FIRE also integrates the spins and it accepts the damping and
 #  drag settings of §8; the design allows both combinations and records FIRE with
-#  friction as non-standard (§7). PROVISIONAL T-vcne: the rotational part of the
+#  friction as non-standard (§7). PROVISIONAL: the rotational part of the
 #  mixing uses |omega| and the torque direction.
 # ---------------------------------------------------------------------------
 
@@ -92,7 +92,7 @@ function minimize!(s::System{D,NR}, fire::FIRE, timestep_start::Float64, test,
     fill!(velocities, zero(SVector{D,Float64}))
     fill!(spins, zero(SVector{NR,Float64}))
     evaluate_forces!(s)
-    # Card T-tx4b, option 1: with dashpots the stable step is shorter than the undamped
+    # With dashpots the stable step is shorter than the undamped
     # one, so FIRE's step ceiling is clamped to the damped stability limit of the packing.
     if fire.damping !== nothing
         omega, stable = check_timestep(s, timestep_start, fire)
@@ -103,10 +103,10 @@ function minimize!(s::System{D,NR}, fire::FIRE, timestep_start::Float64, test,
             message in control.warnings || push!(control.warnings, message)
         end
     end
-    # Card T-3qkf: FIRE with friction is allowed but non-standard (design §7).
+    # FIRE with friction is allowed but non-standard (design §7).
     if s.friction !== nothing
         message = "FIRE with friction is a non-standard combination (design §7); the " *
-                  "rotational mixing is provisional (card T-vcne)"
+                  "rotational mixing is provisional (design §7)"
         message in control.warnings || push!(control.warnings, message)
     end
     total_force = similar(s.forces)
@@ -116,7 +116,7 @@ function minimize!(s::System{D,NR}, fire::FIRE, timestep_start::Float64, test,
         step += 1
         control.step += 1
         total_forces!(total_force, total_torque, s, fire, velocities, spins, drag_on)
-        # Card T-3qkf: the power and the mixing direction come from the elastic forces, so a
+        # The power and the mixing direction come from the elastic forces, so a
         # dashpot or drag cannot steer the minimization; the kick below still uses the total.
         power = 0.0
         @inbounds for i in eachindex(s.forces)
@@ -160,7 +160,7 @@ function minimize!(s::System{D,NR}, fire::FIRE, timestep_start::Float64, test,
                 force_squared += dot_in_order(s.torques[i], s.torques[i]) / s.moments[i]
             end
             keep = 1 - st.mixing
-            # PROVISIONAL T-vcne (F = 0 case): a term is dropped only when the net force or
+            # PROVISIONAL (F = 0 case): a term is dropped only when the net force or
             # torque is exactly zero. LAMMPS drops it below |F|^2 = 1e-20, a cutoff in its own
             # units that at SoftPack's pressures would act near convergence.
             steer = force_squared > 0 ?
@@ -170,7 +170,7 @@ function minimize!(s::System{D,NR}, fire::FIRE, timestep_start::Float64, test,
                 spins[i] = keep * spins[i] + steer * s.torques[i] / s.moments[i]
             end
         end
-        # Card T-3qkf: cap the displacement of one step at displacement_max diameters.
+        # Cap the displacement of one step at displacement_max diameters (design §7).
         if fire.displacement_max > 0
             dmax = fire.displacement_max * ctx.diameter_ref
             vmax = 0.0

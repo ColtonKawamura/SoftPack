@@ -11,8 +11,8 @@ before any contact exists (design §12: "the stiffness at the largest overlap ex
 With the mean normal force from the pressure, `f = P pi d / (z phi)`, the typical overlap
 follows from the contact law, and the largest is taken as three times that force.
 
-PROVISIONAL T-d66w: the factor three is my choice; the card fixes only that the largest
-overlap is used.
+PROVISIONAL: the factor three is a SoftPack choice; the design fixes only that the
+largest overlap is used (design §12).
 """
 function expected_overlap(law::Hookean, stiffness::Float64, target::Float64,
                           diameter_ref::Float64, dimension::Int, packing_fraction::Float64)
@@ -52,7 +52,7 @@ end
 `CollisionTime(fraction)`: `fraction` times the shortest binary collision time
 `t_col = pi sqrt(M / k)` over the two contact directions, with `M` the reduced mass of the
 lightest pair for the normal direction and the rotation-included sliding mass for the
-tangential one (card T-d66w, option 1; design §12). A number: that many time units
+tangential one (design §12). A number: that many time units
 `tau = sqrt(m_min / stiffness)`.
 """
 function timestep_start(rule::CollisionTime, masses::Vector{Float64},
@@ -77,7 +77,7 @@ function timestep_start(rule::CollisionTime, masses::Vector{Float64},
     return rule.fraction * pi * min(normal_time, tangential_time)
 end
 
-# Card T-d66w, option 1: a fixed step is in units of tau = sqrt(m_min / k), the elastic
+# A fixed step is in units of tau = sqrt(m_min / k), the elastic
 # time of the lightest particle, so the same number is the same physical step for any
 # mass distribution. With EqualMass it equals the old sqrt(m_ref / k).
 timestep_start(value::Real, masses::Vector{Float64}, stiffness::Float64,

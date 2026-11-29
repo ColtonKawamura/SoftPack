@@ -107,8 +107,8 @@ function build!(list::NeighborList{D}, positions::Vector{SVector{D,Float64}},
                 periodic::Bool = true) where {D}
     count = length(positions)
     reach = maximum(diameters) + list.skin
-    # PROVISIONAL T-c822: tiny systems, where one pair could touch through two images, are
-    # refused rather than handled; the design allows any particles_count >= 2.
+    # PROVISIONAL: tiny systems, where one pair could touch through two images, are refused
+    # rather than handled; the design allows any particles_count >= 2 (design §2).
     if periodic
         side > 2 * reach || throw(ArgumentError(
             "the box side $(side) is too small for the nearest-image rule with the " *

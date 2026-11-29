@@ -472,7 +472,7 @@ end
     rng_version()
 
 The version of StableRNGs that drew the run; recorded so a packing file says which
-generator produced it (card T-jc2b).
+generator produced it (design §10).
 """
 rng_version() = string(Base.pkgversion(StableRNGs))
 # function_rng_version_marker

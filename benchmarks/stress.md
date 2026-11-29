@@ -31,8 +31,8 @@ not meet the tests), `invalid` (returned with a non-physical number), `error` (t
 The remaining `nonconverged` rows are settings that are meant to fail or that need more
 steps: zero damping, a 1e-6 fixed step, a 1e-12 tolerance below the Float64 floor, a target
 pressure above the dense limit, and `DampedDynamics` at a 1e-4 tolerance. The refusals are
-periodic systems whose jamming box is too small for the nearest-image guard (design card
-T-c822; at the default mixture this reaches N = 8 in 2D and N = 16 in 3D, not only N <= 4)
+periodic systems whose jamming box is too small for the nearest-image guard (design §2;
+at the default mixture this reaches N = 8 in 2D and N = 16 in 3D, not only N <= 4)
 and extreme size ratios whose largest particle exceeds half the box.
 
 ## Large packings
@@ -99,7 +99,7 @@ printed digits.
 - **Periodic systems with a small box** are refused by the nearest-image guard: with the
   neighbor skin, the box is smaller than two cutoffs. At the default bidisperse mixture
   this is N <= 8 in 2D and N <= 16 in 3D at jamming, not only N <= 4. The guard is
-  deliberate (card T-c822); more particles or `Walls()` works.
+  deliberate (design §2); more particles or `Walls()` works.
 - **`DampedDynamics` with the centered velocity Verlet solve does not scale.** The sparse
   Cholesky costs about 2 ms per step at N = 128 (3D) and 55 ms at N = 4096 (2D), so large
   production runs must use FIRE (or an explicit integrator); this is the design's known
@@ -108,4 +108,5 @@ printed digits.
 - **`DampedDynamics` needs a looser tolerance or always-on drag** to finish; this matches
   the existing benchmark note in `results.md`.
 - **The Float64 force floor** still limits very large N at low target pressure, as
-  documented on card T-2brz; `float64_floor_warning` announces it at run start.
+  documented for the convergence test (design §5); `float64_floor_warning` announces it at
+  run start.

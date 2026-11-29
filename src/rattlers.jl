@@ -8,8 +8,8 @@
 Apply a rattler rule to a finished packing; `true` marks a rattler. `rule` is
 `ContactCount(...)`, `TwoContact()`, `ForceFloor(...)`, `Unresolved(...)`, `nothing`
 (no rattlers) or any function that takes the `Packing` and returns one `Bool` per particle
-(PROVISIONAL T-hg7w / T-1x2y: the design says "a function of the contact network" and has
-not fixed its argument).
+(PROVISIONAL: the design says "a function of the contact network" (design §9) and has not
+fixed its argument).
 """
 find_rattlers(p::Packing, rule) =
     find_rattlers(rule, p.contacts, length(p.diameters), p.settings)
@@ -60,9 +60,8 @@ end
     find_rattlers(rule, table, count, settings) -> BitVector
 
 Every rule builds the effective contact network (contacts below its force floor count as
-broken), removes particles with too few contacts, repeats until nothing changes (card
-T-hg7w, option 1), and then runs the cone test on two-contact particles when
-`cone_test = true` (design §9).
+broken), removes particles with too few contacts, repeats until nothing changes, and then
+runs the cone test on two-contact particles when `cone_test = true` (design §9).
 """
 function find_rattlers(rule::RattlerRule, table::ContactTable, count::Int, settings)
     mean_force = mean_normal_force(table)

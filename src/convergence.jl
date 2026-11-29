@@ -12,8 +12,8 @@ A read-only view of the run handed to a user convergence or rattler function
 `contact_second` (0 for a wall), `overlaps`, `normal_forces` and `tangential_forces`; the
 box `box_side` and `boundary`; the run `pressure`, `step` and `settings`.
 
-PROVISIONAL T-1x2y: the design says a write to a `RunState` throws; this build hands out
-the arrays themselves, so changing them is possible but unsupported.
+PROVISIONAL: the design says a write to a `RunState` throws (design §5); this build hands
+out the arrays themselves, so changing them is possible but unsupported.
 """
 struct RunState{D,NR,B,S}
     positions::Vector{SVector{D,Float64}}
@@ -142,7 +142,7 @@ is_converged(test::RelativeForce, state::RunState, ctx::ConvergenceContext) =
     forces_at_rest(state, test.tolerance, ctx.force_floor, ctx.mean_diameter)
 
 # The Leiden rule: every particle's acceleration below the tolerance, in reduced units
-# (a unit = stiffness * d_ref / m_ref). PROVISIONAL T-ksjz: the design fixes the number
+# (a unit = stiffness * d_ref / m_ref). PROVISIONAL: the design fixes the number
 # 1e-10 for Leiden units; this conversion is my reading.
 function is_converged(test::LeidenAcceleration, state::RunState, ctx::ConvergenceContext)
     unit = ctx.stiffness * ctx.diameter_ref / ctx.mass_ref
@@ -173,10 +173,10 @@ is_converged(test::Function, state::RunState, ctx::ConvergenceContext) = test(st
 """
     float64_floor_warning(params, diameters, diameter_ref)
 
-Warn at run start when `Float64` positions cannot reach the force test (card T-2brz,
-option 1). Near a coordinate `x` positions move in steps of `eps(x)`, so the residual
-force cannot fall much below `2 k eps(L)`, with `L` the box side (wiki, Convergence
-criterion, "Floating-point floor"). Two thresholds are checked:
+Warn at run start when `Float64` positions cannot reach the force test (design §5). Near
+a coordinate `x` positions move in steps of `eps(x)`, so the residual force cannot fall
+much below `2 k eps(L)`, with `L` the box side (wiki, Convergence criterion,
+"Floating-point floor"). Two thresholds are checked:
 
 - at the target, `tolerance * <f_n>`, with the side and the mean force estimated from
   `phi = 0.84` (2D) or `0.64` (3D) and `z = 2D` contacts per particle;

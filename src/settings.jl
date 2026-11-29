@@ -193,10 +193,10 @@ abstract type ConvergenceTest end
 A minimization has converged when every particle's net elastic force is below
 `tolerance` times the mean normal contact force, and with friction every net torque below
 `tolerance` times the mean force times the mean diameter (design §5). The default 1e-8 is
-provisional until it has been timed on frictional packings (card T-2brz).
+provisional until it has been timed on frictional packings (a release timing gate).
 """
 Base.@kwdef struct RelativeForce <: ConvergenceTest
-    tolerance::Float64 = 1e-8   # PROVISIONAL T-2brz: kept, frictional timing is a release gate
+    tolerance::Float64 = 1e-8   # PROVISIONAL: kept until the frictional timing is measured
 end
 
 """
@@ -227,9 +227,9 @@ velocities and check that the kinetic energy and the unbalanced forces do not gr
 (design §5). It is the check for saddles.
 
 `watch` is the number of steps the check relaxes for, `growth` is the factor by which the
-unbalanced force may rise, and `energy_tolerance` is the kinetic-energy scale (card T-2brz:
-the design fixes the check but not its length or thresholds, so they are keywords with the
-values the first implementation hard-coded).
+unbalanced force may rise, and `energy_tolerance` is the kinetic-energy scale (the design
+fixes the check but not its length or thresholds, so they are keywords with the values the
+first implementation hard-coded; design §5).
 """
 Base.@kwdef struct RestartTest <: ConvergenceTest
     watch::Int = 2000
@@ -250,12 +250,12 @@ abstract type Algorithm end
 
 FIRE 2.0 with the LAMMPS `min_style fire` defaults (design §14). `timestep_max` and
 `timestep_min` are multiples of the starting step. The step rules follow Algorithm 2 of
-the wiki's FIRE settings page, which matches LAMMPS `min_fire.cpp` (card T-vcne,
-option 1). With friction FIRE also integrates the spins; the design allows the
-combination and records it as non-standard (§7). `damping` and `drag` are accepted but off
-by default, since FIRE's own velocity rules remove energy. `displacement_max` caps how far
-a particle may move in one step, in units of the reference diameter (card T-3qkf); the cap
-only bites in a violent step, and 0.1 is the LAMMPS `dmin` default.
+the wiki's FIRE settings page, which matches LAMMPS `min_fire.cpp` (design §14). With
+friction FIRE also integrates the spins; the design allows the combination and records it
+as non-standard (§7). `damping` and `drag` are accepted but off by default, since FIRE's
+own velocity rules remove energy. `displacement_max` caps how far a particle may move in
+one step, in units of the reference diameter (design §7); the cap only bites in a violent
+step, and 0.1 is the LAMMPS `dmin` default.
 """
 Base.@kwdef struct FIRE <: Algorithm
     timestep_max::Float64 = 10.0
@@ -366,8 +366,7 @@ abstract type TimestepRule end
 
 The starting step is `fraction` of the shortest binary collision time
 `pi * sqrt(m_eff / k)`, with `m_eff` the reduced mass of the lightest pair and `k` the
-stiffest contact, tangential with rotation included when friction is on (design §12;
-card T-d66w, option 1).
+stiffest contact, tangential with rotation included when friction is on (design §12).
 """
 Base.@kwdef struct CollisionTime <: TimestepRule
     fraction::Float64 = 1 / 50
@@ -381,8 +380,8 @@ abstract type RattlerRule end
     ContactCount(; cone_test = true)
 
 Repeatedly remove particles with fewer than `D + 1` contacts when frictionless (`D` the
-dimension) or fewer than 2 when frictional, until no particle changes (design §9; card
-T-hg7w, option 1). With `cone_test`, a two-contact particle is also removed when no
+dimension) or fewer than 2 when frictional, until no particle changes (design §9). With
+`cone_test`, a two-contact particle is also removed when no
 forces inside its friction cones can hold it.
 """
 Base.@kwdef struct ContactCount <: RattlerRule

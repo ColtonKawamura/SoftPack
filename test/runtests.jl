@@ -258,7 +258,7 @@ end
     @test SoftPack.contact_pressure(s2.table, 10.0, 2) ≈ 0.2 * 0.3 / (2 * 100)
 end
 
-@testset "FIRE step rules match LAMMPS min_fire.cpp (§14, T-vcne option 1)" begin
+@testset "FIRE step rules match LAMMPS min_fire.cpp (§14)" begin
     fire = FIRE()
     st = SoftPack.FireState(fire, 1.0)
     for _ in 1:20
@@ -303,7 +303,7 @@ end
     @test SoftPack.largest_force(s.forces) < 1e-9
 end
 
-@testset "time step (§12, T-d66w option 1)" begin
+@testset "time step (§12)" begin
     @test SoftPack.timestep_start(CollisionTime(), ones(4), 1.0, 1.0) ≈ pi * sqrt(0.5) / 50
     @test SoftPack.timestep_start(0.01, fill(4.0, 2), 1.0, 4.0) ≈ 0.02
     # the expected Hertzian overlap uses f = P pi d/(z phi) in 2D and P pi d^2/(z phi)
@@ -399,7 +399,7 @@ end
     @test SoftPack.contact_number(table, rattlers) == 3.0
     @test find_rattlers(nothing, table, 7, settings) == falses(7)
     @test findall(find_rattlers(TwoContact(), table, 7, settings)) == [5, 6, 7]
-    # card T-hg7w: ForceFloor needs D + 1 contacts without friction, like ContactCount,
+    # ForceFloor needs D + 1 contacts without friction, like ContactCount (design §9),
     # so particle 5 (kept at two contacts before) is now a rattler too
     @test findall(find_rattlers(ForceFloor(floor = 0.5), table, 7, settings)) == [5, 6, 7]
     @test all(find_rattlers(ForceFloor(floor = 2.0), table, 7, settings))
@@ -452,7 +452,7 @@ end
     # 1.13. Update these two numbers only when a change to the trajectory is intended.
     bits = foldl((h, v) -> xor(h * 0x100000001b3, reinterpret(UInt64, v)), vec(p.positions);
                  init = 0xcbf29ce484222325)
-    # card T-3qkf: displacement_max = 0.1 d changed the default trajectory; these numbers
+    # displacement_max = 0.1 d changed the default trajectory; these numbers
     # were re-baselined with it (was 86860 and 0x1cf7db36917d17d6)
     @test p.steps == 87757
     @test bits == 0xe29d35fa9fdf0463
@@ -784,7 +784,7 @@ end
     @test_throws ArgumentError pack(restart_file = RestartFile("r.h5"; every = Millisecond(0)))
 end
 
-@testset "Float64 floor warning (T-2brz option 1)" begin
+@testset "Float64 floor warning (design §5)" begin
     d = SoftPack.draw_diameters(Bidisperse(), 256, nothing)
     @test_logs (:warn, r"force tolerance is probably out of reach") SoftPack.float64_floor_warning(
         PackParams(target = Pressure(1e-7)), d, 1.0)

@@ -156,7 +156,7 @@ The `RestartTest` (design §5): with the trial in the band and drag off, zero th
 velocities and relax for up to 2000 steps; the packing passes when the mean kinetic energy
 stays below the `KineticEnergy` scale and the unbalanced forces do not double.
 
-Card T-2brz: the design fixes the watch (Agnolin's observation) but not its length or
+The design fixes the watch (Agnolin's observation) but not its length or
 thresholds, so they are keywords of `RestartTest` with the values the first implementation
 hard-coded: 2000 steps, growth 2 and the `KineticEnergy` default 1e-8.
 """

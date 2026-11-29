@@ -30,7 +30,7 @@ Write a `Packing` to `path` (design §11).
 - `overwrite = false` refuses to replace an existing file.
 - The format follows the extension: `.h5` or `.hdf5` is HDF5, `.csv` is CSV, anything
   else is an error unless `format` says otherwise. `format = :csv` writes
-  `<path>_particles.csv` and `<path>_contacts.csv` with the same columns (card T-zk8c).
+  `<path>_particles.csv` and `<path>_contacts.csv` with the same columns (design §11).
   A CSV export cannot restart a run; use HDF5 for that.
 
 Files are written to a temporary file in the same directory and renamed into place, so a
@@ -167,8 +167,8 @@ end
 """
     write_csv(path, packing; all, rattlers)
 
-The CSV option (PROVISIONAL T-zk8c): one table per file, a `#` line of settings, then the
-columns. `all = false` writes the remaining particles only.
+The CSV option (PROVISIONAL; design §11): one table per file, a `#` line of settings,
+then the columns. `all = false` writes the remaining particles only.
 """
 function write_csv(path::AbstractString, p::Packing{D}; all::Bool, rattlers::Bool) where {D}
     keep = all ? collect(1:length(p.diameters)) : findall(!, p.rattlers)

@@ -46,7 +46,7 @@ code.
 
 The 18 refusals are periodic systems whose jamming box is too small for the
 nearest-image guard: N <= 4 in every dimension, N = 8 in 2D/3D, and N = 16 in 3D with
-the default bidisperse mixture. The guard is deliberate (design card T-c822); `Walls()`
+the default bidisperse mixture. The guard is deliberate (design §2); `Walls()`
 or more particles works.
 
 ## What the sweep found and fixed
