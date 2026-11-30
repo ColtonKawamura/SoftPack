@@ -40,9 +40,10 @@ python3 docs/scripts/citations.py                 # check the "Cited in" lists; 
 
 ## Rules
 
-1. **Never commit to `main`.** Work on a branch and open a PR. The wiki is the exception:
-   it has no PR workflow and is pushed to `master` (see its `AGENTS.md`), after the PR it
-   documents has merged.
+1. **Never commit to `main` without approval.** Work on a branch, then present the diff,
+   the preview and the checks in the chat as the pull request. Push the branch to `main`
+   only after Colton says *approved*. The wiki is the exception: it has no PR workflow and
+   is pushed to `master` (see its `AGENTS.md`), after that change has reached `main`.
 2. **Commit as** `Colton Kawamura <48538658+ColtonKawamura@users.noreply.github.com>`.
    Set it repo-locally; never use a machine or auto-generated identity.
 3. **North American spelling everywhere**: code, identifiers, docstrings, docs, filenames,
