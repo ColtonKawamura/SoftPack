@@ -99,6 +99,7 @@ mutable struct RunControl{D}
     movie_size::Int
     movie_fps::Int
     movie_shading::Symbol
+    movie_color::Symbol
     movie_path::String
     movie_command_ok::Bool
     warnings::Vector{String}
@@ -119,10 +120,11 @@ function RunControl(positions::Vector{SVector{D,Float64}}, side::Float64,
     movie_size = params.movie isa Movie ? params.movie.size : 640
     movie_fps = params.movie isa Movie ? params.movie.fps : 25
     movie_shading = params.movie isa Movie ? params.movie.shading : :ball
+    movie_color = params.movie isa Movie ? params.movie.particles_color : :auto
     return RunControl{D}(params, CompressionState(positions, side, strain), step, step,
         params.steps_max, timestep, restart_schedule, snapshot_schedule, movie_schedule,
         Matrix{Float64}[], movie_directory, 0, movie_size, movie_fps, movie_shading,
-        movie_path, true, String[])
+        movie_color, movie_path, true, String[])
 end
 
 """
@@ -169,7 +171,8 @@ function record_step!(control::RunControl{D}, s::System{D}) where {D}
         control.movie_frame += 1
         render_frame!(joinpath(control.movie_directory,
                                @sprintf("frame%06d.ppm", control.movie_frame)),
-                      s, control.movie_size; shading = control.movie_shading)
+                      s, control.movie_size; shading = control.movie_shading,
+                      particles_color = control.movie_color)
         advance!(control.movie_schedule, control.step)
     end
     return nothing

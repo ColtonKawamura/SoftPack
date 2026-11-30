@@ -685,6 +685,135 @@ end
     end
 end
 
+@testset "particle colors by diameter" begin
+    species(d) = SoftPack.particle_colors(d, :species)
+    luminance(c) = 0.299 * c[1] + 0.587 * c[2] + 0.114 * c[3]
+
+    # :species keeps exactly the old rule, the split at 0.9 of the largest diameter,
+    # including a diameter that sits on the split
+    d = [1.0, 0.9, 0.89, 0.5, 1.4, 1.26, 1.2599]
+    @test species(d) == [x >= 0.9 * maximum(d) ? SoftPack.LARGE_COLOR : SoftPack.SMALL_COLOR
+                         for x in d]
+    @test SoftPack.diameter_classes(d) == 7
+    @test SoftPack.diameter_classes([1.0, 1.4, 1.0]) == 2
+    @test SoftPack.diameter_classes([1.0, 1.0]) == 1
+
+    # :auto is the two colors while there are at most two distinct diameters
+    two = [1.0, 1.4, 1.0, 1.4]
+    @test SoftPack.particle_colors(two, :auto) == species(two)
+    mixed = [0.8, 1.0, 1.2, 1.0]                       # three diameters: the scale
+    @test SoftPack.particle_colors(mixed, :auto) == SoftPack.particle_colors(mixed, :diameter)
+    @test length(unique(SoftPack.particle_colors(mixed, :diameter))) == 3
+
+    # one diameter: one color, the middle of the scale, and no division by zero
+    one = fill(1.0, 4)
+    @test length(unique(SoftPack.particle_colors(one, :auto))) == 1
+    @test length(unique(SoftPack.particle_colors(one, :diameter))) == 1
+    @test SoftPack.particle_colors(one, :diameter)[1] == SoftPack.viridis_color(0.5)
+    @test length(SoftPack.particle_colors([1.0], :diameter)) == 1      # one particle
+    @test isempty(SoftPack.particle_colors(Float64[], :auto))
+
+    # the scale is ordered by diameter: a larger particle is never darker
+    spread = [1.0 - 0.2 + 0.4 * k / 63 for k in 0:63]
+    gain = SoftPack.particle_colors(spread, :diameter)
+    @test length(unique(gain)) == length(unique(spread))
+    # brighter means larger: the scale is ordered, and 8-bit rounding moves a step by
+    # less than one unit of luminance
+    @test all(diff([luminance(c) for c in gain]) .>= -1)
+    @test luminance(gain[end]) - luminance(gain[1]) > 100
+    # a tiny spread still resolves, and the widest legal spread stays in range
+    tiny = [1.0, 1.0 + 1e-6, 1.0 + 2e-6]
+    @test length(unique(SoftPack.particle_colors(tiny, :diameter))) >= 2
+    wide = [0.01, 1.0, 1.99]
+    @test all(c -> all(v -> 0 <= v <= 255, c), SoftPack.particle_colors(wide, :diameter))
+    @test SoftPack.viridis_color(-1.0) == SoftPack.viridis_color(0.0)
+    @test SoftPack.viridis_color(2.0) == SoftPack.viridis_color(1.0)
+
+    # a real polydisperse packing: one color per diameter, ordered by size, and the
+    # rendered frame holds far more than two fills
+    poly = pack(particles_count = 64, steps_max = 200_000,
+                particles_size_distribution = UniformPolydisperse(spread = 0.2))
+    diameters = poly.system.diameters
+    colors = SoftPack.particle_colors(diameters, :auto)
+    @test length(unique(diameters)) > 8
+    # the scale is 8 bits per channel, so diameters closer than one step of the scale can
+    # share a color; the ordering below is what has to hold exactly
+    @test length(unique(colors)) > 0.9 * length(unique(diameters))
+    order = sortperm(diameters)
+    ranked = [luminance(colors[i]) for i in order]
+    position = (diameters[order] .- minimum(diameters)) ./
+               (maximum(diameters) - minimum(diameters))
+    @test colors[order] == [SoftPack.viridis_color(x) for x in position]   # ordered by size
+    @test all(diff(ranked) .>= -1)
+    @test ranked[end] - ranked[1] > 100
+    mktempdir() do directory
+        flat = joinpath(directory, "poly.ppm")
+        SoftPack.render_packing(flat, poly; size = 160, shading = :flat)
+        header = length("P6\n160 160\n255\n")
+        bytes = read(flat)[(header + 1):end]
+        fills = Set(Tuple(bytes[3i - 2:3i]) for i in 1:div(length(bytes), 3))
+        @test length(fills) > 30
+
+        # a still and a movie frame of the same state are colored the same way
+        frame = joinpath(directory, "frame.ppm")
+        SoftPack.render_frame!(frame, poly.system, 160; shading = :flat)
+        @test read(frame) == read(flat)
+        forced = joinpath(directory, "poly_species.ppm")
+        SoftPack.render_packing(forced, poly; size = 160, shading = :flat,
+                                particles_color = :species)
+        @test read(forced) != read(flat)
+        # a bidisperse packing is unchanged by the new option
+        bi = pack(particles_count = 32)
+        plain = joinpath(directory, "bi.ppm")
+        auto = joinpath(directory, "bi_auto.ppm")
+        SoftPack.render_packing(plain, bi; size = 120, particles_color = :species)
+        SoftPack.render_packing(auto, bi; size = 120)
+        @test read(plain) == read(auto)
+        # 3D with the depth fade, walls and a dark background all still render
+        three_d = pack(dimension = 3, particles_count = 64, steps_max = 200_000,
+                       particles_size_distribution = UniformPolydisperse(spread = 0.2))
+        @test isfile(joinpath(directory, "3d.ppm")) == false
+        SoftPack.render_packing(joinpath(directory, "3d.ppm"), three_d; size = 80)
+        @test isfile(joinpath(directory, "3d.ppm"))
+        walled = pack(particles_count = 32, boundary = Walls(), steps_max = 200_000,
+                      particles_size_distribution = UniformPolydisperse(spread = 0.05))
+        SoftPack.render_packing(joinpath(directory, "walled.ppm"), walled; size = 80,
+                                background = (0, 0, 0))
+        @test isfile(joinpath(directory, "walled.ppm"))
+        # a bad value is rejected at the frame and at the movie setting
+        @test_throws ArgumentError SoftPack.render_packing(
+            joinpath(directory, "bad.ppm"), poly; size = 80, particles_color = :rainbow)
+        @test_throws ArgumentError pack(
+            particles_count = 8, steps_max = 1000,
+            movie = Movie("m.mp4"; every = 10, particles_color = :rainbow))
+    end
+
+    # the Movie field carries the choice, and a restart file without the key reads back
+    # the default the way the shading key does
+    @test Movie("m.mp4"; every = 10).particles_color == :auto
+    @test Movie("m.mp4"; every = 10, particles_color = :diameter).particles_color == :diameter
+    @test Movie("m.mp4", 10, 640, 25, :flat).particles_color == :auto
+    @test SoftPack.movie_from_dict(
+        Dict("path" => "m.mp4", "every" => 10, "size" => 640, "fps" => 25)).particles_color == :auto
+    @test SoftPack.movie_from_dict(
+        Dict("path" => "m.mp4", "every" => 10, "size" => 640, "fps" => 25,
+             "particles_color" => "diameter")).particles_color == :diameter
+    round_trip = SoftPack.setting_dict(
+        PackParams(movie = Movie("m.mp4"; every = 10, particles_color = :diameter)))
+    @test SoftPack.movie_from_dict(round_trip["movie"]).particles_color == :diameter
+
+    # the option reaches the encoder, so the frames of a movie are colored by size
+    if Sys.which("ffmpeg") !== nothing
+        mktempdir() do directory
+            path = joinpath(directory, "poly.mp4")
+            pack(particles_count = 24, steps_max = 60_000,
+                 particles_size_distribution = UniformPolydisperse(spread = 0.2),
+                 movie = Movie(path; every = 3000, size = 120, particles_color = :diameter))
+            @test isfile(path) && filesize(path) > 1000
+        end
+    end
+end
+
 @testset "unreachable target pressure (§2)" begin
     # A packing fraction of 1 is the dense limit: a target that needs the particles to
     # overlap more than their diameter ends with converged = false on the last accepted

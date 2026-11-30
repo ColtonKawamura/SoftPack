@@ -440,7 +440,7 @@ Base.@kwdef struct Snapshots
 end
 
 """
-    Movie(path; every, size = 640, fps = 25, shading = :ball)
+    Movie(path; every, size = 640, fps = 25, shading = :ball, particles_color = :auto)
 
 Render a frame every `every` steps (or wall-clock `every`, which must be positive) during
 the run and encode them into `path` with ffmpeg at the end (design §11). The image is
@@ -451,6 +451,11 @@ understood.
 [`render_frame!`](@ref): `:ball` (the default) lights each particle as a ball, and `:flat`
 fills it with one color, which renders in about half the time and is the cheaper choice
 for a long movie with small frames.
+
+`particles_color` decides how a diameter becomes a color, with the same meaning as in
+[`render_frame!`](@ref): `:auto` (the default) keeps the two colors of a two-size packing
+and switches to a continuous size scale once the packing has more than two distinct
+diameters, so a polydisperse packing shows one color per diameter, ordered by size.
 """
 Base.@kwdef struct Movie
     path::String
@@ -458,12 +463,16 @@ Base.@kwdef struct Movie
     size::Int = 640
     fps::Int = 25
     shading::Symbol = :ball
+    particles_color::Symbol = :auto
 end
 Movie(path::AbstractString; every, size::Int = 640, fps::Int = 25,
-      shading::Symbol = :ball) = Movie(path, every, size, fps, shading)
-# positional form without the shading, so older calls and restart files keep working
+      shading::Symbol = :ball, particles_color::Symbol = :auto) =
+    Movie(path, every, size, fps, shading, particles_color)
+# positional forms without the newer options, so older calls and restart files keep working
 Movie(path::AbstractString, every, size::Int, fps::Int) =
-    Movie(path, every, size, fps, :ball)
+    Movie(path, every, size, fps, :ball, :auto)
+Movie(path::AbstractString, every, size::Int, fps::Int, shading::Symbol) =
+    Movie(path, every, size, fps, shading, :auto)
 
 """
     RestartFile(path; every)
@@ -609,6 +618,9 @@ function validate(p::PackParams)
         p.movie.shading in (:ball, :flat) ||
             throw(ArgumentError("movie shading must be :ball or :flat, got " *
                                 ":$(p.movie.shading)"))
+        p.movie.particles_color in (:auto, :species, :diameter) ||
+            throw(ArgumentError("movie particles_color must be :auto, :species or " *
+                                ":diameter, got :$(p.movie.particles_color)"))
     end
     p.restart_file === nothing || validate_interval(p.restart_file.every, "restart_file")
     0 <= p.seed <= typemax(Int) ||

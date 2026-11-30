@@ -39,7 +39,20 @@ $$p(d) = \frac{1}{2s\,d_\text{mean}} \quad \text{for } d_\text{mean}(1-s) \le d 
 
 ![A polydisperse packing](polydisperse.png)
 
-*256 disks drawn uniformly with spread 0.2, at $P = 10^{-4}$. The continuous spread removes the two-color structure and keeps the packing amorphous at $\varphi = 0.8374$, within scatter of the default.*
+*256 disks drawn uniformly with spread 0.2, at $P = 10^{-4}$, `seed = 1`. Because the diameters take more than two values, the renderer colors each particle by its own diameter on a continuous scale (dark is small, yellow is large; see [images and movies](../../../reference/rendering.md)), so the size distribution is visible in the frame itself. The spread keeps the packing amorphous at $\varphi = 0.8374$, within scatter of the default.*
+
+```@raw html
+<!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
+     live site uses pretty URLs, so a relative path would resolve one directory too deep. -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/particles_size_distribution/polydisperse_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/particles_size_distribution/polydisperse.mp4"
+          type="video/mp4">
+  The poster frame is the still above; the movie needs a browser that plays MP4.
+</video>
+```
+
+*The same run recorded with `Movie(..., every = 250, size = 560, fps = 20)`: 335 frames, every particle keeping its own color from frame to frame, so a particle stays recognizable as it moves and its size stays readable when it is pressed against its neighbors.*
 
 ## Theory
 

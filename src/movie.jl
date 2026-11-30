@@ -8,6 +8,10 @@
 #  left, a diffuse term, a specular highlight and a thin darker rim. Contacts and
 #  overlaps then read without transparency, which a flat fill cannot show.
 #  `shading = :flat` restores the plain fill for print figures that want it.
+#
+#  Two particles are drawn in two named colors; a packing whose diameters take
+#  more than two values draws one continuous size scale instead, so a
+#  polydisperse packing shows its size distribution (see `particles_color`).
 # ---------------------------------------------------------------------------
 
 const SMALL_COLOR = (UInt8(70), UInt8(130), UInt8(180))
@@ -16,6 +20,10 @@ const MARKER_COLOR = (UInt8(30), UInt8(30), UInt8(30))
 const FRAME_COLOR = (UInt8(60), UInt8(60), UInt8(60))
 const BACKGROUND_COLOR = (UInt8(255), UInt8(255), UInt8(255))
 
+# the two colors above split a two-size packing at this fraction of the largest
+# diameter, which is what makes a bidisperse packing read as two populations
+const SPECIES_SPLIT = 0.9
+
 # light from the upper left and in front of the page, unit length
 const LIGHT = (-0.42, 0.55, 0.72)
 # the half vector between LIGHT and the view direction (0, 0, 1)
@@ -23,10 +31,21 @@ const HALF = (-0.226, 0.297, 0.928)
 
 """
     render_frame!(path, system, size; markers = nothing, margin = 0.0,
-                  shading = :ball, background = (255, 255, 255))
+                  shading = :ball, background = (255, 255, 255),
+                  particles_color = :auto)
 
 Draw the current state as a `size` by `size` PPM image: disks (2D) or spheres seen from
 above (3D), colored by diameter, with a frame for walls. No axes, no labels.
+
+`particles_color` decides how a diameter becomes a color. `:auto` (the default) keeps the
+two named colors while the packing has at most two distinct diameters, and switches to a
+continuous size scale once it has more, which is what a polydisperse packing needs: every
+particle then gets its own color, ordered from the smallest diameter to the largest along
+a perceptually uniform, colorblind-safe scale (viridis). `:species` always uses the two
+colors of a two-size packing, and `:diameter` always uses the scale. The scale maps the
+diameters actually present in this frame, so the darkest particle is the smallest one and
+the brightest the largest; a packing whose diameters are all equal draws one mid-scale
+color.
 
 Edges are anti-aliased by covering each boundary pixel in proportion to the area of the
 particle inside it, so a still or a movie frame has no stair-stepped rim at any size.
@@ -63,10 +82,12 @@ function render_frame!(path::AbstractString, s::System{D}, size::Int;
                        markers::Union{Bool,Nothing} = nothing,
                        margin::Float64 = 0.0,
                        shading::Symbol = :ball,
-                       background::NTuple{3,<:Integer} = BACKGROUND_COLOR) where {D}
+                       background::NTuple{3,<:Integer} = BACKGROUND_COLOR,
+                       particles_color::Symbol = :auto) where {D}
     draw_markers = markers === nothing ? s.friction !== nothing : markers
     shading in (:ball, :flat) ||
         throw(ArgumentError("shading must be :ball or :flat, got :$shading"))
+    validate_particles_color(particles_color)
     image = Array{Float32}(undef, 3, size, size)
     image[1, :, :] .= Float32(background[1])
     image[2, :, :] .= Float32(background[2])
@@ -76,12 +97,12 @@ function render_frame!(path::AbstractString, s::System{D}, size::Int;
     if D == 3
         sort!(order; by = i -> s.positions[i][3])
     end
-    diameter_max = maximum(s.diameters)
+    colors = particle_colors(s.diameters, particles_color)
     for i in order
         x = (s.positions[i][1] + margin) * scale
         y = (s.positions[i][2] + margin) * scale
         radius = 0.5 * s.diameters[i] * scale
-        color = s.diameters[i] >= 0.9 * diameter_max ? LARGE_COLOR : SMALL_COLOR
+        color = colors[i]
         # in 3D the far spheres fade a little toward the background; the fade is
         # small, because the shading already carries the depth
         fade = D == 3 ? 0.12 * (1 - s.positions[i][3] / s.side) : 0.0
@@ -137,6 +158,82 @@ function render_frame!(path::AbstractString, s::System{D}, size::Int;
     end
     return nothing
 end
+
+"""
+    validate_particles_color(scheme)
+
+Reject a `particles_color` other than `:auto`, `:species` or `:diameter`.
+"""
+function validate_particles_color(scheme::Symbol)
+    scheme in (:auto, :species, :diameter) ||
+        throw(ArgumentError("particles_color must be :auto, :species or :diameter, got :$scheme"))
+    return nothing
+end
+
+"""
+    diameter_classes(diameters) -> Int
+
+How many distinct diameters the packing holds: 1 for a monodisperse packing, 2 for a
+bidisperse one, more once the size distribution is continuous.
+"""
+diameter_classes(diameters) = length(unique(diameters))
+
+"""
+    particle_colors(diameters, scheme) -> Vector{NTuple{3,UInt8}}
+
+The color of every particle, in particle order. `:species` uses the two named colors of a
+two-size packing, `:diameter` runs the continuous size scale, and `:auto` picks the two
+colors while the packing has at most two distinct diameters and the scale once it has more.
+"""
+function particle_colors(diameters, scheme::Symbol)
+    isempty(diameters) && return NTuple{3,UInt8}[]
+    d_min, d_max = extrema(diameters)
+    species = scheme === :species ||
+              (scheme === :auto && diameter_classes(diameters) <= 2)
+    colors = Vector{NTuple{3,UInt8}}(undef, length(diameters))
+    for i in eachindex(diameters)
+        d = diameters[i]
+        colors[i] = species ? (d >= SPECIES_SPLIT * d_max ? LARGE_COLOR : SMALL_COLOR) :
+                              size_color(d, d_min, d_max)
+    end
+    return colors
+end
+
+"""
+    size_color(diameter, d_min, d_max) -> NTuple{3,UInt8}
+
+The color of one diameter on the continuous size scale: `d_min` is the darkest end of the
+scale and `d_max` the brightest. A packing whose diameters are all equal gets the middle of
+the scale, so it still reads as one population.
+"""
+function size_color(diameter::Real, d_min::Real, d_max::Real)
+    t = d_max > d_min ? (diameter - d_min) / (d_max - d_min) : 0.5
+    return viridis_color(t)
+end
+
+"""
+    viridis_color(t) -> NTuple{3,UInt8}
+
+The viridis color at `t` in `[0, 1]`, as the published sixth-order polynomial fit (the
+table-free approximation of the matplotlib colormap). Viridis is perceptually uniform and
+safe for the common forms of color blindness, so a continuous size scale stays readable as
+a rank order and not only as a bright-to-dark gradient.
+"""
+function viridis_color(t::Real)
+    x = clamp(Float64(t), 0.0, 1.0)
+    r = 0.2777273272234177 + x * (0.1050930431085774 + x * (-0.3308618287255563 +
+        x * (-4.634230498983486 + x * (6.228269936347081 + x * (4.776384997670288 +
+        x * -5.435455855934631)))))
+    g = 0.005407344544966578 + x * (1.404613529898575 + x * (0.214847559468213 +
+        x * (-5.799100973351585 + x * (14.17993336680509 + x * (-13.74514537774601 +
+        x * 4.645852612178535)))))
+    b = 0.3340998053353061 + x * (1.384590162594685 + x * (0.09509516302823659 +
+        x * (-19.33244095627987 + x * (56.69055260068105 + x * (-65.35303263337234 +
+        x * 26.3124352495832)))))
+    return (color_byte(r), color_byte(g), color_byte(b))
+end
+
+color_byte(value::Float64) = UInt8(round(Int, clamp(255 * value, 0.0, 255.0)))
 
 """
     marker_direction(system, i)
@@ -287,17 +384,21 @@ end
 
 """
     render_packing(path, packing; size = 1024, markers = nothing, margin = 0.0,
-                   shading = :ball, background = (255, 255, 255))
+                   shading = :ball, background = (255, 255, 255),
+                   particles_color = :auto)
 
-Draw a finished packing to a PPM image `path`. The marker and shading rules are the ones
-of [`render_frame!`](@ref).
+Draw a finished packing to a PPM image `path`. The marker, `shading`, `background` and
+`particles_color` rules are the ones of [`render_frame!`](@ref), so a still and a movie
+frame of the same packing are colored the same way.
 """
 function render_packing(path::AbstractString, p::Packing; size::Int = 1024,
                         markers::Union{Bool,Nothing} = nothing,
                         margin::Float64 = 0.0,
                         shading::Symbol = :ball,
-                        background::NTuple{3,<:Integer} = BACKGROUND_COLOR)
+                        background::NTuple{3,<:Integer} = BACKGROUND_COLOR,
+                        particles_color::Symbol = :auto)
     render_frame!(path, p.system, size; markers = markers, margin = margin,
-                  shading = shading, background = background)
+                  shading = shading, background = background,
+                  particles_color = particles_color)
     return nothing
 end

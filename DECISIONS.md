@@ -1653,6 +1653,36 @@ a read-only view of the run state (§6). **SoftPack choice**, and the names are 
 - The run: `pressure` ($P$ of §2), `step` (counted from the start of the packing, as in §6)
   and `settings`.
 
+```julia
+render_packing("packing.ppm", packing; particles_color = :auto)
+pack(movie = Movie("packing.mp4"; every = 250, particles_color = :diameter))
+```
+
+**Decision.** A frame colors each particle by its own diameter. A packing with at most two
+distinct diameters keeps the two named colors (the small population below
+$0.9\,d_\text{max}$, the large one above), so every existing figure and movie stays
+bit-identical. A packing with more than two distinct diameters — `UniformPolydisperse`, or
+any explicit `particles_diameters` — draws one continuous size scale instead, so a
+polydisperse packing reads as a size distribution and not as two artificial populations.
+The scale is viridis, and it spans the diameters present in the frame. Source: the
+maintainer (Nov 29 2026), "the colors of the particles each color corresponds to a different
+radius or diameter size".
+
+- **SoftPack choice**: the switch is automatic rather than a second option to remember, so
+  a polydisperse packing cannot silently come out two-colored.
+- The three explicit values (`:auto`, `:species`, `:diameter`) exist for figures that want
+  a fixed rule regardless of the distribution.
+- **SoftPack choice**: viridis, because it is perceptually uniform and stays ordered under
+  the common forms of color blindness, so the size rank survives and not only brightness.
+  It is drawn from its published polynomial fit, so no plotting library is needed.
+- **SoftPack choice**: the scale spans the diameters present in the frame, so a narrow
+  spread still uses the whole range; a packing with one diameter gets the middle of the
+  scale.
+- The scale has 8 bits per channel, so two diameters closer than one step of the scale
+  share a color. A frame states the ordering, not the exact diameter.
+- The option is a field of `Movie` as well as a keyword of `render_frame!` and
+  `render_packing`, and a restart file written before it existed reads back as `:auto`.
+
 ## 12. Time step
 
 ```julia
