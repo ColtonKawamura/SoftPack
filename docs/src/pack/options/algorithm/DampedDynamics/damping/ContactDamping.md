@@ -20,7 +20,7 @@ the dashpots scale with the stiffness when the stiffness changes.
 With friction, a contact that is sliding drops its tangential dashpot: the tangential
 force is on the Coulomb cap, so a tangential velocity cannot do work against it.
 
-![ContactDamping() highlighted against the other two](damping-blue.png)
+![ContactDamping() highlighted against the other two](damping-blue.svg)
 
 *The same run with ContactDamping() in color and the other two models gray, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*
 

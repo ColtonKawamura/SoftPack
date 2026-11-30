@@ -16,7 +16,7 @@ where $I_i$ is the moment of inertia and $d_\text{ref}$ the small diameter of th
 Dividing by $I_i$ and multiplying by a diameter turns the torque into the force scale it
 would produce, so the same $\varepsilon$ means the same thing for translation and rotation.
 
-![The force residual during the default run](criterion-relative-force.png)
+![The force residual during the default run](criterion-relative-force.svg)
 
 *The residual $\max_i |F_i| / \langle f_n \rangle$ after every step of the default run, on a logarithmic axis, against the $10^{-8}$ threshold. Each drop is one compression trial coming to rest; the run ends only when a trial is at rest and its pressure is inside the target band, which happens at 87,000 steps.*
 

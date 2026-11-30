@@ -31,7 +31,7 @@ FIRE's semi-implicit Euler and for the lagged integrators.
 |:---|:---|:---|
 | `fraction` | `1/50` | the fraction of the contact time |
 
-![Two fixed time steps on the same run](timestep.png)
+![Two fixed time steps on the same run](timestep.svg)
 
 *A fixed step of $0.05\,\tau$ (blue) and $0.5\,\tau$ (red) on the same 128-disk run, $\tau = \sqrt{m/k}$. The coarse step leaves the kinetic energy ten orders of magnitude higher and the run does not converge; the contact-time rule exists to keep the step in the left-hand regime.*
 

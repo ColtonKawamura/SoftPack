@@ -4,11 +4,11 @@ Every plot on the site is drawn by SoftPack itself, from data a SoftPack run pro
 is no plotting library and no Python anywhere in this repository: `src/plot.jl` writes the
 figure as SVG, with labels typeset from the same `$...$` spelling the pages use.
 
-Each figure is three files:
+Each figure is three pieces:
 
 | Piece | What it is |
 |:---|:---|
-| `runs/<name>.jl` | the run script: calls `pack()`, writes `data/<name>.csv`, prints the numbers the page quotes |
+| `runs/<name>.jl` | the run script: calls `pack()` (or the force or mass rule), writes `data/<name>.csv`, prints the numbers the page quotes |
 | `data/<name>.csv` | the measured data, committed, so a figure can be redrawn without a run |
 | `fig_<name>.jl` | the figure script: reads the CSV, writes the SVG into `docs/src/` |
 
@@ -18,18 +18,45 @@ Redraw one figure from its committed data:
 julia --project=. docs/figures/fig_steps_max.jl
 ```
 
-Remeasure its data, then redraw it:
+Remeasure every figure's data:
 
 ```bash
-julia --project=. docs/figures/runs/steps_max.jl
-julia --project=. docs/figures/fig_steps_max.jl
+julia --project=. docs/figures/run_all.jl      # every pack() run, about 30 minutes
 ```
 
 ## The figures
 
-| Figure | Page it is on | Run script | Data | Figure script |
+| Figure | Page | Run script | Data | Figure script |
 |:---|:---|:---|:---|:---|
-| `pack/options/steps-max.svg` | `pack/options/steps_max.md` | `runs/steps_max.jl` | `data/steps_max.csv` | `fig_steps_max.jl` |
+| `pack/options/steps-max.svg` | `steps_max.md` | `runs/steps_max.jl` | `steps_max.csv` | `fig_steps_max.jl` |
+| `pack/options/pressure-tolerance.svg` | `pressure_tolerance.md` | `runs/default_run.jl`, `runs/pressure_tolerance.jl` | `default_run.csv`, `pressure_tolerance_1e-2.csv` | `fig_pressure_tolerance.jl` |
+| `pack/options/target/pressure.svg` | `target/Pressure.md` | `runs/default_run.jl` | `default_run.csv` | `fig_target_pressure.jl` |
+| `pack/options/timestep/timestep.svg` | `timestep/CollisionTime.md`, `timestep/index.md` | `runs/timestep.jl` | `timestep_0.05.csv`, `timestep_0.5.csv` | `fig_timestep.jl` |
+| `pack/options/algorithm/algorithm.svg` | `algorithm/index.md` | `runs/default_run.jl`, `runs/damped_default.jl` | `default_run.csv`, `damped_default.csv` | `fig_algorithm.jl` |
+| `pack/options/algorithm/fire.svg` | `algorithm/FIRE.md` | `runs/default_run.jl` | `default_run.csv` | `fig_fire.jl` |
+| `pack/options/algorithm/DampedDynamics/damped.svg` | `DampedDynamics/index.md` | `runs/damped_default.jl` | `damped_default.csv` | `fig_algorithm.jl` |
+| `.../DampedDynamics/damping/damping.svg` | `damping/index.md` | `runs/damping_models.jl` | `damping_contact_damping.csv`, `damping_viscous_rate.csv`, `damping_relative_velocity.csv` | `fig_damping.jl` |
+| `.../damping/damping-blue.svg` | `damping/ContactDamping.md` | `runs/damping_models.jl` | as above | `fig_damping.jl` |
+| `.../damping/damping-orange.svg` | `damping/ViscousRate.md` | `runs/damping_models.jl` | as above | `fig_damping.jl` |
+| `.../damping/damping-purple.svg` | `damping/RelativeVelocityDamping.md` | `runs/damping_models.jl` | as above | `fig_damping.jl` |
+| `.../DampedDynamics/drag/drag.svg` | `drag/StokesDrag.md` | `runs/default_run.jl`, `runs/drag.jl` | `default_run.csv`, `drag_compression.csv`, `drag_always.csv` | `fig_drag.jl` |
+| `.../DampedDynamics/integrator/integrators.svg` | `integrator/index.md` | `runs/integrators.jl` | `integrator_*.csv` | `fig_integrators.jl` |
+| `pack/options/contact/contact-laws.svg` | `contact/index.md` | `runs/contact_laws.jl` | `contact_laws.csv` | `fig_contact_laws.jl` |
+| `pack/options/contact/hookean.svg` | `contact/Hookean.md` | `runs/contact_laws.jl` | `contact_laws.csv` | `fig_contact_laws.jl` |
+| `pack/options/contact/hertzian.svg` | `contact/Hertzian.md` | `runs/contact_laws.jl` | `contact_laws.csv` | `fig_contact_laws.jl` |
+| `pack/options/convergence/criterion-relative-force.svg` | `convergence/RelativeForce.md` | `runs/default_run.jl` | `default_run.csv` | `fig_relative_force.jl` |
+| `pack/options/convergence/criterion-kinetic.svg` | `convergence/KineticEnergy.md` | `runs/criteria.jl` | `criterion_kinetic.csv` | `fig_criteria.jl` |
+| `pack/options/convergence/criterion-leiden.svg` | `convergence/LeidenAcceleration.md` | `runs/criteria.jl` | `criterion_leiden.csv` | `fig_criteria.jl` |
+| `pack/options/mass/mass.svg` | `mass/index.md`, `mass/EqualMass.md`, `mass/Density.md` | `runs/mass.jl` | `mass.csv`, `mass_mixture.csv` | `fig_mass.jl` |
+
+The run scripts sample `packing.trace`, which a run records every 20 steps: the step, the
+pressure, the packing fraction, the force residual, the largest reduced acceleration and the
+mean kinetic energy, thinned to 4,000 rows (`DECISIONS.md` §11).
+
+Damped dynamics is the slow case: at its default restitution of 0.98 the runs in
+`damping_models.jl`, `integrators.jl` and `damped_default.jl` reach their step cap without
+converging, which is what the damping pages explain, and `run_all.jl` therefore takes about
+half an hour.
 
 The 3D renders, the posters and the movies are not plots: they come from `render_frame!` in
 `src/movie.jl` (the movies from `pack(movie = Movie(...))`), and they carry no axes or text.

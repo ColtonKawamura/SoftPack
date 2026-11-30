@@ -23,7 +23,7 @@ introduce a lag in the damping. It costs a sparse Cholesky solve of
 $M + \tfrac{\Delta t}{2}\Gamma$ every step; with $N = 256$ that is cheaper than the extra
 steps the explicit forms need.
 
-![The three integrators on the same run](integrators.png)
+![The three integrators on the same run](integrators.svg)
 
 *The same 128-disk relaxation with the three integrators, at the same step. The centered velocity Verlet (blue) is the most robust and the default; the lagged form (orange) and semi-implicit Euler (purple) are cheaper per step and lose accuracy in the same window.*
 

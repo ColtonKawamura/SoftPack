@@ -26,7 +26,7 @@ isostatic value used in `benchmarks/results.md`):
 | $10^{-4}$ | 0.8383 | 0.0325 |
 | $10^{-5}$ | 0.8380 | 0.0027 |
 
-![The compression staircase](pressure.png)
+![The compression staircase](pressure.svg)
 
 *Pressure against packing fraction over the whole default run. Each vertical stroke is one trial: the box is fixed and the pressure relaxes at constant $\varphi$; each step right is an accepted compression step. The orange band is the stopping band, $|P - 10^{-4}| \le 10^{-8}$, and the red point is where the run stops, at $\varphi = 0.8387$.*
 

@@ -24,7 +24,7 @@ long. In the benchmarks it did not reach $10^{-4}$ (frictionless, $N = 32$) in
 $5\times10^5$ steps, while FIRE does in about $10^5$. Use a looser tolerance or
 `StokesDrag(during = :always)` for production frictional runs.
 
-![Damped dynamics on the default run](damped.png)
+![Damped dynamics on the default run](damped.svg)
 
 *The mean kinetic energy through the same 128-disk run with `DampedDynamics()`. Every contact carries a dashpot, so the energy decays between the contact events instead of being driven to zero; with the default restitution of 0.98 the decay is slow, and the plot is the reason FIRE, not damped dynamics, is the default minimizer.*
 

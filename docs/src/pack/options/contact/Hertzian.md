@@ -22,7 +22,7 @@ The time step is chosen from the largest stiffness the run expects, at the large
 it expects to reach, so a Hertzian run is not timed from its stiffness at
 zero overlap.
 
-![The Hertzian law](hertzian.png)
+![The Hertzian law](hertzian.svg)
 
 *The Hertzian normal force against the linear Hookean curve in gray. The $\delta^{3/2}$ growth is the elastic result for spheres and disks; its price is that the contact stiffens as the packing is compressed, so the collision time is not a constant of the run.*
 

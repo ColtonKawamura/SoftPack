@@ -14,7 +14,7 @@ damped = read_trace(joinpath(DATA_ROOT, "damped_default.csv"))
 function energy_figure(series, name; width = 760)
     fig = figure(width = width, height = 400)
     ax = axis!(fig, 0.13, 0.16, 0.82, 0.76;
-               xlim = (0, maximum(maximum(s.step) for s in series)),
+               xlim = (0, maximum(maximum(s[1].step) for s in series)),
                ylim = (1e-24, 1e-5), yscale = :log,
                xlabel = raw"step", ylabel = raw"$K$")
     for (data, color, label) in series

@@ -16,7 +16,7 @@ until the pressure matched the target exactly, which no finite number of steps c
 tighter band costs steps; a looser band saves them and lets the packing fraction wander in
 the fourth decimal.
 
-![How close a run gets to the target pressure](pressure-tolerance.png)
+![How close a run gets to the target pressure](pressure-tolerance.svg)
 
 *The distance of the measured pressure from the target, relative to the target, over two runs. With `pressure_tolerance = 1e-2` (blue) the run stops as soon as it is within one part in a hundred, after about 10,000 steps; the default $10^{-4}$ (orange) keeps compressing until it is within one part in ten thousand, about 67,000 steps. The dashed lines are the two tolerances.*
 

@@ -14,7 +14,7 @@ $\gamma_n = 2\zeta_n\sqrt{k_n M_n}$, the reduced mass $M_n$ is the same for ever
 the dashpot constant is proportional to $\sqrt{k_n}$, so a run with equal masses and one
 contact law has a stiffness-proportional damping, $\Gamma \propto K$.
 
-![Mass against diameter, EqualMass highlighted](mass.png)
+![Mass against diameter, EqualMass highlighted](mass.svg)
 
 *`EqualMass(1)` puts every diameter on the same mass (blue). It is the default because it keeps the elastic time scale identical for every particle, so the time step is set by one number instead of by the smallest particle.*
 
