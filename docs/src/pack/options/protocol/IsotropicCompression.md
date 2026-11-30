@@ -14,8 +14,6 @@ the same $\varepsilon$. If the step overshoots the band, it is rejected: the sta
 box are restored, $\varepsilon$ is halved, and the step is tried again. The halving stops
 at `strain_step_min`, below which the run reports `:strain_step_min` and stops.
 
-## What it looks like
-
 ```@raw html
 <!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
      live site serves this page one directory deeper than the default local build. -->

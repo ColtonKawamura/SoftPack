@@ -16,8 +16,6 @@ so a packing just above its rigidity threshold can lose a chain of particles fro
 This is the default rule because it is the one that matches the isostatic argument: at low
 pressure the backbone should have exactly the number of contacts that rigidity requires.
 
-## What it looks like
-
 ![Rattlers found by the contact-count rule](rattlers.png)
 
 *The twelve particles `ContactCount()` removes from the default packing, ringed. On this packing the four built-in rules agree on the set; they separate on looser, frictional packings, where the contact count alone is not enough to decide whether a particle is held.*

@@ -6,6 +6,10 @@ The contact dashpots [Agnolin2007], [Santos2024]. A dashpot removes energy in pr
 contact; SoftPack offers three ways to set its coefficient, all of them written as a
 damping ratio or a rate so that a run keeps its meaning when the stiffness changes.
 
+![The three damping models on the same run](damping.png)
+
+*The same 128-disk relaxation with the three damping models at their defaults: `ContactDamping()` (restitution 0.98, blue), `ViscousRate()` (rate 0.5, orange) and `RelativeVelocityDamping()` (rate 0.5, purple). The stronger rate of the last two removes the energy faster, and none of them drives it to zero the way FIRE does, because a dashpot only acts while a contact exists.*
+
 | Choice | Default | Coefficient |
 |:---|:---|:---|
 | [`ContactDamping()`](ContactDamping.md) | **default** | $\gamma = 2\zeta\sqrt{k M}$, proportional to the contact time |
@@ -20,12 +24,6 @@ the dashpot only push apart, so it never holds two particles together; `attracti
 lets it act in both directions, which can help with a saddle but can also pair particles
 that should separate. `coulomb_limit = :elastic` caps the tangential dashpot by the elastic
 normal force; the alternative `:total` is designed but not implemented.
-
-## What it looks like
-
-![The three damping models on the same run](damping.png)
-
-*The same 128-disk relaxation with the three damping models at their defaults: `ContactDamping()` (restitution 0.98, blue), `ViscousRate()` (rate 0.5, orange) and `RelativeVelocityDamping()` (rate 0.5, purple). The stronger rate of the last two removes the energy faster, and none of them drives it to zero the way FIRE does, because a dashpot only acts while a contact exists.*
 
 ## Example
 

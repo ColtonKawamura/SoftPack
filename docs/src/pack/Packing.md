@@ -6,8 +6,6 @@
 data, the scalar results, the full dynamic state and the provenance of the run, and it is
 what `write_packing`, `find_rattlers` and a restart read.
 
-## What it looks like
-
 ![A finished packing](packing.png)
 
 *A finished `Packing`: 256 disks at $P = 10^{-4}$, $\varphi = 0.8387$, $z = 4.016$ after the rattlers are removed. The arrays in this section are the same state: `positions` holds these centers, `diameters` these sizes, `forces` the net elastic force on each particle, and `rattlers` marks the twelve disks that carry no load.*

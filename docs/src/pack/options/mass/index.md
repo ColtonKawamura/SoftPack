@@ -15,13 +15,11 @@ with $\kappa = 1/2$ for a disk and $\kappa = 2/5$ for a sphere, and $R = d/2$. T
 equation uses $I$, and the tangential effective mass that sets the tangential contact
 time includes it.
 
-**Default:** `EqualMass()`
-
-## What it looks like
-
 ![Mass against diameter for the two rules](mass.png)
 
 *Particle mass against diameter for the two rules, both with unit constant: `EqualMass(1)` gives every particle the same mass, `Density(1)` scales it with the area (2D). The dots are the two diameters of the default bidisperse mixture, $d = 1$ and $d = 1.4$, where density masses differ by a factor two.*
+
+**Default:** `EqualMass()`
 
 ## Choices
 

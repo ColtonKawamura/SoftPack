@@ -35,8 +35,6 @@ $$p(d) = \frac{1}{2s\,d_\text{mean}} \quad \text{for } d_\text{mean}(1-s) \le d 
 - It matches the Leiden frictional packings ([Somfai2005], [Shundyak2007]).
   - Their 2D particles are spheres for the mass (see [`mass`](../mass/index.md)).
 
-## What it looks like
-
 ![A polydisperse packing](polydisperse.png)
 
 *256 disks drawn uniformly with spread 0.2, at $P = 10^{-4}$, `seed = 1`. Because the diameters take more than two values, the renderer colors each particle by its own diameter on a continuous scale (dark is small, yellow is large; see [images and movies](../../../reference/rendering.md)), so the size distribution is visible in the frame itself. The spread keeps the packing amorphous at $\varphi = 0.8374$, within scatter of the default.*

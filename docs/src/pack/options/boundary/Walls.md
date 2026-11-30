@@ -19,8 +19,6 @@ $$P = \frac{1}{D V}\left(\sum_\text{pairs} f_n \, l + \sum_\text{walls} f_n \, h
 and the walls move with the box during compression, so the container shrinks with the
 packing.
 
-## What it looks like
-
 ```@raw html
 <!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
      live site serves this page one directory deeper than the default local build. -->

@@ -12,8 +12,6 @@ when you want a relaxation time you control rather than one the contact sets.
 
 The default rate is 0.5 for both directions, a damping time of two in reduced units.
 
-## What it looks like
-
 ![ViscousRate() highlighted against the other two](damping-orange.png)
 
 *The same run with ViscousRate() in color and the other two models gray, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*

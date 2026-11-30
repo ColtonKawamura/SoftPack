@@ -8,8 +8,6 @@ it. Rattlers are part of the packing but not part of its backbone, and leaving t
 distorts the coordination number, so SoftPack marks them and reports the packing fraction
 and coordination of the remaining particles.
 
-## What it looks like
-
 ![The default packing with its rattlers ringed](rattlers.png)
 
 *The default 256-disk packing at $P = 10^{-4}$ with the twelve rattlers of `ContactCount()` ringed. A rattler is not a particle without neighbors: it is one whose contacts cannot carry a load, so it drops out of the coordination number. The packing fraction is reported for all particles and the coordination number for the remaining backbone, $z = 4.016$ here.*

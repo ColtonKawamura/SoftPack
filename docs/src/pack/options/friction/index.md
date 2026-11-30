@@ -19,8 +19,6 @@ frictional packing is looser and its coordination number falls toward the isosta
 $z_\text{iso} = D + 1$, which is 3 for disks and 4 for spheres, instead of the
 frictionless $2D$.
 
-## What it looks like
-
 ```@raw html
 <!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
      live site serves this page one directory deeper than the default local build. -->

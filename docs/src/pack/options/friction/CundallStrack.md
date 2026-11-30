@@ -22,8 +22,6 @@ The tangential force exerts a torque on each particle, $\tau = -R \times f_t$, s
 and spin are part of the dynamics. Friction applies during the minimization and during
 damped dynamics alike.
 
-## What it looks like
-
 ```@raw html
 <!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
      live site serves this page one directory deeper than the default local build. -->

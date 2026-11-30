@@ -11,8 +11,6 @@ The choice changes the pressure bookkeeping (wall contacts add a term to the vir
 initial placement (walls are filled rather than wrapped), and the coordination number near
 the surface, but not the physics of the contact law.
 
-## What it looks like
-
 ```@raw html
 <!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
      live site serves this page one directory deeper than the default local build. -->

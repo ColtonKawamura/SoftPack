@@ -12,8 +12,6 @@ $$L_0 = \left(\frac{\sum_i \pi d_i^2/4}{\phi_0}\right)^{1/2} \quad \text{(2D)}, 
 No particle moves during the placement, so the state has no contacts and zero energy, and
 the compression starts from a well-defined dilute configuration.
 
-## What it looks like
-
 ![The dilute start of the default run](dilute.png)
 
 *The start of the default 256-disk run: random sequential addition at $\varphi_0 = 0.25$, with no contact and no energy. The box is drawn at the size that holds this configuration, and the compression shrinks it from here.*

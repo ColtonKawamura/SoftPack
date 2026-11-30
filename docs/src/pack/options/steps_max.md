@@ -14,13 +14,11 @@ If a run does reach the cap, the useful next steps are to look at the pressure a
 residual in the result, loosen the tolerance, or continue from a restart file with a higher
 cap.
 
-**Default:** `10^7`
-
-## What it looks like
-
 ![A run stopped by the step cap](steps-max.png)
 
 *A 128-disk run with `steps_max = 5000`, stopped by the cap: the pressure is still $1.2 \times 10^{-5}$, an order of magnitude below the target, and the force residual has not reached $10^{-8}$. The run returns `converged = false` with `stop_reason = :steps_max`; `failure_action` decides whether that is a warning or an error.*
+
+**Default:** `10^7`
 
 ## Options
 

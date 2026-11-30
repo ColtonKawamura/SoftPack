@@ -8,10 +8,6 @@ cannot; the price is one image per frame and an ffmpeg run at the end.
 
 Nothing is recorded by default (**SoftPack choice**).
 
-**Default:** `nothing`
-
-## What it looks like
-
 ```@raw html
 <!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
      live site serves this page one directory deeper than the default local build. -->
@@ -23,6 +19,8 @@ Nothing is recorded by default (**SoftPack choice**).
 ```
 
 *A 64-disk run recorded with `Movie()` at 560 pixels, one frame every 200 steps. The frame is the periodic box, the two diameters are the two colors, and the shading makes a contact read as a contact. The full-size version of the same run is on the benchmarks page.*
+
+**Default:** `nothing`
 
 ## Choices
 

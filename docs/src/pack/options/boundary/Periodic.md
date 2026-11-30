@@ -14,8 +14,6 @@ $$P = \frac{1}{D V}\sum_\text{pairs} f_n \, l,$$
 and the frame is the box, so a movie of a periodic run shows particles crossing the edge
 and reappearing on the far side.
 
-## What it looks like
-
 ```@raw html
 <!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
      live site serves this page one directory deeper than the default local build. -->

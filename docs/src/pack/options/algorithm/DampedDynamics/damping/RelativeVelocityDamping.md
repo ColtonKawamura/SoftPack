@@ -13,8 +13,6 @@ tangential spring.
 It is the simplest model to reason about and the one that most resembles a viscous fluid;
 it is not the model of a contact, so its damping does not scale with the stiffness.
 
-## What it looks like
-
 ![RelativeVelocityDamping() highlighted against the other two](damping-purple.png)
 
 *The same run with RelativeVelocityDamping() in color and the other two models gray, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*
