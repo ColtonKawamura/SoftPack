@@ -343,8 +343,8 @@ function axis!(fig::Figure, left::Real, bottom::Real, width::Real, height::Real;
                xlabel::AbstractString = "", ylabel::AbstractString = "",
                title::AbstractString = "",
                xticks = :auto, yticks = :auto, grid::Bool = true,
-               ticklabel_size::Real = 10.0, label_size::Real = 11.5,
-               title_size::Real = 12.0)
+               ticklabel_size::Real = 11.0, label_size::Real = 12.5,
+               title_size::Real = 13.0)
     xscale in (:linear, :log) || throw(ArgumentError("xscale must be :linear or :log"))
     yscale in (:linear, :log) || throw(ArgumentError("yscale must be :linear or :log"))
     width > 0 && height > 0 || throw(ArgumentError("an axis needs a positive width and height"))
