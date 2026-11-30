@@ -37,7 +37,7 @@ julia --project=. benchmarks/coverage.jl          # one run per setting
 julia --project=docs docs/make.jl                 # build the docs site
 julia --project=. docs/figures/fig_steps_max.jl    # redraw one docs figure from its CSV
 julia --project=. docs/figures/runs/steps_max.jl   # remeasure that figure's data
-python3 docs/scripts/citations.py                 # check the "Cited in" lists; --write rewrites them
+julia docs/scripts/citations.jl                    # check the "Cited in" lists; --write rewrites them
 ```
 
 ## Rules

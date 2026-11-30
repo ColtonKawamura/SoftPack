@@ -8,13 +8,13 @@
 #  configuration, hands it to LAMMPS as a data file, has LAMMPS evaluate the
 #  forces at zero steps, and compares every pair and every particle.
 #
-#  Usage (needs a Python with the LAMMPS module, e.g. conda-forge `lammps`):
+#  Usage (needs a LAMMPS executable, e.g. the `lmp` of a conda-forge `lammps`):
 #
 #      julia --project=. benchmarks/cross_code.jl [outdir]
 #
-#      SOFTPACK_LAMMPS=/path/to/python julia --project=. benchmarks/cross_code.jl
+#      SOFTPACK_LMP=/path/to/lmp julia --project=. benchmarks/cross_code.jl
 #
-#  Without SOFTPACK_LAMMPS the data files are written and LAMMPS is skipped, so
+#  Without SOFTPACK_LMP the data files are written and LAMMPS is skipped, so
 #  the exporter can still be inspected on a machine that has no LAMMPS.
 # ---------------------------------------------------------------------------
 
@@ -22,7 +22,7 @@ using SoftPack
 using Printf
 
 const HERE = @__DIR__
-const PYTHON = get(ENV, "SOFTPACK_LAMMPS", "")
+const LAMMPS = get(ENV, "SOFTPACK_LMP", "")
 const OUT = isempty(ARGS) ? mktempdir() : ARGS[1]
 
 cases = [
@@ -67,11 +67,11 @@ for (tag, settings) in cases
     packing = pack(; settings...)
     count = write_case(OUT, tag, packing)
     @printf("%-24s N = %4d  contacts = %5d\n", tag, length(packing.diameters), count)
-    if isempty(PYTHON)
+    if isempty(LAMMPS)
         continue
     end
     report = joinpath(OUT, tag * "_comparison.txt")
-    run(pipeline(`$PYTHON $(joinpath(HERE, "cross_code", "compare.py")) $OUT $tag`;
+    run(pipeline(`$(Base.julia_cmd()) --project=$(dirname(HERE)) $(joinpath(HERE, "cross_code", "compare.jl")) $OUT $tag`;
                  stdout = report))
     lines = readlines(report)
     atom = parse(Float64, split(lines[end - 1])[end])
@@ -80,7 +80,7 @@ for (tag, settings) in cases
     println(join(lines, "\n"))
 end
 
-if !isempty(PYTHON) && !isempty(rows)
+if !isempty(LAMMPS) && !isempty(rows)
     isempty(ARGS) || mkpath(OUT)
     print("\n")
     @printf("%-24s %8s %16s %16s\n", "case", "contacts", "max |datom|/<f_n>",

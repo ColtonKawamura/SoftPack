@@ -13,7 +13,7 @@ contact. So: fixed configurations, same contact law, every force compared.
 `benchmarks/cross_code.jl` makes three packings, writes each as a LAMMPS data file
 (`write_lammps`), writes the contact forces SoftPack computed, and hands the file to
 LAMMPS, which evaluates the forces at zero steps with the pair coefficients the file's
-own header names. `benchmarks/cross_code/compare.py` then compares LAMMPS's per-atom
+own header names. `benchmarks/cross_code/compare.jl` then compares LAMMPS's per-atom
 forces with SoftPack's, and its virial pressure with the one recorded in the file.
 
 Two checks, not one: every contact force acts on two particles, so a wrong one shows up
@@ -46,8 +46,8 @@ the file header. Hookean needs no translation: both codes compute $F = k\delta$.
 
 ```
 # a Python with the LAMMPS module, e.g. conda-forge `lammps`
-SOFTPACK_LAMMPS=$(which python) julia --project=. benchmarks/cross_code.jl /tmp/cross
+SOFTPACK_LMP=$(which lmp) julia --project=. benchmarks/cross_code.jl /tmp/cross
 ```
 
-Without `SOFTPACK_LAMMPS` the script still writes the data files, so the exporter can be
+Without `SOFTPACK_LMP` the script still writes the data files, so the exporter can be
 inspected on a machine with no LAMMPS.
