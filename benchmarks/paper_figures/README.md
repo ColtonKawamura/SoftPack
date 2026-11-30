@@ -89,10 +89,10 @@ SoftPack reproduces the published figures at the level the papers define them: t
 ```
 cd ~/repos/SoftPack
 julia --project=. benchmarks/paper_figures.jl
-python3 benchmarks/paper_figures/analyze.py
+julia --project=. benchmarks/paper_figures/analyze.jl
 ```
 
-The analysis needs `numpy` and `matplotlib`. The CSV is append-only and resumable: a
+The CSV is append-only and resumable: a
 rerun skips every `(benchmark, dimension, contact, mu, N, seed, P)` row already present.
-The full run takes about 15 minutes on one core; `analyze.py` rewrites the three figures
+The full run takes about 15 minutes on one core; `analyze.jl` rewrites the three figures
 and the two tables next to the CSV.

@@ -14,7 +14,7 @@ $6$ in 3D (their Table I). The packing fraction at jamming is $\varphi_J \approx
 
 ## Pressure
 
-![Pressure versus distance to jamming](fig1_ohern_pressure_scaling.png)
+![Pressure versus distance to jamming](fig1_ohern_pressure_scaling.svg)
 
 *Pressure against $\varphi-\varphi_c$ for 2D (left) and 3D (right) bidisperse packings.
 Points are SoftPack runs; solid lines are fits on the asymptotic window; dotted lines have
@@ -22,7 +22,7 @@ the published slopes 1.0 and 1.5.*
 
 ## Coordination
 
-![Coordination versus distance to jamming](fig2_ohern_coordination_scaling.png)
+![Coordination versus distance to jamming](fig2_ohern_coordination_scaling.svg)
 
 *Excess contact number against $\varphi-\varphi_c$. The dotted line has the published slope
 0.5.*

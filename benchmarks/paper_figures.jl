@@ -4,7 +4,7 @@
 #   julia --project=. benchmarks/paper_figures.jl [output.csv]
 #
 # The default output is benchmarks/paper_figures/paper_benchmarks.csv. The full set is
-# 118 runs (about 15 minutes on one core); analyze.py makes the figures and the tables.
+# 118 runs (about 15 minutes on one core); analyze.jl makes the figures and the tables.
 
 using SoftPack
 

@@ -12,7 +12,7 @@ from $3.96$ to $2.97$.
 
 ## Figure
 
-![Friction sweep against Silbert 2010](fig3_friction_silbert.png)
+![Friction sweep against Silbert 2010](fig3_friction_silbert.svg)
 
 *Packing fraction (top) and coordination (bottom) against $\mu$, for 2D bidisperse disks
 (left) and 3D monodisperse spheres (right). Filled circles are SoftPack at
