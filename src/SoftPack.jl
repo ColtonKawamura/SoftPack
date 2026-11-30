@@ -35,7 +35,8 @@ export pack, PackParams, Packing, PackingError, ContactTable, RunState, find_rat
        RelativeForce, LeidenAcceleration, KineticEnergy, RestartTest,
        FIRE, DampedDynamics, ContactDamping, ViscousRate, RelativeVelocityDamping,
        StokesDrag, CollisionTime, ContactCount, TwoContact, ForceFloor, Unresolved,
-       Snapshots, Movie, RestartFile
+       Snapshots, Movie, RestartFile,
+       Figure, Axis, figure, axis!, lines!, scatter!, text!, legend!, save
 
 include("settings.jl")
 include("particles.jl")
@@ -55,6 +56,7 @@ include("rattlers.jl")
 include("restart.jl")
 include("output.jl")
 include("movie.jl")
+include("plot.jl")
 include("pack.jl")
 
 end # module

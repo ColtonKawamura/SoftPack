@@ -60,6 +60,7 @@ A run that stops short (step budget, strain step too small, target out of reach)
 | `restart.jl` | 6 | the HDF5 restart file, `write_state` and `read_state`, the settings round trip |
 | `output.jl` | 11 | `write_packing` (HDF5 or CSV), `write_lammps` |
 | `movie.jl` | 11 | PPM frames, the colors of a frame, ffmpeg |
+| `plot.jl` | 11 | figures as SVG: `figure`, `axis!`, `lines!`, `scatter!`, `text!`, `legend!`, `save`, and the label typesetter |
 | `pack.jl` | 1, 2, 6 | `pack`, `restart_pack`, `finish_packing`, `softpack_commit`, `design_revision` |
 
 ## Rules the code keeps
@@ -100,6 +101,10 @@ A setting is more than its type. Touch every place that applies:
 - `benchmarks/`: `factorial.jl` crosses every discrete axis (a machine-checkable spec for
   a change), `paper_figures/` reproduces published results, `cross_code.jl` checks the
   forces against LAMMPS.
+- `docs/figures/`: one run script, one CSV and one figure script for every plot on the
+  site. `julia --project=. docs/figures/fig_<name>.jl` redraws a figure from its committed
+  CSV; `julia --project=. docs/figures/runs/<name>.jl` remeasures that CSV with a real
+  `pack()` run. The figures themselves are SVG written by `src/plot.jl`.
 - `docs/`: `make.jl` builds the Documenter site from `docs/src/`. `SPEC.md`,
   `ARCHITECTURE.md` and `DECISIONS.md` sit at the repository root and are read on GitHub,
   not built. The wiki is a separate repository (`SoftPack.wiki`) with one page per section

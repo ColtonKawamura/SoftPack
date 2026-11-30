@@ -1683,6 +1683,48 @@ radius or diameter size".
 - The option is a field of `Movie` as well as a keyword of `render_frame!` and
   `render_packing`, and a restart file written before it existed reads back as `:auto`.
 
+**The run trace** (added Nov 30 2026). A run samples its own diagnostics: every 20 steps it
+records the step, the pressure, the packing fraction, the force residual $\max_i|F_i| /
+\langle f_n\rangle$ and the mean kinetic energy. The samples are held to 20,000 rows by
+keeping every other one and doubling the interval, so a long run costs the same memory as a
+short one, and they are returned as `packing.trace`.
+
+- **Decision.** The trace is always on, sampled automatically, and it is output, not run
+  state: it is not written to a restart file and does not change the trajectory (a 128-disk
+  run at seed 1 gives the same 68,167 steps and the same $\varphi = 0.8398778$ as before it
+  existed).
+- **SoftPack choice**: no keyword. A figure needs the history of the run that produced the
+  numbers beside it, so switching it off would only be a way to make a page unreproducible;
+  $N$-dependent cost is 0.4 per cent of a step and the buffer is capped.
+- **SoftPack choice**: 20 steps, because a compression trial is hundreds to thousands of
+  steps long and a coarser sampling loses the sawtooth the pages explain.
+- Source: the maintainer (Nov 30 2026), that every figure on the docs site must come from
+  data the package produced.
+
+**Figures** (added Nov 30 2026). The plots on the docs site are drawn by the package:
+`src/plot.jl` writes SVG from an explicit layout (`figure`, `axis!`, `lines!`, `scatter!`,
+`text!`, `legend!`, `save`), and a label is written in the same `$...$` spelling as the
+pages (`raw"$P\,d^{2-D}/k$"`) and typeset into runs — italic variables, upright numbers,
+raised and shrunk scripts, Greek by command name, a math minus for `-`, and every symbol
+written as an XML entity so no literal Unicode math reaches the file.
+
+- **Decision.** Every figure on the site is produced in Julia by this writer, from data the
+  package produced, by scripts checked into `docs/figures/` — one run script, one CSV, one
+  figure script per figure. There is no plotting library in the dependency list and no
+  Python anywhere in the repository.
+- **Why**: the maintainer's rule (Nov 30 2026), "these plots shoudl be coming from julia. All
+  plots and figures should be from it's own internal tools" — and `movie.jl` already keeps
+  the package free of drawing libraries, so figures follow the same rule.
+- **SoftPack choice**: SVG rather than PNG, because it is vector, stays crisp on a phone,
+  carries its labels as text, and costs a few kilobytes instead of a hundred.
+- **SoftPack choice**: log axes tick at whole decades and a linear axis at 1-2-5, and the
+  label of a large or small number is a power of ten (`$1.2\times10^{4}$`), never `1.2e4`.
+- **SoftPack choice**: a serif font stack (`STIX Two Text, Nimbus Roman, Times New Roman,
+  serif`) with no font file shipped and no TeX, because no external tool may be needed to
+  rebuild a page; the cost is that the exact glyphs are the browser's choice.
+- The benchmark analysis that used to run in Python (`benchmarks/paper_figures/analyze.py`)
+  moves to Julia under the same rule, and the numbers it prints must not change.
+
 ## 12. Time step
 
 ```julia

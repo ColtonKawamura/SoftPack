@@ -76,6 +76,42 @@ function advance!(schedule::Schedule, step::Int)
     return schedule
 end
 
+# ---------------------------------------------------------------------------
+#  The run's diagnostics: every `every` steps, one sample of what the figures
+#  and a reader want to see — the step, the pressure, the packing fraction, the
+#  force residual and the mean kinetic energy. Recording reads the system and
+#  never changes the trajectory; the buffer is held to `cap` samples by keeping
+#  every other one and doubling the interval, so a long run costs the same
+#  memory as a short one (design §11).
+# ---------------------------------------------------------------------------
+
+"""One sample series of a run: `steps`, `pressure`, `fraction`, `residual`, `energy`."""
+mutable struct Trace
+    every::Int
+    cap::Int
+    steps::Vector{Int}
+    pressure::Vector{Float64}
+    fraction::Vector{Float64}
+    residual::Vector{Float64}
+    energy::Vector{Float64}
+end
+
+Trace(; every::Int = 20, cap::Int = 20_000) =
+    Trace(every, cap, Int[], Float64[], Float64[], Float64[], Float64[])
+
+Base.length(t::Trace) = length(t.steps)
+Base.isempty(t::Trace) = isempty(t.steps)
+
+"""The mean kinetic energy per particle of the live system, translation and rotation."""
+function trace_energy(s::System{D}) where {D}
+    total = 0.0
+    @inbounds for i in eachindex(s.positions)
+        total += 0.5 * s.masses[i] * dot_in_order(s.velocities[i], s.velocities[i])
+        total += 0.5 * s.moments[i] * dot_in_order(s.spins[i], s.spins[i])
+    end
+    return total / length(s.positions)
+end
+
 """
     RunControl{D}
 
@@ -103,6 +139,7 @@ mutable struct RunControl{D}
     movie_path::String
     movie_command_ok::Bool
     warnings::Vector{String}
+    trace::Trace
 end
 
 function RunControl(positions::Vector{SVector{D,Float64}}, side::Float64,
@@ -124,7 +161,32 @@ function RunControl(positions::Vector{SVector{D,Float64}}, side::Float64,
     return RunControl{D}(params, CompressionState(positions, side, strain), step, step,
         params.steps_max, timestep, restart_schedule, snapshot_schedule, movie_schedule,
         Matrix{Float64}[], movie_directory, 0, movie_size, movie_fps, movie_shading,
-        movie_color, movie_path, true, String[])
+        movie_color, movie_path, true, String[], Trace())
+end
+
+"""Sample the run when its step is due; keep at most `cap` samples by thinning in half."""
+function sample_trace!(control::RunControl{D}, s::System{D}) where {D}
+    t = control.trace
+    control.step % t.every == 0 || return nothing
+    floor = force_floor_for(control.params.target.value,
+                            diameter_reference(control.params, s.diameters), D)
+    forces = s.table.normal_forces
+    scale = isempty(forces) ? floor :
+            max(sum_in_order(forces) / length(forces), floor)
+    push!(t.steps, control.step)
+    push!(t.pressure, contact_pressure(s.table, s.side, D))
+    push!(t.fraction, total_volume(s.diameters, D) / s.side^D)
+    push!(t.residual, largest_force(s.forces) / scale)
+    push!(t.energy, trace_energy(s))
+    if length(t.steps) > t.cap
+        for (k, v) in enumerate((t.steps, t.pressure, t.fraction, t.residual, t.energy))
+            keep = v[1:2:end]
+            resize!(v, length(keep))
+            copyto!(v, keep)
+        end
+        t.every *= 2
+    end
+    return nothing
 end
 
 """
@@ -162,6 +224,7 @@ Called after every step: take a snapshot or render a movie frame when its schedu
 (design §11). Recording never changes the trajectory.
 """
 function record_step!(control::RunControl{D}, s::System{D}) where {D}
+    sample_trace!(control, s)
     if control.snapshot_schedule !== nothing && due!(control.snapshot_schedule, control.step)
         push!(control.snapshot_frames, positions_matrix(s.positions))
         advance!(control.snapshot_schedule, control.step)

@@ -177,7 +177,7 @@ function finish_packing(s::System{D,NR}, params::PackParams, control::RunControl
     force_mean = mean_normal_force(table)
     residual = force_mean > 0 ? largest_force(s.forces) / force_mean : Inf
     converged = outcome.status === :converged
-    packing = Packing{D,NR,typeof(s),typeof(control)}(
+    packing = Packing{D,NR,typeof(s),typeof(control),typeof(control.trace)}(
         positions_matrix(s.positions), copy(s.diameters), copy(s.masses),
         positions_matrix(s.forces), positions_matrix(s.torques), falses(count), table,
         s.side, contact_pressure(table, s.side, D), volume / s.side^D,
@@ -185,9 +185,9 @@ function finish_packing(s::System{D,NR}, params::PackParams, control::RunControl
         control.step, outcome.accepted, outcome.rejected, outcome.strain_step, timestep,
         time() - started, diameter_ref, sum_in_order(s.diameters) / count, mass_ref,
         params, params.seed, "StableRNGs.LehmerRNG", softpack_version(),
-        softpack_commit(), string(VERSION), s, control)
+        softpack_commit(), string(VERSION), s, control, control.trace)
     rattlers = find_rattlers(packing, params.rattlers)
-    packing = Packing{D,NR,typeof(s),typeof(control)}(
+    packing = Packing{D,NR,typeof(s),typeof(control),typeof(control.trace)}(
         packing.positions, packing.diameters, packing.masses, packing.forces,
         packing.torques, rattlers, table, packing.box_side, packing.pressure,
         packing.packing_fraction, contact_number(table, rattlers), residual, converged,
@@ -195,7 +195,7 @@ function finish_packing(s::System{D,NR}, params::PackParams, control::RunControl
         packing.strain_step_final, timestep, packing.runtime_seconds,
         packing.diameter_reference, packing.diameter_mean, mass_ref, params, params.seed,
         packing.random_number_generator, packing.softpack_version,
-        packing.softpack_commit, packing.julia_version, s, control)
+        packing.softpack_commit, packing.julia_version, s, control, control.trace)
     if params.restart_file !== nothing
         write_state(params.restart_file.path, s, control, results(packing))
     end

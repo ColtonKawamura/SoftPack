@@ -27,11 +27,14 @@ Scales and provenance: `diameter_reference`, `diameter_mean`, `mass_reference`,
 `settings` (the `PackParams` of the run), `seed`, `random_number_generator`,
 `softpack_version`, `softpack_commit`, `julia_version`.
 
+History: `trace`, the sampled diagnostics of the run (`steps`, `pressure`, `fraction`,
+`residual`, `energy`), one sample every `trace.every` steps.
+
 The full dynamic state (velocities, spins, accelerations, the contact history and the
 compression state) lives in `system` and `control`; `write_packing` and a restart read
 them.
 """
-struct Packing{D,NR,S,C}
+struct Packing{D,NR,S,C,T}
     positions::Matrix{Float64}
     diameters::Vector{Float64}
     masses::Vector{Float64}
@@ -63,6 +66,7 @@ struct Packing{D,NR,S,C}
     julia_version::String
     system::S
     control::C
+    trace::T
 end
 
 """

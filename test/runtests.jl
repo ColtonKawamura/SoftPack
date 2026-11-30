@@ -1034,6 +1034,58 @@ end
     end
 end
 
+@testset "the figure writer (§11)" begin
+    runs = SoftPack.tex_runs(raw"$P\,d^{2-D}/k$")
+    @test first(runs).text == "P" && first(runs).style === :italic
+    @test any(r -> r.shift == 1 && r.scale < 1, runs)              # the exponent
+    @test any(r -> r.text == "\u2212", runs)                       # the math minus
+    @test SoftPack.tick_label(1e-5, :log) == "\$10^{-5}\$"
+    @test SoftPack.tick_label(12000.0, :linear) == "\$1.2\\times10^{4}\$"
+    @test SoftPack.tick_label(4.0, :linear) == "4"
+    linear_ticks = SoftPack.ticks_for(:linear, (0.0, 1.0), 5)
+    @test length(linear_ticks) >= 4
+    @test issorted(linear_ticks)
+    @test first(linear_ticks) >= 0.0 && last(linear_ticks) <= 1.0 + 1e-12
+    log_ticks = SoftPack.ticks_for(:log, (1e-3, 1e0), 4)
+    @test length(log_ticks) == 4
+    @test all(isapprox.(log_ticks, [1e-3, 1e-2, 1e-1, 1.0]; rtol = 1e-12))
+    mktempdir() do directory
+        fig = figure(width = 240, height = 140)
+        ax = axis!(fig, 0.2, 0.2, 0.7, 0.6; xlim = (0.0, 1.0), ylim = (1e-6, 1.0),
+                   yscale = :log, xlabel = raw"step", ylabel = raw"$P\,d^{2-D}/k$")
+        lines!(ax, [0.0, 0.5, 1.0], [1e-6, 1e-3, 1.0]; color = :blue, label = raw"$P$")
+        legend!(ax)
+        path = joinpath(directory, "figure.svg")
+        save(fig, path)
+        text = read(path, String)
+        @test startswith(text, "<?xml")
+        @test occursin("<polyline", text)
+        @test occursin("<tspan", text)
+        # the file is ASCII: every symbol is a numeric entity, so no literal Unicode math
+        @test all(c -> Int(c) < 0x80, text)
+        # a zero on a log axis cannot be placed, and must not corrupt the polyline
+        ax2 = axis!(fig, 0.2, 0.2, 0.7, 0.6; xlim = (0.0, 1.0), ylim = (1e-6, 1.0),
+                    yscale = :log)
+        lines!(ax2, [0.0, 0.5, 1.0], [1e-6, 0.0, 1.0])
+        save(fig, path)
+        @test !occursin("Inf", read(path, String))
+    end
+end
+
+@testset "the run trace (§11)" begin
+    packing = pack(particles_count = 32, steps_max = 600, seed = 1)
+    t = packing.trace
+    @test !isempty(t)
+    @test issorted(t.steps)
+    @test last(t.steps) <= packing.steps
+    @test all(isfinite, t.pressure)
+    @test all(isfinite, t.fraction)
+    @test length(t.pressure) == length(t.steps) == length(t.residual) ==
+          length(t.energy) == length(t.fraction)
+    # the sample interval halves the buffer in place, so the steps stay increasing
+    @test t.every >= 1
+end
+
 @testset "package hygiene (Aqua)" begin
     # method ambiguities, unbound type parameters, undefined exports, stale or unpacked
     # dependencies, and a compat bound for every dependency and extra
