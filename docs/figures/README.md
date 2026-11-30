@@ -60,3 +60,13 @@ half an hour.
 
 The 3D renders, the posters and the movies are not plots: they come from `render_frame!` in
 `src/movie.jl` (the movies from `pack(movie = Movie(...))`), and they carry no axes or text.
+
+## The benchmark figures
+
+The three paper-benchmark figures (`pack/options/../../benchmarks/fig*`) are drawn by
+`benchmarks/paper_figures/analyze.jl` from `paper_benchmarks.csv`, with the same writer and the
+same kind of labels. It writes them next to the CSV and into `docs/src/benchmarks/`:
+
+```bash
+julia --project=. benchmarks/paper_figures/analyze.jl
+```
