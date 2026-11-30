@@ -172,7 +172,9 @@ movie_from_dict(d) =
     Movie(path = d["path"], every = interval_from_value(d["every"]),
           size = Int(d["size"]), fps = Int(d["fps"]),
           # a restart file written before the shading option has no such key
-          shading = haskey(d, "shading") ? Symbol(d["shading"]) : :ball)
+          shading = haskey(d, "shading") ? Symbol(d["shading"]) : :ball,
+          # and one written before particles_color falls back to :auto
+          particles_color = haskey(d, "particles_color") ? Symbol(d["particles_color"]) : :auto)
 
 interval_from_value(v) = v isa Dict ? Dates.Millisecond(round(Int, 1000 * v["seconds"])) : Int(v)
 

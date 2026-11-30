@@ -26,6 +26,13 @@ itself is 0.8 s; the encoded MP4 is 4.3 MB against 3.4 MB. Choose `:flat` for a 
 small frames, or when a flat fill is what a figure wants; keep `:ball` when the movie is
 the page-sized picture, because the contacts are what a reader looks for.
 
+`particles_color` picks the colors of every frame, with the same three choices as
+`render_frame!`: `:auto` (the default) keeps the two colors of a two-size packing and gives
+every particle its own color on a continuous size scale once the packing has more than two
+distinct diameters, so the movie of a polydisperse packing shows its size distribution
+frame after frame. A particle keeps its color for the whole movie, so it stays recognizable
+while it moves. `:diameter` forces the scale and `:species` forces the two colors.
+
 ```@raw html
 <!-- Absolute URLs on purpose: Documenter does not rewrite the src of raw HTML, and the
      live site uses pretty URLs, so a relative path would resolve one directory too deep
@@ -56,6 +63,7 @@ encoded movie is kept.
 | `size` | `640` | the image width in pixels |
 | `fps` | `25` | frames per second of the movie |
 | `shading` | `:ball` | the shading of every frame: `:ball` (lit) or `:flat` (one color) |
+| `particles_color` | `:auto` | how a diameter becomes a color: `:auto`, `:diameter` (one color per size) or `:species` (two colors) |
 
 ## Example
 
@@ -69,6 +77,7 @@ packing = pack(             # run the packing
         size = 720,         # frames 720 pixels wide
         fps = 30,           # 30 frames per second
         shading = :ball,    # lit particles, the default
+        particles_color = :auto,  # two colors, or one per size when polydisperse
     ),                      # end of Movie call
     particles_count = 256,  # number of particles
     seed = 1,               # fixed random seed

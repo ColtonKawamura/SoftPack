@@ -14,8 +14,9 @@ and orange mark the two diameters; the shading is the default `shading = :ball`.
 
 ## What a frame shows
 
-- Disks in 2D and spheres seen from above in 3D, colored by diameter: the small
-  population in one color, the large one in another.
+- Disks in 2D and spheres seen from above in 3D, colored by diameter: a two-size packing
+  puts the small population in one color and the large one in another, and a packing with
+  more than two diameters runs one continuous size scale (see [Colors](#Colors)).
 - Edges are anti-aliased. Each boundary pixel holds the particle in proportion to the
   area of the particle that falls inside the pixel, so a rim is a smooth curve at any
   size instead of a staircase, and a movie frame does not shimmer as particles move.
@@ -35,6 +36,40 @@ and orange mark the two diameters; the shading is the default `shading = :ball`.
 
 *2000 bidisperse spheres at $P = 10^{-4}$, 800 pixels square: the spheres are drawn in
 orthographic projection, far ones first, under the same light.*
+
+## Colors
+
+`particles_color` decides how a diameter becomes a color.
+
+| `particles_color` | What it draws |
+|:---|:---|
+| `:auto` (the default) | the two colors while the packing has at most two distinct diameters, the size scale once it has more |
+| `:species` | always the two colors of a two-size packing: blue below $0.9\,d_\text{max}$, orange above |
+| `:diameter` | always the size scale |
+
+The scale is viridis: perceptually uniform and safe for the common forms of color
+blindness, so the ordering stays readable and not only the brightness. Dark is the smallest
+diameter in the frame and yellow the largest, and the scale spans the diameters actually
+drawn, so a narrow spread uses the whole range. A packing whose diameters are all equal
+gets the middle of the scale, one color for one population. Two diameters that sit closer
+together than one step of the scale share a color: the scale has 8 bits per channel.
+
+![A polydisperse packing with the size scale](rendering_2d_polydisperse.png)
+
+*256 disks drawn uniformly with `spread = 0.2` at $P = 10^{-4}$, 800 pixels square, the
+default `:auto` with `shading = :ball`. Every particle carries its own color, from the
+smallest (dark purple) to the largest (yellow), so the size distribution is legible in the
+frame instead of being collapsed into two populations.*
+
+The same option is a field of [`Movie()`](../pack/options/movie/Movie.md), so the frames of
+a movie are colored the same way as a still, and a restart file written before the option
+existed reads back as `:auto`.
+
+```julia
+render_packing("packing.ppm", packing)                        # :auto, the default
+render_packing("sizes.ppm", packing; particles_color = :diameter)  # the size scale
+render_packing("two.ppm", packing; particles_color = :species)     # two populations
+```
 
 ## Shading
 
@@ -95,6 +130,7 @@ force the lines on or off; the default `nothing` follows the friction setting.
 options = (; every = 250, size = 800, fps = 20)  # settings both movies share
 shaded = Movie("packing.mp4"; options...)        # lit frames, the default
 flat = Movie("flat.mp4"; options..., shading = :flat)  # flat, about half the cost
+sized = Movie("sizes.mp4"; options..., particles_color = :diameter)  # one color per size
 pack(movie = shaded)                             # frames during the run
 ```
 
