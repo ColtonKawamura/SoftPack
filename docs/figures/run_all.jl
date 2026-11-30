@@ -1,0 +1,30 @@
+# Remeasure every figure's data, in order, each in its own Julia process.
+#
+#   julia --project=. docs/figures/run_all.jl
+#
+# This is the reproduction command in docs/figures/README.md: after it finishes, every CSV
+# under docs/figures/data/ was written by a real `pack()` run on this build.
+
+const SCRIPTS = [
+    "steps_max.jl",
+    "default_run.jl",
+    "damped_default.jl",
+    "pressure_tolerance.jl",
+    "damping_models.jl",
+    "integrators.jl",
+    "drag.jl",
+    "timestep.jl",
+    "criteria.jl",
+]
+
+const ROOT = normpath(joinpath(@__DIR__, "..", ".."))
+
+for name in SCRIPTS
+    path = joinpath(@__DIR__, "runs", name)
+    println("\n=== ", name)
+    started = time()
+    run(`$(Base.julia_cmd()) --project=$(ROOT) $(path)`)
+    println("--- ", name, " took ", round(time() - started, digits = 1), " s")
+end
+
+println("\nall data remeasured")

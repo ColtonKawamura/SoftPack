@@ -6,12 +6,14 @@
 #
 # See docs/figures/README.md for the table of figures and their commands.
 
+using Printf: @sprintf
+
 const FIGURE_ROOT = normpath(joinpath(@__DIR__))
 const DATA_ROOT = joinpath(FIGURE_ROOT, "data")
 const SOURCE_ROOT = normpath(joinpath(FIGURE_ROOT, "..", "src"))
 
 """The columns of a trace CSV, in order."""
-const TRACE_COLUMNS = ("step", "pressure", "fraction", "residual", "energy")
+const TRACE_COLUMNS = ("step", "pressure", "fraction", "residual", "acceleration", "energy")
 
 """
     write_trace(path, packing) -> path
@@ -24,8 +26,12 @@ function write_trace(path::AbstractString, packing)
     open(path, "w") do io
         println(io, join(TRACE_COLUMNS, ","))
         for i in eachindex(t.steps)
-            println(io, join((t.steps[i], t.pressure[i], t.fraction[i], t.residual[i],
-                              t.energy[i]), ","))
+            # six significant digits: enough for a figure, and it keeps the CSV small
+            println(io, join((t.steps[i], @sprintf("%.6g", t.pressure[i]),
+                              @sprintf("%.6g", t.fraction[i]),
+                              @sprintf("%.6g", t.residual[i]),
+                              @sprintf("%.6g", t.acceleration[i]),
+                              @sprintf("%.6g", t.energy[i])), ","))
         end
     end
     return path

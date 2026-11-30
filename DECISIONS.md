@@ -1685,7 +1685,7 @@ radius or diameter size".
 
 **The run trace** (added Nov 30 2026). A run samples its own diagnostics: every 20 steps it
 records the step, the pressure, the packing fraction, the force residual $\max_i|F_i| /
-\langle f_n\rangle$ and the mean kinetic energy. The samples are held to 20,000 rows by
+\langle f_n\rangle$ and the mean kinetic energy. The samples are held to 4,000 rows by
 keeping every other one and doubling the interval, so a long run costs the same memory as a
 short one, and they are returned as `packing.trace`.
 

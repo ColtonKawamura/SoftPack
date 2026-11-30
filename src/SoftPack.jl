@@ -36,7 +36,7 @@ export pack, PackParams, Packing, PackingError, ContactTable, RunState, find_rat
        FIRE, DampedDynamics, ContactDamping, ViscousRate, RelativeVelocityDamping,
        StokesDrag, CollisionTime, ContactCount, TwoContact, ForceFloor, Unresolved,
        Snapshots, Movie, RestartFile,
-       Figure, Axis, figure, axis!, lines!, scatter!, text!, legend!, save
+       Figure, Axis, figure, axis!, lines!, scatter!, band!, text!, legend!, save
 
 include("settings.jl")
 include("particles.jl")

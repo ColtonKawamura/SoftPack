@@ -93,11 +93,12 @@ mutable struct Trace
     pressure::Vector{Float64}
     fraction::Vector{Float64}
     residual::Vector{Float64}
+    acceleration::Vector{Float64}
     energy::Vector{Float64}
 end
 
-Trace(; every::Int = 20, cap::Int = 20_000) =
-    Trace(every, cap, Int[], Float64[], Float64[], Float64[], Float64[])
+Trace(; every::Int = 20, cap::Int = 4_000) =
+    Trace(every, cap, Int[], Float64[], Float64[], Float64[], Float64[], Float64[])
 
 Base.length(t::Trace) = length(t.steps)
 Base.isempty(t::Trace) = isempty(t.steps)
@@ -164,6 +165,16 @@ function RunControl(positions::Vector{SVector{D,Float64}}, side::Float64,
         movie_color, movie_path, true, String[], Trace())
 end
 
+"""The largest reduced acceleration of the live system, `max_i |F_i| / m_i` (the Leiden test's quantity)."""
+function trace_acceleration(s::System{D}) where {D}
+    largest = 0.0
+    @inbounds for i in eachindex(s.forces)
+        f = s.forces[i]
+        largest = max(largest, dot_in_order(f, f) / s.masses[i])
+    end
+    return sqrt(largest)
+end
+
 """Sample the run when its step is due; keep at most `cap` samples by thinning in half."""
 function sample_trace!(control::RunControl{D}, s::System{D}) where {D}
     t = control.trace
@@ -177,9 +188,11 @@ function sample_trace!(control::RunControl{D}, s::System{D}) where {D}
     push!(t.pressure, contact_pressure(s.table, s.side, D))
     push!(t.fraction, total_volume(s.diameters, D) / s.side^D)
     push!(t.residual, largest_force(s.forces) / scale)
+    push!(t.acceleration, trace_acceleration(s))
     push!(t.energy, trace_energy(s))
     if length(t.steps) > t.cap
-        for (k, v) in enumerate((t.steps, t.pressure, t.fraction, t.residual, t.energy))
+        for (k, v) in enumerate((t.steps, t.pressure, t.fraction, t.residual, t.acceleration,
+                                 t.energy))
             keep = v[1:2:end]
             resize!(v, length(keep))
             copyto!(v, keep)

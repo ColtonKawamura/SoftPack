@@ -533,6 +533,25 @@ function scatter!(ax::Axis, xs, ys; color = :orange, size::Real = 2.8, label::Ab
     return ax
 end
 
+"""
+    band!(ax; y0, y1, color = :orange, alpha = 0.18) -> Axis
+
+Shade the horizontal band between `y0` and `y1` across the panel, for a tolerance or a
+stopping band.
+"""
+function band!(ax::Axis; y0::Real, y1::Real, color = :orange, alpha::Real = 0.18)
+    v0 = data_fraction(ax, :y, Float64(min(y0, y1)))
+    v1 = data_fraction(ax, :y, Float64(max(y0, y1)))
+    isfinite(v0) && isfinite(v1) || return ax
+    top = ax.top + (1 - v1) * ax.height
+    height = (v1 - v0) * ax.height
+    rgb = PLOT_COLORS[color]
+    push!(ax.fig.elements, "<rect clip-path=\"url(#$(ax.clip))\" x=\"$(fmt(ax.left))\" y=\"$(fmt(top))\" " *
+                           "width=\"$(fmt(ax.width))\" height=\"$(fmt(height))\" " *
+                           "fill=\"rgb($(rgb[1]),$(rgb[2]),$(rgb[3]))\" fill-opacity=\"$(alpha)\"/>")
+    return ax
+end
+
 """    text!(ax, x, y, label; color = :black, size = 10.5, anchor = "start") -> Axis
 
 Place a typeset label at a data-space point.
