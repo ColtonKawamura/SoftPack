@@ -82,7 +82,31 @@ movie is the page-sized picture, because the contacts are what a reader looks fo
 *The same run and the same 351 frames, left with `shading = :ball` and right with
 `shading = :flat`; both are 800 pixels square at 20 frames per second.*
 
-## Adding the frame size and rate
+## Adding the frame size
+
+```julia
+using SoftPack            # load the package
+
+packing = pack(           # run the packing
+    movie = Movie(        # render a movie of the run
+        "packing.mp4",    # required, the movie file to write
+        every = 500,      # required, steps between frames
+        shading = :ball,  # lit particles, the default
+        size = 640,       # pixels square, the default
+    ),                    # end of Movie call
+)                         # end of pack call
+```
+
+`size` is the frame's width and height in pixels. It changes nothing about the run — the
+frame is drawn from the same positions at any size — so it only sets how many pixels each
+frame carries, and with that the cost of drawing and encoding one. A 720-pixel frame of 256
+disks takes about 5 ms, so a frame every 250 steps over 87,757 steps costs about 2.5 s,
+against 0.8 s for the packing itself; doubling `size` quadruples the pixels and the frame
+cost. The frames are large (about 1 MB each as PPM at 640 pixels) but they live in the
+temporary directory and only the encoded movie is kept. 640 is the default; the benchmarks
+page records the same run at 800.
+
+## Adding the frame rate
 
 ```julia
 using SoftPack            # load the package
@@ -98,13 +122,31 @@ packing = pack(           # run the packing
 )                         # end of pack call
 ```
 
-`size` is the frame's width and height in pixels, and `fps` is the rate the frames are
-encoded at. Neither changes what the run does — a frame is drawn from the positions either
-way — so both are a file-size and playback decision. A 720-pixel frame of 256 disks takes
-about 5 ms, and the cost grows with the pixel count, so a frame every 250 steps over 87,757
-steps at that size costs about 2.5 s. `fps` sets how long the encoded movie plays, not how
-many frames are drawn: `every` decides that. The frames are large (about 1 MB each as PPM
-at 640 pixels) but they live in the temporary directory and only the encoded movie is kept.
+`fps` sets how many of the recorded frames are shown each second, so it sets how long the
+film plays, not how many frames exist: a frame is drawn every `every` steps, and `fps` only
+re-times the ones already there. That is why raising `fps` alone does not make a film
+smoother: it plays the same frames faster. The same 87 frames of one run, written at 5, 25
+and 60 frames per second, run 17.4 s, 3.5 s and 1.4 s, and come out at 1.56 MB, 0.91 MB and
+0.66 MB — the slow film is the largest, because each frame sits on the screen longer and the
+encoder spends more bits on it. The file-size knob is the frame count, which `every` sets:
+the same run at 560 pixels is 0.91 MB with 87 frames (`every = 1000`) and 2.51 MB with 351
+(`every = 250`). So choose `every` for the motion you want to show and `fps` for the time it
+takes to show it: 25 to 30 frames per second plays smoothly at page size, and below about 15
+a film reads as a slideshow.
+
+```@raw html
+<!-- Absolute URL on purpose, for the reason given above. -->
+<video autoplay loop muted playsinline width="100%"
+       poster="https://coltonkawamura.github.io/SoftPack/pack/options/movie/frame_rate_poster.png">
+  <source src="https://coltonkawamura.github.io/SoftPack/pack/options/movie/frame_rate.mp4"
+          type="video/mp4">
+  The movie needs a browser that plays MP4.
+</video>
+```
+
+*The same 87 frames of one run at 560 pixels, left at 5 frames per second (17.4 s) and right
+at 60 (1.4 s, held on its last frame so that both columns end together). The left jumps from
+frame to frame; the right runs, and then it is over.*
 
 ## Adding the particle colors
 
