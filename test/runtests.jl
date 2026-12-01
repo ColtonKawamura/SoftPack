@@ -999,16 +999,28 @@ end
     serial = pack(particles_count = 64, threads = 1)
     @test serial.settings.threads == 1
     @test serial.positions == pack(particles_count = 64).positions   # serial is the default
-    # how a setting turns into a count: 0 is every thread Julia has, a fraction is that
-    # share of them, and a count above the pool is clamped to the pool
+    # how a setting turns into a count: the value decides, not its type -- a whole value
+    # is a count (0 is every thread Julia has) and a fractional part is a share of the
+    # pool, and a count above the pool is clamped to the pool
     @test available_threads() == pool
     @test effective_threads(0) == pool
     @test effective_threads(1) == 1
     @test effective_threads(10 * pool) == pool
     @test effective_threads(0.5) == clamp(round(Int, 0.5 * pool), 1, pool)
+    # 1 and 1.0 mean the same thing, and so do 0 and 0.0: the type never picks the reading
+    @test effective_threads(1.0) == 1
+    @test effective_threads(0.0) == pool
+    @test effective_threads(2.0) == min(2, pool)
+    @test effective_threads(4.0) == min(4, pool)
+    @test effective_threads(10.0 * pool) == pool
     @test_throws ArgumentError pack(threads = -1, particles_count = 8, steps_max = 1)
+    @test_throws ArgumentError pack(threads = -1.0, particles_count = 8, steps_max = 1)
     @test_throws ArgumentError pack(threads = 1.5, particles_count = 8, steps_max = 1)
-    @test_throws ArgumentError pack(threads = 0.0, particles_count = 8, steps_max = 1)
+    # a share small enough to round to nothing still runs one thread
+    @test effective_threads(0.5e-3) == 1
+    @test_throws ArgumentError pack(threads = -0.5, particles_count = 8, steps_max = 1)
+    # 1.0 is one thread, so it is the same run as the default
+    @test pack(particles_count = 64, threads = 1.0).positions == serial.positions
     # asking for everything is the same run as asking for the pool count
     @test pack(particles_count = 64, threads = 0).positions ==
           pack(particles_count = 64, threads = pool).positions

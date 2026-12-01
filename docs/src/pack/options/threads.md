@@ -15,14 +15,15 @@ pack(threads = 0.5)    # half of whatever this Julia has
 
 ## Options
 
-A whole number is a count of threads; a decimal is a fraction of the pool.
+The value decides what it means, whatever its type: a whole value is a count of threads,
+and a value with a fractional part is a share of the pool.
 
 | Value | Meaning |
 |:---|:---|
 | `1` **(default)** | one thread: the pair loop runs serially, and a packing is bit for bit what any earlier single-threaded run produced |
-| `0` | every thread the pool has |
-| any other whole number | that many threads, clamped to the pool |
-| a decimal in `(0, 1]` | that fraction of the pool, rounded to a whole number of threads, never below one |
+| `0` | every thread the pool has, the same as `0.0` |
+| any other whole value | that many threads, clamped to the pool |
+| a value with a fractional part in `(0, 1)` | that share of the pool, rounded to a whole number of threads, never below one |
 | anything else | an error, raised before the run starts |
 
 `pack(threads = n)` with `n > 1` splits the neighbor list into `n` contiguous chunks,
@@ -33,21 +34,19 @@ a different packing.
 
 ## Fraction or count
 
-The type of the literal decides what it means, not its value: `4` is four threads on every
-machine, while `0.5` is half of whatever this machine has. The same setting, resolved on
-three machines:
+The value decides, not the type: `4` and `4.0` are four threads on every machine, while
+`0.5` is half of whatever this machine has. The same setting, resolved on three machines:
 
 | you write | it means | 1-thread Julia | 4-thread Julia | 48-thread Julia |
 |:---|:---|:---|:---|:---|
-| `threads = 0` | the whole pool | 1 | 4 | 48 |
-| `threads = 4` | four threads | 1 | 4 | 4 |
-| `threads = 8` | eight threads | 1 | 4 | 8 |
+| `threads = 0` or `0.0` | the whole pool | 1 | 4 | 48 |
+| `threads = 1` or `1.0` | one thread | 1 | 1 | 1 |
+| `threads = 4` or `4.0` | four threads | 1 | 4 | 4 |
+| `threads = 8` or `8.0` | eight threads | 1 | 4 | 8 |
 | `threads = 0.25` | a quarter of the pool | 1 | 1 | 12 |
 | `threads = 0.5` | half the pool | 1 | 2 | 24 |
-| `threads = 1.0` | the whole pool, not one thread | 1 | 4 | 48 |
-| `threads = 0.0` | an error: a fraction lies in `(0, 1]`, which excludes 0 | — | — | — |
-| `threads = 4.0` | an error: a decimal is a fraction, and 4.0 is not one | — | — | — |
-| `threads = -1` | an error: a count is 0 or more | — | — | — |
+| `threads = 1.5` | an error: a fractional part is a share, and 1.5 is not one | — | — | — |
+| `threads = -1` or `-1.0` | an error: a count is 0 or more | — | — | — |
 
 A count is what you want when the run must use a number you can name and the file must
 record it; a fraction is how you ask for "half this machine" without knowing how many cores
@@ -77,10 +76,12 @@ thread to 48:
   not an error, it is rounded up to the only thread there is.
 - **A count above the pool.** It is clamped to the pool rather than refused, because the
   pool cannot grow once the process has started: `threads = 8` on a 4-thread Julia runs 4.
-- **A decimal is always a fraction.** `threads = 1.0` is the whole pool, not one thread, and
-  `threads = 4.0` raises an error instead of meaning four.
-- **Zero is two settings.** The whole number `0` means the whole pool; the decimal `0.0` is
-  outside `(0, 1]` and raises.
+- **The type never matters.** `1` and `1.0` both mean one thread, `4` and `4.0` both mean
+  four, and `0` and `0.0` both mean the whole pool, so a computed share that lands on exactly
+  `1.0` does not quietly become every thread.
+- **A fractional part that is not a share.** `threads = 1.5` raises, because a value with a
+  fractional part is read as a share of the pool and 1.5 is not one; `-1` and `-0.5` raise
+  too.
 
 ## How the number is chosen
 
@@ -91,8 +92,8 @@ The pool is set by `julia -t N`, by `julia -t auto` (one per core), or by the
 pack(threads = round(Int, 0.5 * available_threads()))
 ```
 
-is the same thing as `threads = 0.5` spelled out, except that the explicit form cannot fall
-below one thread on a single-thread Julia.
+is the same thing as `threads = 0.5` spelled out, and spells it out again on a machine you
+do not know.
 
 Because the *resolved* count is part of the run, it is what the file records, and a restart
 reuses it: `threads = 0.5` on a 48-core machine and a restart on a 4-core one still resume

@@ -534,14 +534,18 @@ available_threads() = Threads.nthreads()
 """
     effective_threads(spec) -> Int
 
-What a `threads` setting comes to on this machine: a whole number is a count (`0` means
-every thread Julia has), a number in `(0, 1]` is that fraction of them. A count larger
-than the pool is clamped to the pool, since the pool cannot grow at run time.
+What a `threads` setting comes to on this machine. The reading follows the *value*, not
+its type: a whole value is a count of threads (`0` means every thread Julia has, so `1`
+and `1.0` both mean one thread), and a value with a fractional part is that fraction of
+the pool. A count larger than the pool is clamped to the pool, since the pool cannot grow
+at run time.
 """
-effective_threads(spec::Integer) =
-    spec == 0 ? Threads.nthreads() : min(Int(spec), Threads.nthreads())
-effective_threads(spec::AbstractFloat) =
-    clamp(round(Int, spec * Threads.nthreads()), 1, Threads.nthreads())
+function effective_threads(spec::Real)
+    pool = Threads.nthreads()
+    isinteger(spec) || return clamp(round(Int, spec * pool), 1, pool)
+    count = Int(spec)
+    return count == 0 ? pool : min(count, pool)
+end
 
 function not_implemented(setting::AbstractString, value)
     throw(ArgumentError("$setting = $(repr(value)) is designed but not implemented yet; " *
@@ -556,13 +560,15 @@ Check that every setting is one this build implements and that the numbers make 
 function validate(p::PackParams)
     p.dimension in (2, 3) ||
         throw(ArgumentError("dimension must be 2 or 3, got $(p.dimension)"))
-    if p.threads isa Integer
-        p.threads >= 0 || throw(ArgumentError(
-            "threads must be 0 (every thread Julia has) or more, got $(p.threads)"))
+    t = p.threads
+    isfinite(t) || throw(ArgumentError("threads must be finite, got $(t)"))
+    if isinteger(t)
+        t >= 0 || throw(ArgumentError(
+            "threads must be 0 (every thread Julia has) or more, got $(t)"))
     else
-        0 < p.threads <= 1 || throw(ArgumentError(
-            "threads as a fraction must lie in (0, 1], got $(p.threads); " *
-            "use a whole number for a count"))
+        0 < t < 1 || throw(ArgumentError(
+            "a threads value with a fractional part is a share of the pool and must lie " *
+            "in (0, 1), got $(t); use a whole number for a count"))
     end
     if p.particles_diameters === nothing
         p.particles_count >= 2 ||
