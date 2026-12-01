@@ -86,7 +86,7 @@
 <line x1="634.14" y1="72.67" x2="761.28" y2="279.38" stroke="rgb(70,130,180)" stroke-width="1.1" stroke-linecap="round"/>
 <polygon points="764.4 284.45 758.23 280.03 763.24 276.95" fill="rgb(70,130,180)"/>
 <text x="627.63" y="66.93" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:9.5px" fill="rgb(70,130,180)" text-anchor="start"><tspan>run stops at the end</tspan></text>
-<rect class="legend-box" x="119.1" y="30.6" width="80.03" height="24.0" fill="rgb(252,252,250)" fill-opacity="0.92" stroke="rgb(210,210,205)" stroke-width="0.6"/>
-<line x1="125.1" y1="44.1" x2="143.1" y2="44.1" stroke="rgb(235,145,60)" stroke-width="1.8" stroke-dasharray="6.0,4.0"/>
-<text x="148.1" y="47.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan font-style="italic">&#x3B5;</tspan><tspan> </tspan><tspan>=</tspan><tspan> </tspan><tspan>1</tspan><tspan>0</tspan><tspan dy="-0.42em" font-size="7.2px">&#x2212;</tspan><tspan font-size="7.2px">1</tspan><tspan font-size="7.2px">0</tspan></text>
+<rect class="legend-box" x="189.01" y="30.6" width="80.03" height="24.0" fill="rgb(252,252,250)" fill-opacity="0.92" stroke="rgb(210,210,205)" stroke-width="0.6"/>
+<line x1="195.01" y1="44.1" x2="213.01" y2="44.1" stroke="rgb(235,145,60)" stroke-width="1.8" stroke-dasharray="6.0,4.0"/>
+<text x="218.01" y="47.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan font-style="italic">&#x3B5;</tspan><tspan> </tspan><tspan>=</tspan><tspan> </tspan><tspan>1</tspan><tspan>0</tspan><tspan dy="-0.42em" font-size="7.2px">&#x2212;</tspan><tspan font-size="7.2px">1</tspan><tspan font-size="7.2px">0</tspan></text>
 </svg>

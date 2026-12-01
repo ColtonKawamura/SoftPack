@@ -346,13 +346,17 @@ set the aspect ratio and the type size relative to it.
 figure(; width::Real = 820, height::Real = 460) =
     Figure(Float64(width), Float64(height), String[], String[], 0)
 
-"""One drawn series, kept so the legend can name it."""
+"""One drawn series: its name, its stroke, and where it went, so the legend can avoid it."""
 struct PlotSeries
     label::String
     color::NTuple{3,Int}
     dash::Vector{Float64}
     marker::Bool
+    points::Vector{Tuple{Float64,Float64}}   # px positions, thinned to a few hundred
 end
+
+"""One label already placed in the panel, as a px rectangle the legend has to keep clear of."""
+const TextBox = NTuple{4,Float64}           # left, top, right, bottom
 
 """A panel: a pixel box, the two scales and the series drawn in it."""
 mutable struct Axis
@@ -366,6 +370,8 @@ mutable struct Axis
     xscale::Symbol
     yscale::Symbol
     series::Vector{PlotSeries}
+    labels::Vector{TextBox}
+    marks::Vector{Tuple{Float64,Float64}}    # arrow shafts, which a legend must not sit on
     clip::String
 end
 
@@ -397,7 +403,8 @@ function axis!(fig::Figure, left::Real, bottom::Real, width::Real, height::Real;
     push!(fig.defs, "<clipPath id=\"$(clip)\"><rect x=\"$(round(L, digits = 2))\" y=\"$(round(T, digits = 2))\" " *
                      "width=\"$(round(W, digits = 2))\" height=\"$(round(H, digits = 2))\"/></clipPath>")
     ax = Axis(fig, L, T, W, H, (Float64(xlim[1]), Float64(xlim[2])),
-              (Float64(ylim[1]), Float64(ylim[2])), xscale, yscale, PlotSeries[], clip)
+              (Float64(ylim[1]), Float64(ylim[2])), xscale, yscale, PlotSeries[],
+              TextBox[], Tuple{Float64,Float64}[], clip)
 
     fx0, fx1 = xscale === :log ? log10.(xlim) : (Float64(xlim[1]), Float64(xlim[2]))
     fy0, fy1 = yscale === :log ? log10.(ylim) : (Float64(ylim[1]), Float64(ylim[2]))
@@ -552,8 +559,28 @@ function lines!(ax::Axis, xs, ys; color = :blue, width::Real = 1.6,
                                    "fill=\"rgb($(rgb[1]),$(rgb[2]),$(rgb[3]))\"/>")
         end
     end
-    push!(ax.series, PlotSeries(String(label), rgb, dash, marker))
+    push!(ax.series, PlotSeries(String(label), rgb, dash, marker, _thinned(ax, segments)))
     return ax
+end
+
+"""
+    _thinned(ax, segments) -> Vector{Tuple{Float64,Float64}}
+
+The px positions of one drawn series, so `legend!` can ask which part of the panel the ink
+actually fills. A long trace is sampled on a stride, but a shallow one keeps every point: a
+smooth stretch drawn with one sample per ten would let a legend sit on it.
+"""
+function _thinned(ax::Axis, segments)
+    pts = Tuple{Float64,Float64}[]
+    n = sum(length, segments; init = 0)
+    stride = max(1, n ÷ 8000)
+    k = 0
+    for seg in segments, (u, v) in seg
+        k += 1
+        k % stride == 0 || continue
+        push!(pts, (ax.left + u * ax.width, ax.top + (1 - v) * ax.height))
+    end
+    return pts
 end
 
 """    scatter!(ax, xs, ys; color = :orange, size = 2.8, label = "") -> Axis
@@ -562,16 +589,16 @@ Draw filled circles at the data points.
 """
 function scatter!(ax::Axis, xs, ys; color = :orange, size::Real = 2.8, label::AbstractString = "")
     rgb = PLOT_COLORS[color]
-    n = 0
+    pts = Tuple{Float64,Float64}[]
     for (x, y) in zip(xs, ys)
         (isnan(x) || isnan(y)) && continue
         X = ax.left + data_fraction(ax, :x, Float64(x)) * ax.width
         Y = ax.top + (1 - data_fraction(ax, :y, Float64(y))) * ax.height
         push!(ax.fig.elements, "<circle clip-path=\"url(#$(ax.clip))\" cx=\"$(fmt(X))\" cy=\"$(fmt(Y))\" " *
                                "r=\"$(size)\" fill=\"rgb($(rgb[1]),$(rgb[2]),$(rgb[3]))\"/>")
-        n += 1
+        push!(pts, (X, Y))
     end
-    n > 0 && push!(ax.series, PlotSeries(String(label), rgb, Float64[], true))
+    isempty(pts) || push!(ax.series, PlotSeries(String(label), rgb, Float64[], true, pts))
     return ax
 end
 
@@ -608,7 +635,20 @@ function text!(ax::Axis, x::Real, y::Real, label::AbstractString;
     Y = ax.top + (1 - data_fraction(ax, :y, Float64(y))) * ax.height + dy
     push!(ax.fig.elements, tex_svg(label, X, Y; size = size, anchor = anchor,
                                    color = PLOT_COLORS[color], italic_math = italic_math))
+    push!(ax.labels, _label_box(X, Y, label, size, anchor))
     return ax
+end
+
+"""
+    _label_box(X, Y, label, size, anchor) -> TextBox
+
+The px rectangle a label occupies, from its anchor and the same width estimate the legend
+uses. The legend keeps its box clear of these, so a callout and the key cannot fight.
+"""
+function _label_box(X::Real, Y::Real, label::AbstractString, size::Real, anchor::AbstractString)
+    w = text_width(label; size = size)
+    left = anchor == "middle" ? X - w / 2 : anchor == "end" ? X - w : Float64(X)
+    return (left, Float64(Y) - Float64(size) * 0.78, left + w, Float64(Y) + Float64(size) * 0.28)
 end
 
 """
@@ -641,14 +681,24 @@ function arrow!(ax::Axis, from::Tuple{Real,Real}, to::Tuple{Real,Real};
                            "x2=\"$(fmt(X0 + ux * shaft))\" y2=\"$(fmt(Y0 + uy * shaft))\" " *
                            "stroke=\"rgb($(rgb[1]),$(rgb[2]),$(rgb[3]))\" stroke-width=\"$(width)\" " *
                            "stroke-linecap=\"round\"/>")
+    # the shaft is an obstacle too: a key on top of a callout arrow hides the very thing the
+    # arrow was drawn to point at
+    nmark = max(2, round(Int, len / 18))
+    for k in 1:nmark
+        f = (k - 1) / (nmark - 1)
+        push!(ax.marks, (X0 + (X1 - X0) * f, Y0 + (Y1 - Y0) * f))
+    end
     hw = head * 0.42                       # half width of the head, at its base
     bx, by = X1 - ux * head, Y1 - uy * head
     push!(ax.fig.elements, "<polygon points=\"$(fmt(X1)) $(fmt(Y1)) $(fmt(bx - uy * hw)) " *
                            "$(fmt(by + ux * hw)) $(fmt(bx + uy * hw)) $(fmt(by - ux * hw))\" " *
                            "fill=\"rgb($(rgb[1]),$(rgb[2]),$(rgb[3]))\"/>")
-    isempty(label) || push!(ax.fig.elements,
-        tex_svg(label, X1 + dx, Y1 + dy; size = size, anchor = anchor,
-                color = PLOT_COLORS[label_color === nothing ? color : label_color]))
+    if !isempty(label)
+        push!(ax.fig.elements,
+              tex_svg(label, X1 + dx, Y1 + dy; size = size, anchor = anchor,
+                      color = PLOT_COLORS[label_color === nothing ? color : label_color]))
+        push!(ax.labels, _label_box(X1 + dx, Y1 + dy, label, size, anchor))
+    end
     return ax
 end
 
@@ -680,12 +730,106 @@ function threshold!(ax::Axis, y::Real; color = :orange, width::Real = 1.2,
 end
 
 """
-    legend!(ax; anchor = "north east", size = 10.0) -> Axis
+    _openest_corner(ax, box_w, box_h, horizontal, vertical) -> (x0, y0)
+
+The top-left px position where a box of this size covers the least of what is already drawn.
+It scans a grid across the panel and scores each position with `_ink_under`; when two
+positions are equally clear the nearer one to the `anchor` corner wins, so an empty panel keeps
+its legend where the page expects it.
+"""
+function _openest_corner(ax::Axis, box_w::Real, box_h::Real,
+                         horizontal::AbstractString, vertical::AbstractString)
+    left_edge = ax.left + 6
+    top_edge = ax.top + 6
+    max_x = max(left_edge, ax.left + ax.width - 6 - box_w)
+    max_y = max(top_edge, ax.top + ax.height - 6 - box_h)
+    corner = (horizontal == "west" ? left_edge : max_x, vertical == "south" ? max_y : top_edge)
+    best = (Inf, -Inf, Inf, corner[1], corner[2])
+    steps = 24
+    for i in 0:steps, j in 0:steps
+        x0 = left_edge + (max_x - left_edge) * i / steps
+        y0 = top_edge + (max_y - top_edge) * j / steps
+        score = _ink_under(ax, x0, y0, box_w, box_h)
+        if score > best[1] + 1e-9
+            continue
+        end
+        # Among positions that cover nothing, the widest berth wins: a key in the middle of the
+        # largest empty area reads as deliberate where one hugging a curve reads as a mistake.
+        clearance = _clearance(ax, x0, y0, box_w, box_h)
+        dist = abs(x0 - corner[1]) + abs(y0 - corner[2])
+        better = score < best[1] - 1e-9 ||
+                 (abs(score - best[1]) <= 1e-9 &&
+                  (clearance > best[2] + 1.0 || (abs(clearance - best[2]) <= 1.0 && dist < best[3])))
+        better && (best = (score, clearance, dist, x0, y0))
+    end
+    return (best[4], best[5])
+end
+
+"""
+    _clearance(ax, x0, y0, box_w, box_h) -> Float64
+
+The distance in px from a box at this position to the nearest drawn sample, capped at 400 so
+one absurdly empty corner cannot outvote a genuinely central gap. A position that covers
+nothing is still better when it sits far from the ink, and this is the number that says so.
+"""
+function _clearance(ax::Axis, x0::Real, y0::Real, box_w::Real, box_h::Real)
+    x1 = x0 + box_w
+    y1 = y0 + box_h
+    best = 400.0
+    for s in ax.series, (X, Y) in s.points
+        dx = max(x0 - X, 0.0, X - x1)
+        dy = max(y0 - Y, 0.0, Y - y1)
+        d = hypot(dx, dy)
+        d < best && (best = d)
+    end
+    return best
+end
+
+"""
+    _ink_under(ax, x0, y0, box_w, box_h) -> Int
+
+How much of the panel a box at this position would hide: one point per series sample under it,
+and a heavy penalty per label it would cover, so the key never lands on a callout.
+"""
+function _ink_under(ax::Axis, x0::Real, y0::Real, box_w::Real, box_h::Real, margin::Real = 6.0)
+    # the margin is a gap, not a fence: a line that merely touches the edge of the box still
+    # reads as a line going behind the key, so the score keeps a few px clear of it
+    x1 = x0 + box_w
+    y1 = y0 + box_h
+    x0, y0, x1, y1 = x0 - margin, y0 - margin, x1 + margin, y1 + margin
+    ink = 0
+    for s in ax.series
+        for (X, Y) in s.points
+            (x0 <= X <= x1 && y0 <= Y <= y1) && (ink += 1)
+        end
+    end
+    text_hits = 0
+    for (a, b, c, d) in ax.labels
+        (c <= x0 || a >= x1 || d <= y0 || b >= y1) && continue
+        text_hits += 1
+    end
+    # one arrow mark outweighs a crowd of samples: a curve behind the key is a nuisance, an
+    # arrow behind it is a broken promise
+    mark_hits = 0
+    for (X, Y) in ax.marks
+        (x0 <= X <= x1 && y0 <= Y <= y1) && (mark_hits += 1)
+    end
+    return ink + 400 * text_hits + 300 * mark_hits
+end
+
+"""
+    legend!(ax; anchor = "north east", size = 10.0, at = nothing) -> Axis
 
 Name every labeled series of this panel, in a box sized to the labels themselves: the width
 comes from `text_width` of the longest entry, so a long name or a `\\mathtt` identifier grows
-the box instead of running out of it. `anchor` is one of `"north east"` (the default),
-`"north west"`, `"south east"` or `"south west"`.
+the box instead of running out of it.
+
+With no `at`, the box goes where the panel is emptiest. A legend is a key, not part of the
+data, so it must not sit on a curve — the corner a script would guess is usually the corner
+where every trace starts. `legend!` therefore scores a grid of positions against the points
+each series left behind (`PlotSeries.points`) and the labels already placed
+(`Axis.labels`), and takes the clearest one; ties go to the `anchor` corner, which is
+`"north east"` unless the script asks otherwise.
 """
 function legend!(ax::Axis; anchor::AbstractString = "north east", size::Real = 10.0,
                  inside::Bool = true, at::Union{Nothing,Tuple{Real,Real}} = nothing)
@@ -700,15 +844,13 @@ function legend!(ax::Axis; anchor::AbstractString = "north east", size::Real = 1
     box_w = line_w + 5 + text_w + 2 * pad + 8   # the estimate runs a little short
     box_h = length(entries) * (size * 1.5) + 2 * pad - 3
     if at === nothing
-        x1 = horizontal == "west" ? ax.left + 6 + box_w : ax.left + ax.width - 6
-        y0 = vertical == "south" ? ax.top + ax.height - 6 - box_h : ax.top + 6
+        x0, y0 = _openest_corner(ax, box_w, box_h, horizontal, vertical)
     else
-        # an explicit corner, as fractions of the panel from its left and its top: the way out
-        # of a crowded corner is the empty part of the panel, which only the script knows
-        x1 = ax.left + Float64(at[1]) * ax.width + box_w
+        # an explicit corner, as fractions of the panel from its left and its top: a script that
+        # knows something the score cannot (a band, a marker) pins the box there instead
+        x0 = ax.left + Float64(at[1]) * ax.width
         y0 = ax.top + Float64(at[2]) * ax.height
     end
-    x0 = x1 - box_w
     ax.fig.elements = filter(e -> !occursin("legend-box", e), ax.fig.elements)
     push!(ax.fig.elements, "<rect class=\"legend-box\" x=\"$(fmt(x0))\" y=\"$(fmt(y0))\" width=\"$(fmt(box_w))\" " *
                            "height=\"$(fmt(box_h))\" fill=\"rgb(252,252,250)\" fill-opacity=\"0.92\" " *

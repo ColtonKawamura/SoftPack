@@ -35,7 +35,7 @@ lines!(ax, tight.step, distance(tight.pressure); color = :orange, width = 1.4,
 # left, where the curve is two decades above it.
 threshold!(ax, 1e-2; color = :blue, label = raw"$10^{-2}$ band", note = raw"$10^{-2}$")
 threshold!(ax, 1e-4; color = :orange, label = raw"$10^{-4}$ band", note = raw"$10^{-4}$",
-           note_beside = :below, note_at = 0.52)
+           note_beside = :below, note_at = 0.66)
 
 # Where each run stops, and why it stops there: the loose run enters its band early, the
 # default run keeps compressing an order of magnitude longer.
@@ -46,7 +46,7 @@ arrow!(ax, (tight_step * 0.68, 3.4e-4), (tight_step, 1.7e-5); color = :orange)
 text!(ax, tight_step * 0.69, 4.0e-4, raw"stops at $6.8\times10^{4}$ steps"; color = :orange,
       size = 9.5)
 
-legend!(ax; at = (0.02, 0.60))
+legend!(ax; at = (0.30, 0.76))   # the empty band under the 1e-4 line, left of the arrow
 
 save(fig, figure_path("pack/options/pressure-tolerance.svg"))
 println("wrote pressure-tolerance.svg: loose run stops at step $(Int(loose_step)), " *

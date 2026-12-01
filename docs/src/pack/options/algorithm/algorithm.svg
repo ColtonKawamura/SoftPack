@@ -98,9 +98,9 @@
 <line x1="434.85" y1="57.31" x2="535.45" y2="189.51" stroke="rgb(90,160,110)" stroke-width="1.1" stroke-linecap="round"/>
 <polygon points="539.06 194.25 532.48 190.46 537.16 186.9" fill="rgb(90,160,110)"/>
 <text x="441.36" y="54.05" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:9.5px" fill="rgb(30,30,30)" text-anchor="start"><tspan>dashpots leave a floor: </tspan><tspan>2</tspan><tspan>&#xD7;</tspan><tspan>1</tspan><tspan>0</tspan><tspan dy="-0.42em" font-size="6.84px">6</tspan><tspan dy="0.42em"> steps</tspan></text>
-<rect class="legend-box" x="115.2" y="30.6" width="133.6" height="39.0" fill="rgb(252,252,250)" fill-opacity="0.92" stroke="rgb(210,210,205)" stroke-width="0.6"/>
-<line x1="121.2" y1="44.1" x2="139.2" y2="44.1" stroke="rgb(70,130,180)" stroke-width="1.8"/>
-<text x="144.2" y="47.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan>FIRE</tspan></text>
-<line x1="121.2" y1="59.1" x2="139.2" y2="59.1" stroke="rgb(90,160,110)" stroke-width="1.8"/>
-<text x="144.2" y="62.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>DampedDynamics</tspan><tspan>(</tspan><tspan>)</tspan></text>
+<rect class="legend-box" x="494.47" y="303.5" width="133.6" height="39.0" fill="rgb(252,252,250)" fill-opacity="0.92" stroke="rgb(210,210,205)" stroke-width="0.6"/>
+<line x1="500.47" y1="317.0" x2="518.47" y2="317.0" stroke="rgb(70,130,180)" stroke-width="1.8"/>
+<text x="523.47" y="320.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan>FIRE</tspan></text>
+<line x1="500.47" y1="332.0" x2="518.47" y2="332.0" stroke="rgb(90,160,110)" stroke-width="1.8"/>
+<text x="523.47" y="335.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>DampedDynamics</tspan><tspan>(</tspan><tspan>)</tspan></text>
 </svg>

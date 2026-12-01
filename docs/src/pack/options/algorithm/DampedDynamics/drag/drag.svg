@@ -48,11 +48,11 @@
 <line x1="299.13" y1="105.78" x2="246.46" y2="55.38" stroke="rgb(120,120,120)" stroke-width="1.1" stroke-linecap="round"/>
 <polygon points="242.16 51.27 249.25 53.99 245.19 58.23" fill="rgb(120,120,120)"/>
 <text x="305.72" y="115.26" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:9.5px" fill="rgb(30,30,30)" text-anchor="start"><tspan>no drag: the box compresses to </tspan><tspan>0</tspan><tspan>.</tspan><tspan>8</tspan><tspan>4</tspan></text>
-<rect class="legend-box" x="107.4" y="31.2" width="161.8" height="54.0" fill="rgb(252,252,250)" fill-opacity="0.92" stroke="rgb(210,210,205)" stroke-width="0.6"/>
-<line x1="113.4" y1="44.7" x2="131.4" y2="44.7" stroke="rgb(120,120,120)" stroke-width="1.8"/>
-<text x="136.4" y="48.2" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan>no drag</tspan></text>
-<line x1="113.4" y1="59.7" x2="131.4" y2="59.7" stroke="rgb(70,130,180)" stroke-width="1.8"/>
-<text x="136.4" y="63.2" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>during</tspan><tspan> </tspan><tspan>=</tspan><tspan> </tspan><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>:compression</tspan></text>
-<line x1="113.4" y1="74.7" x2="131.4" y2="74.7" stroke="rgb(200,90,80)" stroke-width="1.8"/>
-<text x="136.4" y="78.2" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>during</tspan><tspan> </tspan><tspan>=</tspan><tspan> </tspan><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>:always</tspan></text>
+<rect class="legend-box" x="511.82" y="31.2" width="161.8" height="54.0" fill="rgb(252,252,250)" fill-opacity="0.92" stroke="rgb(210,210,205)" stroke-width="0.6"/>
+<line x1="517.82" y1="44.7" x2="535.82" y2="44.7" stroke="rgb(120,120,120)" stroke-width="1.8"/>
+<text x="540.82" y="48.2" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan>no drag</tspan></text>
+<line x1="517.82" y1="59.7" x2="535.82" y2="59.7" stroke="rgb(70,130,180)" stroke-width="1.8"/>
+<text x="540.82" y="63.2" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>during</tspan><tspan> </tspan><tspan>=</tspan><tspan> </tspan><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>:compression</tspan></text>
+<line x1="517.82" y1="74.7" x2="535.82" y2="74.7" stroke="rgb(200,90,80)" stroke-width="1.8"/>
+<text x="540.82" y="78.2" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>during</tspan><tspan> </tspan><tspan>=</tspan><tspan> </tspan><tspan font-family='DejaVu Sans Mono, Menlo, Consolas, monospace'>:always</tspan></text>
 </svg>

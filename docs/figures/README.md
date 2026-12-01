@@ -63,10 +63,15 @@ figure alone must be able to see what it shows, so a figure carries its own word
   headroom for these, which is why its `ylim` reaches above the largest sample.
 - **The words are short and plain**: "run stops at the end", "no drag: the box compresses to
   $0.84$", "linear: $F \propto \delta$". Symbols stay in `$...$`; the page keeps the sentence.
-- **A legend box is sized to its labels.** `legend!` measures the typeset label with
-  `text_width`, so a long name grows the box instead of running out of it. The box goes in the
-  corner or the fraction (`at`) the script picks, because only the script knows where the data
-  is. Test it in a browser: no `<text>` may cross a `rect.legend-box` or the canvas edge.
+- **A legend box is sized to its labels, and placed in the emptiest part of the panel.**
+  `legend!` measures the typeset label with `text_width`, so a long name grows the box instead
+  of running out of it, and it scores a grid of positions against the drawn samples, the
+  labels already placed and the arrow shafts (each series keeps its points, which is what makes
+  the score possible). The key lands where it covers nothing; among positions that cover
+  nothing, the one with the widest berth wins. A corner is the fallback, not the rule — the
+  corner a script would guess is usually where every trace starts. `at = (fx, fy)` pins the box
+  for the rare panel where no position is clear. Test it in a browser: no `<text>` and no
+  `polyline` point may fall under a `rect.legend-box`, and no text may leave the canvas.
 
 The run scripts sample `packing.trace`, which a run records every 20 steps: the step, the
 pressure, the packing fraction, the force residual, the largest reduced acceleration and the
