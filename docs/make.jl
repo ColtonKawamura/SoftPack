@@ -146,6 +146,7 @@ makedocs(;
             "Theory pages" => "reference/theory.md",
             "Notation" => "reference/notation.md",
             "Images and movies" => "reference/rendering.md",
+            "Figures" => "reference/figures.md",
             "Tested combinations" => "reference/coverage.md",
             "References" => "reference/references.md",
         ],

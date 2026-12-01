@@ -1072,6 +1072,19 @@ end
     end
 end
 
+@testset "a renderer ring (§11)" begin
+    packing = pack(particles_count = 32, steps_max = 400, seed = 1)
+    mktempdir() do directory
+        plain = joinpath(directory, "plain.ppm")
+        ringed = joinpath(directory, "ringed.ppm")
+        SoftPack.render_packing(plain, packing; size = 120)
+        SoftPack.render_packing(ringed, packing; size = 120, rings = [1])
+        @test read(plain) != read(ringed)
+        header = String(read(plain)[1:15])
+        @test startswith(header, "P6")
+    end
+end
+
 @testset "the run trace (§11)" begin
     packing = pack(particles_count = 32, steps_max = 600, seed = 1)
     t = packing.trace

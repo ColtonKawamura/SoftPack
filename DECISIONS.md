@@ -1724,6 +1724,17 @@ written as an XML entity so no literal Unicode math reaches the file.
   rebuild a page; the cost is that the exact glyphs are the browser's choice.
 - The benchmark analysis that used to run in Python (`benchmarks/paper_figures/analyze.py`)
   moves to Julia under the same rule, and the numbers it prints must not change.
+- **The particle pictures are the renderer's, not the writer's.** Every still and every movie
+  frame comes from `render_frame!` in `movie.jl`; the scripts that produce them live in
+  `docs/figures/runs/renders.jl` and `docs/figures/runs/movies.jl`. `render_frame!` gained a
+  `rings` keyword for this, because two pages mark one particle (the disk that crosses the
+  boundary) and there was no way to draw that mark short of editing the image by hand.
+- **SoftPack choice**: five of the ten movies are recorded by a `pack()` run
+  (`benchmarks/packing`, `rolling_packing`, `short_movie`, `compression`, `polydisperse`);
+  the other five are scenarios with a launched particle, a held pair or a side-by-side
+  comparison, which `pack()` cannot set up because it compresses from a random start and
+  exposes no initial velocity. Until the package has an initial-velocity hook their frames
+  stay as they are, and `movies.jl` says so.
 
 ## 12. Time step
 

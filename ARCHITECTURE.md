@@ -59,7 +59,7 @@ A run that stops short (step budget, strain step too small, target out of reach)
 | `rattlers.jl` | 9 | `find_rattlers`, `contact_number` |
 | `restart.jl` | 6 | the HDF5 restart file, `write_state` and `read_state`, the settings round trip |
 | `output.jl` | 11 | `write_packing` (HDF5 or CSV), `write_lammps` |
-| `movie.jl` | 11 | PPM frames, the colors of a frame, ffmpeg |
+| `movie.jl` | 11 | PPM frames, the colors of a frame, the rotation marker, `rings`, ffmpeg |
 | `plot.jl` | 11 | figures as SVG: `figure`, `axis!`, `lines!`, `scatter!`, `text!`, `legend!`, `save`, and the label typesetter |
 | `pack.jl` | 1, 2, 6 | `pack`, `restart_pack`, `finish_packing`, `softpack_commit`, `design_revision` |
 

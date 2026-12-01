@@ -18,6 +18,7 @@ const SMALL_COLOR = (UInt8(70), UInt8(130), UInt8(180))
 const LARGE_COLOR = (UInt8(235), UInt8(145), UInt8(60))
 const MARKER_COLOR = (UInt8(30), UInt8(30), UInt8(30))
 const FRAME_COLOR = (UInt8(60), UInt8(60), UInt8(60))
+const RING_COLOR = (UInt8(200), UInt8(40), UInt8(40))
 const BACKGROUND_COLOR = (UInt8(255), UInt8(255), UInt8(255))
 
 # the two colors above split a two-size packing at this fraction of the largest
@@ -83,7 +84,8 @@ function render_frame!(path::AbstractString, s::System{D}, size::Int;
                        margin::Float64 = 0.0,
                        shading::Symbol = :ball,
                        background::NTuple{3,<:Integer} = BACKGROUND_COLOR,
-                       particles_color::Symbol = :auto) where {D}
+                       particles_color::Symbol = :auto,
+                       rings::AbstractVector{<:Integer} = Int[]) where {D}
     draw_markers = markers === nothing ? s.friction !== nothing : markers
     shading in (:ball, :flat) ||
         throw(ArgumentError("shading must be :ball or :flat, got :$shading"))
@@ -137,6 +139,25 @@ function render_frame!(path::AbstractString, s::System{D}, size::Int;
         high = round(Int, (margin + s.side) * scale)
         draw_rectangle!(image, low, low, high, high, FRAME_COLOR,
                         max(1, round(Int, size / 480)), size)
+    end
+    # a ring marks one particle for the reader, the way the boundary pages mark the disk
+    # that crosses an edge; it is drawn on the wrapped copies too
+    for i in rings
+        x = (s.positions[i][1] + margin) * scale
+        y = (s.positions[i][2] + margin) * scale
+        radius = 0.5 * s.diameters[i] * scale + 4
+        xs = Float64[x]
+        ys = Float64[y]
+        if margin == 0 && s.boundary isa Periodic
+            x - radius < 1 && push!(xs, x + size)
+            x + radius > size && push!(xs, x - size)
+            y - radius < 1 && push!(ys, y + size)
+            y + radius > size && push!(ys, y - size)
+        end
+        for dx in xs, dy in ys
+            draw_ring!(image, dx, dy, radius, RING_COLOR, max(2, round(Int, size / 320)), size,
+                       0.0, background)
+        end
     end
     open(path, "w") do io
         write(io, "P6\n", string(size), " ", string(size), "\n255\n")
@@ -281,6 +302,25 @@ Blend one pixel with `alpha` in `[0, 1]`; `row` counts up from the bottom.
 end
 
 """
+    draw_ring!(image, x, y, radius, color, thickness, size, fade, background)
+
+Draw a circle outline of `radius` pixels, `thickness` pixels wide, as a run of short
+segments so it anti-aliases through the same coverage rule as the marker lines.
+"""
+function draw_ring!(image, x::Float64, y::Float64, radius::Float64, color, thickness::Int,
+                   size::Int, fade::Float64, background)
+    segments = max(32, round(Int, 3 * radius))
+    for k in 0:(segments - 1)
+        a0 = 2π * k / segments
+        a1 = 2π * (k + 1) / segments
+        draw_segment!(image, x + radius * cos(a0), y + radius * sin(a0),
+                      x + radius * cos(a1), y + radius * sin(a1), color, thickness, size,
+                      fade, background)
+    end
+    return nothing
+end
+
+"""
     draw_ball!(image, x, y, radius, color, size, shading, fade, background)
 
 Fill one particle, anti-aliased at the rim. With `shading = :ball` the fill is the light
@@ -396,9 +436,10 @@ function render_packing(path::AbstractString, p::Packing; size::Int = 1024,
                         margin::Float64 = 0.0,
                         shading::Symbol = :ball,
                         background::NTuple{3,<:Integer} = BACKGROUND_COLOR,
-                        particles_color::Symbol = :auto)
+                        particles_color::Symbol = :auto,
+                        rings::AbstractVector{<:Integer} = Int[])
     render_frame!(path, p.system, size; markers = markers, margin = margin,
                   shading = shading, background = background,
-                  particles_color = particles_color)
+                  particles_color = particles_color, rings = rings)
     return nothing
 end

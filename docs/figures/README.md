@@ -70,3 +70,33 @@ same kind of labels. It writes them next to the CSV and into `docs/src/benchmark
 ```bash
 julia --project=. benchmarks/paper_figures/analyze.jl
 ```
+
+## The particle pictures
+
+The stills (`packing.png`, `counts.png`, `seeds.png`, `dimensions.png`,
+`distributions.png`, the size-distribution pages, `dilute.png`, `rattlers.png` and the five
+`reference/rendering_*`) are drawn by `render_packing`, not by the SVG writer, and come from
+real runs:
+
+```bash
+julia --project=. docs/figures/runs/renders.jl            # every still, about 10 minutes
+julia --project=. docs/figures/runs/renders.jl pack/packing.png   # just one
+```
+
+`rattlers.png` rings the twelve particles `ContactCount()` removes, which is the `rings`
+keyword of `render_frame!`.
+
+## The movies
+
+Five movies are recorded by a `pack()` run and scripted in `runs/movies.jl`; each run also
+writes its poster frame:
+
+```bash
+julia --project=. docs/figures/runs/movies.jl
+```
+
+The other five (`boundary/periodic_wrap`, `boundary/walls_bounce`,
+`boundary/periodic_vs_walls`, `friction/rolling`, `movie/shading_side_by_side`) are
+scenarios with a launched particle, a held pair or two shadings side by side. `pack()`
+compresses from a random start and exposes no initial velocity, so those scripts need an
+initial-state hook in the package first; their frames are the ones already in the repository.
