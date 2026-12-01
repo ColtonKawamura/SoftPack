@@ -16,6 +16,14 @@ one bad one: the results say which runs failed and the caller decides what to do
 `:error` is the choice for a production run where a failed packing must not enter an
 ensemble silently.
 
+## Call
+
+```julia
+pack(                       # run the packing
+    failure_action = :warn  # warn and return (default)
+)                           # end of pack call
+```
+
 **Default:** `:warn`
 
 ## Options
@@ -24,6 +32,17 @@ ensemble silently.
 |:---|:---|
 | `:warn` | **default** |
 | `:error` |  |
+
+## Parameter combinations
+
+```julia
+pack(                        # run the packing
+    failure_action = :error  # throw instead of returning
+)                            # end of pack call
+```
+
+- `failure_action = :error` — a run that does not converge throws instead of returning a packing with `converged = false`.
+- That is what a batch job wants: a failed run should not be written to disk as if it were a packing.
 
 ## Example
 

@@ -18,6 +18,37 @@ reset.
 
 *The mean kinetic energy through the default 128-disk run with FIRE. The step grows while the power $F \cdot v$ stays positive and shrinks on an uphill step, which is why the curve keeps dropping in the same trial instead of settling on a floor.*
 
+## Call
+
+```julia
+pack(                   # run the packing
+    algorithm = FIRE()  # FIRE minimization (default)
+)                       # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                               # run the packing
+    algorithm = FIRE(                               # FIRE minimization (default)
+        timestep_max       = 10.0,                  # largest step, in multiples
+        timestep_min       = 0.02,                  # smallest step allowed
+        delay              = 20,                    # downhill steps before growth
+        timestep_grow      = 1.1,                   # growth factor per downhill step
+        timestep_shrink    = 0.5,                   # cut factor per uphill step
+        mixing_coefficient = 0.25,                  # starting mixing weight alpha
+        mixing_shrink      = 0.99,                  # alpha factor per downhill step
+        uphill_max         = 2000,                  # uphill steps tolerated
+        inertia_correction = true,                  # half step back uphill
+        delay_initial      = true,                  # delay on the first trial
+        integrator         = :semi_implicit_euler,  # the only scheme FIRE has
+        displacement_max   = 0.1,                   # largest step displacement
+        damping            = nothing,               # no contact dashpots
+        drag               = nothing,               # no Stokes drag
+    )                                               # end of FIRE call
+)                                                   # end of pack call
+```
+
 ## Why it is the default
 
 FIRE therefore needs no tuning of its time step for a new packing, which is why it
@@ -40,7 +71,7 @@ rarely need to touch them.
 | `inertia_correction` | `true` | whether an uphill move steps back half a step (LAMMPS `halfstepback`) |
 | `delay_initial` | `true` | whether the first `delay` steps are taken before growth |
 | `integrator` | `:semi_implicit_euler` | the only integrator FIRE implements |
-| `displacement_max` | `0.1` | the largest displacement of one step, in reference diameters |
+| `displacement_max` | `0.1` | the largest step displacement, in reference diameters |
 | `damping` | `nothing` | optional contact dashpots, see [damping](DampedDynamics/damping/index.md) |
 | `drag` | `nothing` | optional Stokes drag, see [drag](DampedDynamics/drag/index.md) |
 
@@ -65,6 +96,20 @@ FIRE stops when the convergence test holds, when `steps_max` is reached, or when
 spent `uphill_max` steps without finding a downhill direction. The last case is reported
 as `stop_reason = :uphill_max`; it usually means the packing is stuck on a saddle and a
 restart with a different seed or a looser tolerance is the way forward.
+
+## Parameter combinations
+
+```julia
+pack(                                # run the packing
+    algorithm = FIRE(                # FIRE minimization
+        damping = ContactDamping(),  # contact dashpots on top of the mixing
+    )                                # end of FIRE call
+)                                    # end of pack call
+```
+
+- `damping = ContactDamping()` — contact dashpots on top of the velocity mixing, so the packing loses kinetic energy faster between downhill steps.
+- The power that decides downhill still comes from the elastic forces alone, so the dashpots cannot steer the minimization.
+- Every other FIRE parameter is not given, so it keeps the default in the table above.
 
 ## Example
 

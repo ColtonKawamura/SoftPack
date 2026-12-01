@@ -10,6 +10,14 @@ packing fraction that comes out is the answer, not the input.
 The pressure is the elastic virial of the contact forces divided by the volume; it counts
 the pair contacts and, for a `Walls` box, the wall contacts.
 
+## Call
+
+```julia
+pack(                        # run the packing
+    target = Pressure(1e-4)  # compress to a pressure (default)
+)                            # end of pack call
+```
+
 **Default:** `Pressure(1e-4)`
 
 ## Choices
@@ -17,6 +25,17 @@ the pair contacts and, for a `Walls` box, the wall contacts.
 | Choice | Default |
 |:---|:---|
 | [`Pressure()`](Pressure.md) | **default** |
+
+## Parameter combinations
+
+```julia
+pack(                        # run the packing
+    target = Pressure(1e-2)  # compress to a higher pressure
+)                            # end of pack call
+```
+
+- `target = Pressure(1e-2)` — two decades past jamming, where the packing fraction reaches about 0.86 and the coordination number sits well above isostatic.
+- The pressure band is relative, so `pressure_tolerance = 1e-4` is a wider absolute band at this pressure.
 
 ## Example
 

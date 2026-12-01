@@ -13,6 +13,16 @@ the way to ask "what would a different rule say about this packing?" without rep
 packing's own rule is in `packing.settings.rattlers`, and its result is
 `packing.rattlers`.
 
+## Call
+
+```julia
+find_rattlers(packing, ContactCount())  # one Bool per particle, true for a rattler
+```
+
+- `find_rattlers(packing, rule)` — applies a rule to a finished packing and returns a `BitVector` of length $N$.
+- `rule` is any rule: `ContactCount()`, `TwoContact()`, `ForceFloor()`, `Unresolved()`, `nothing`, or a function of the packing.
+- The packer runs this same code at the end of a run, so the answer matches `packing.rattlers` when the rule matches the run's own.
+
 ## Example
 
 ```julia

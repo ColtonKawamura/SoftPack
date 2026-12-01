@@ -9,6 +9,14 @@ compression state, the FIRE counters, the settings and the provenance.
 
 Nothing is saved by default; a restart file has to be asked for.
 
+## Call
+
+```julia
+pack(                       # run the packing
+    restart_file = nothing  # no periodic restart saves (default)
+)                           # end of pack call
+```
+
 **Default:** `nothing`
 
 ## Choices
@@ -17,6 +25,16 @@ Nothing is saved by default; a restart file has to be asked for.
 |:---|:---|
 | `nothing` | **default** |
 | [`RestartFile()`](RestartFile.md) |  |
+
+## Parameter combinations
+
+```julia
+pack(                                                          # run the packing
+    restart_file = RestartFile(path = "run.h5", every = 1000)  # state every 1000 steps
+)                                                              # end of pack call
+```
+
+- `restart_file = RestartFile(path = "run.h5", every = 1000)` — a restartable state every 1000 steps; see [`RestartFile()`](RestartFile.md).
 
 ## Example
 

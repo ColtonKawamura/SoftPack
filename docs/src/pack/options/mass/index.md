@@ -19,6 +19,14 @@ time includes it.
 
 *Particle mass against diameter for the two rules, both with unit constant: `EqualMass(1)` gives every particle the same mass, `Density(1)` scales it with the area (2D). The dots are the two diameters of the default bidisperse mixture, $d = 1$ and $d = 1.4$, where density masses differ by a factor two.*
 
+## Call
+
+```julia
+pack(                   # run the packing
+    mass = EqualMass()  # every particle has mass 1 (default)
+)                       # end of pack call
+```
+
 **Default:** `EqualMass()`
 
 ## Choices
@@ -27,6 +35,17 @@ time includes it.
 |:---|:---|:---|
 | [`EqualMass()`](EqualMass.md) | **default** | $m$ for every particle |
 | [`Density()`](Density.md) |  | $\rho$ times the area (2D) or volume (3D) |
+
+## Parameter combinations
+
+```julia
+pack(                 # run the packing
+    mass = Density()  # mass from a material density
+)                     # end of pack call
+```
+
+- `mass = Density()` — $m_i = \rho \times$ area (2D) or volume (3D), so a large particle is heavier than a small one.
+- The mass unit becomes the mean mass, so the time unit is the same for either model.
 
 ## Example
 

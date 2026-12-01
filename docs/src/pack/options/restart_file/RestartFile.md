@@ -15,12 +15,37 @@ A restart file is the same format as the main file `write_packing` writes, so a 
 saved at the end of a run can be continued too; the difference is only when the file is
 written.
 
+## Call
+
+```julia
+pack(                            # run the packing
+    restart_file = RestartFile(  # save the state during the run
+        path  = "run.h5",        # where the state is written
+        every = 1000,            # one save every 1000 steps
+    )                            # end of RestartFile call
+)                                # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `path` | required | where to write the state |
 | `every` | required | steps (an integer) or a wall-clock period between saves |
+
+## Parameter combinations
+
+```julia
+pack(                              # run the packing
+    restart_file = RestartFile(    # save the state during the run
+        path  = "run.h5",          # where the state is written
+        every = Dates.Minute(10),  # a save every ten minutes of wall time
+    )                              # end of RestartFile call
+)                                  # end of pack call
+```
+
+- `every = Dates.Minute(10)` — a save every ten minutes of wall clock instead of every 1000 steps, which is what a long job on a queue wants.
+- `path` is not given, so it keeps the file name above.
 
 ## Example
 

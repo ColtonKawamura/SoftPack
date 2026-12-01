@@ -6,6 +6,14 @@ How the box is brought to the target [Agnolin2007]. The protocol changes the box
 algorithm restore force balance, then asks whether the pressure is where it should be; the
 answer decides whether the next step grows, shrinks or stays.
 
+## Call
+
+```julia
+pack(                                  # run the packing
+    protocol = IsotropicCompression()  # shrink the box isotropically (default)
+)                                      # end of pack call
+```
+
 **Default:** `IsotropicCompression(strain_step = 1e-2)`
 
 ## Choices

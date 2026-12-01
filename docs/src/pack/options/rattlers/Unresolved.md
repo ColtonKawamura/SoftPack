@@ -19,12 +19,44 @@ behavior: a loose run cannot tell a weak contact from a resolved one.
 
 `floor = :tolerance` (the default) uses the convergence tolerance; a number overrides it.
 
+## Call
+
+```julia
+pack(                        # run the packing
+    rattlers = Unresolved()  # unresolved contacts do not count
+)                            # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                            # run the packing
+    rattlers = Unresolved(       # unresolved contacts do not count
+        floor     = :tolerance,  # threshold: the convergence tolerance, or a number
+        cone_test = true,        # accepted, but runs only for ContactCount
+    )                            # end of Unresolved call
+)                                # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `floor` | `:tolerance` | the threshold relative to the mean force, or `:tolerance` |
 | `cone_test` | `true` | accepted; the cone test currently runs only for `ContactCount()` |
+
+## Parameter combinations
+
+```julia
+pack(                       # run the packing
+    rattlers = Unresolved(  # unresolved contacts do not count
+        floor = 1e-6,       # a fixed force floor
+    )                       # end of Unresolved call
+)                           # end of pack call
+```
+
+- `floor = 1e-6` — a contact counts only if its force exceeds 1e-6 of the mean, instead of the run's own convergence tolerance.
+- `cone_test` is not given, so it keeps its default of `true`.
 
 ## Example
 

@@ -16,6 +16,24 @@ the compression starts from a well-defined dilute configuration.
 
 *The start of the default 256-disk run: random sequential addition at $\varphi_0 = 0.25$, with no contact and no energy. The box is drawn at the size that holds this configuration, and the compression shrinks it from here.*
 
+## Call
+
+```julia
+pack(                         # run the packing
+    initial_state = Dilute()  # random non-touching start
+)                             # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                             # run the packing
+    initial_state = Dilute(       # random non-touching start
+        packing_fraction = 0.25,  # packing fraction of the placement
+    )                             # end of Dilute call
+)                                 # end of pack call
+```
+
 ## Why it is the default
 
 The default $\phi_0 = 0.25$ is low enough that the placement never jams for the default
@@ -27,6 +45,19 @@ fraction there is room for it.
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `packing_fraction` | `0.25` | $\phi_0$ of the placement, between 0 and 1 |
+
+## Parameter combinations
+
+```julia
+pack(                            # run the packing
+    initial_state = Dilute(      # random non-touching start
+        packing_fraction = 0.5,  # a denser start
+    )                            # end of Dilute call
+)                                # end of pack call
+```
+
+- `packing_fraction = 0.5` — a denser random start, so the compression has less shrinking to do and reaches the target in fewer steps.
+- Near the random-close-packing fraction the placement cannot avoid overlaps, and the run then starts with contacts.
 
 ## Example
 

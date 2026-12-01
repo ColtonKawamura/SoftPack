@@ -6,6 +6,24 @@ Every particle has the same mass, $m = 1$ by default [OHern2003]. The mass refer
 $m_\text{ref}$ is that mass, so the run's reduced units are the ones of a single
 monodisperse species.
 
+## Call
+
+```julia
+pack(                   # run the packing
+    mass = EqualMass()  # every particle has mass 1
+)                       # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                  # run the packing
+    mass = EqualMass(  # every particle has mass 1
+        mass = 1.0,    # the mass of every particle
+    )                  # end of EqualMass call
+)                      # end of pack call
+```
+
 ## Why it is the default
 
 Equal masses are the usual choice for frictionless packings, where rotation does not
@@ -25,6 +43,19 @@ contact law has a stiffness-proportional damping, $\Gamma \propto K$.
 | `mass` | `1.0` | the mass of every particle, in reduced units |
 
 Both `EqualMass()` and `EqualMass(mass = 2.0)` work.
+
+## Parameter combinations
+
+```julia
+pack(                  # run the packing
+    mass = EqualMass(  # every particle has mass 2
+        mass = 2.0,    # every particle has mass 2
+    )                  # end of EqualMass call
+)                      # end of pack call
+```
+
+- `mass = 2.0` — every particle is twice as heavy, and the mass unit is that same value, so the packing is unchanged.
+- Only the unit statements move: a time is then in $\sqrt{2\,m_\text{ref}/k}$.
 
 ## Example
 

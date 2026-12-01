@@ -15,12 +15,44 @@ same as for `CundallStrack()`.
 nothing to scale. The default Poisson ratio of 0.0 gives $\eta = 1$, equal normal and
 tangential stiffness at every overlap.
 
+## Call
+
+```julia
+pack(                     # run the packing
+    friction = Mindlin()  # Hertz-Mindlin tangential contact
+)                         # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                # run the packing
+    friction = Mindlin(              # Hertz-Mindlin tangential contact
+        friction_coefficient = 0.5,  # mu in the Coulomb cap
+        poisson_ratio        = 0.0,  # nu in eta = 2(1-nu)/(2-nu)
+    )                                # end of Mindlin call
+)                                    # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `friction_coefficient` | `0.5` | $\mu$ in the Coulomb cap |
 | `poisson_ratio` | `0.0` | $\nu$ in $\eta = 2(1-\nu)/(2-\nu)$; must lie between -1 and 0.5 |
+
+## Parameter combinations
+
+```julia
+pack(                                # run the packing
+    friction = Mindlin(              # Hertz-Mindlin tangential contact
+        friction_coefficient = 0.3,  # a moderate friction coefficient
+    )                                # end of Mindlin call
+)                                    # end of pack call
+```
+
+- `friction_coefficient = 0.3` — a lower cap on the tangential force, so contacts slide sooner than at the default 0.5.
+- `poisson_ratio` is not given, so it keeps its default of 0.0.
 
 ## Example
 

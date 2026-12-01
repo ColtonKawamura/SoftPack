@@ -15,6 +15,16 @@ overrides the extension, for a path whose extension says nothing.
 
 Later formats (XYZ, LAMMPS data) are on the [Roadmap](../roadmap.md).
 
+## Call
+
+```julia
+write_packing("my_packing.h5", my_packing)  # HDF5, chosen by the .h5 extension
+```
+
+- `write_packing("my_packing.h5", my_packing)` — writes one HDF5 file; the extension picks the format.
+- `.h5` and `.hdf5` write HDF5, `.csv` writes two text files, and any other extension is an error unless `format` is given.
+- HDF5 is the default format, read natively by Julia, Python and MATLAB.
+
 ## HDF5 layout
 
 | Group | Contents |
@@ -26,6 +36,22 @@ Later formats (XYZ, LAMMPS data) are on the [Roadmap](../roadmap.md).
 
 The `particles` group holds the remaining particles after the rattler rule; with
 `rattlers_file = true` the second file holds every particle and its flag.
+
+## Parameter combinations
+
+```julia
+write_packing("my_packing.csv", my_packing)  # two CSV text files
+```
+
+- `.csv` writes `<base>_particles.csv` and `<base>_contacts.csv` instead of one HDF5 file.
+- CSV loses the restart state, so a CSV run cannot be continued with `restart_packing`.
+
+```julia
+write_packing("out.dat", my_packing; format = :csv)  # format given explicitly
+```
+
+- `format = :csv` overrides an extension that says nothing, here `.dat`.
+- Without it, `.dat` is an error rather than a guess.
 
 ## Example
 

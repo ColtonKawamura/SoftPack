@@ -24,6 +24,32 @@ force is on the Coulomb cap, so a tangential velocity cannot do work against it.
 
 *The same run with ContactDamping() in color and the other two models gray, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*
 
+## Call
+
+```julia
+pack(                               # run the packing
+    algorithm = DampedDynamics(     # velocity Verlet with contact dashpots
+        damping = ContactDamping()  # contact dashpots from a restitution
+    )                               # end of DampedDynamics call
+)                                   # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                          # run the packing
+    algorithm = DampedDynamics(                # velocity Verlet with contact dashpots
+        damping = ContactDamping(              # contact dashpots from a restitution
+            normal          = 0.98,            # normal damping ratio zeta_n
+            tangential      = 0.98,            # tangential damping ratio zeta_t
+            tangential_mass = :with_rotation,  # the tangential mass includes rotation
+            attractive      = false,           # the dashpot cannot pull
+            coulomb_limit   = :elastic,        # caps the tangential dashpot
+        )                                      # end of ContactDamping call
+    )                                          # end of DampedDynamics call
+)                                              # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
@@ -33,6 +59,35 @@ force is on the Coulomb cap, so a tangential velocity cannot do work against it.
 | `tangential_mass` | `:with_rotation` | $M_t$ includes rotation; `:pair` uses the pair mass |
 | `attractive` | `false` | whether the dashpot can pull |
 | `coulomb_limit` | `:elastic` | which normal force caps the tangential dashpot |
+
+## Parameter combinations
+
+```julia
+pack(                              # run the packing
+    algorithm = DampedDynamics(    # velocity Verlet with contact dashpots
+        damping = ContactDamping(  # contact dashpots from a restitution
+            normal     = 0.9,      # a more lossy normal contact
+            tangential = 0.9,      # a more lossy tangential contact
+        )                          # end of ContactDamping call
+    )                              # end of DampedDynamics call
+)                                  # end of pack call
+```
+
+- `normal = 0.9` and `tangential = 0.9` — a restitution of 0.9 in both directions removes energy faster than the default 0.98.
+- `tangential_mass`, `attractive` and `coulomb_limit` are not given, so they keep their defaults.
+
+```julia
+pack(                              # run the packing
+    algorithm = DampedDynamics(    # velocity Verlet with contact dashpots
+        damping = ContactDamping(  # contact dashpots from a restitution
+            attractive = true,     # the dashpot may pull
+        )                          # end of ContactDamping call
+    )                              # end of DampedDynamics call
+)                                  # end of pack call
+```
+
+- `attractive = true` — the dashpot acts on separation as well as approach, so it can hold two particles together.
+- It is not an adhesion model: only the sign of the damping force changes.
 
 ## Example
 

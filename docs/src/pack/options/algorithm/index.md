@@ -21,6 +21,14 @@ Both algorithms take the same optional `damping` and `drag`; FIRE uses them as e
 dissipation on top of its own velocity mixing. They are documented under the
 damped-dynamics pages because that is where they are usually used.
 
+## Call
+
+```julia
+pack(                   # run the packing
+    algorithm = FIRE()  # adaptive-step minimization (default)
+)                       # end of pack call
+```
+
 **Default:** `FIRE()`
 
 ## Choices
@@ -29,6 +37,17 @@ damped-dynamics pages because that is where they are usually used.
 |:---|:---|:---|
 | [`FIRE()`](FIRE.md) | **default** | adaptive-step minimization with velocity mixing |
 | [`DampedDynamics()`](DampedDynamics/index.md) |  | velocity Verlet with contact dashpots, optional drag, three integrators |
+
+## Parameter combinations
+
+```julia
+pack(                             # run the packing
+    algorithm = DampedDynamics()  # velocity Verlet with contact dashpots
+)                                 # end of pack call
+```
+
+- `algorithm = DampedDynamics()` — velocity Verlet with contact dashpots, optional drag and three integrators; see [`DampedDynamics()`](DampedDynamics/index.md).
+- A damped run relaxes rather than minimizes: it stops when the convergence test holds, not when the velocities reach zero.
 
 ## Example
 

@@ -10,6 +10,14 @@ linearly: the default 2D run takes 0.7 s at 256 particles, 7.5 s at 1024 and 112
 The default is 256, which is large enough for the packing fraction to be stable to about
 $10^{-3}$ and small enough to run in under a second.
 
+## Call
+
+```julia
+pack(                      # run the packing
+    particles_count = 256  # number of particles (default)
+)                          # end of pack call
+```
+
 **Default:** `256`
 
 ## Options
@@ -37,6 +45,17 @@ Default settings, seed 1, 2D:
 The packing fraction rises with $N$ because the small systems keep a larger fraction of
 their particles at the surface of the fluctuation; the rise is 0.0023 from 256 to 1024 and
 0.0005 from 1024 to 4096, so quote the largest $N$ or an ensemble.
+
+## Parameter combinations
+
+```julia
+pack(                       # run the packing
+    particles_count = 1024  # four times as many particles
+)                           # end of pack call
+```
+
+- `particles_count = 1024` — four times as many particles, so sample-to-sample scatter falls by about a factor of two.
+- The wall clock grows faster than the count, because the neighbour loop and the sparse solve both grow with the packing.
 
 ## Example
 

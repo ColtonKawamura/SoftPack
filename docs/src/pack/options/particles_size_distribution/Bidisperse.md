@@ -5,16 +5,24 @@
 A mixture of two diameters: a fixed fraction of the particles are small, and the rest are larger by a fixed ratio.
 It is the default `particles_size_distribution`, and its small diameter is SoftPack's unit of length.
 
-## The call with every option written out
+## Call
 
 ```julia
 pack(                                           # run the packing
-    particles_size_distribution = Bidisperse(   # two-diameter mixture (default)
-        diameter_small = 1.0,                   # small diameter; sets the length unit (default)
-        diameter_ratio = 1.4,                   # large diameter divided by small diameter (default)
-        fraction_small = 0.5,                   # number fraction of small particles (default)
-    )                                           # end of Bidisperse call
+    particles_size_distribution = Bidisperse()  # two-diameter mix (default)
 )                                               # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                          # run the packing
+    particles_size_distribution = Bidisperse(  # two-diameter mix (default)
+        diameter_small = 1.0,                  # small diameter (default)
+        diameter_ratio = 1.4,                  # large/small ratio (default)
+        fraction_small = 0.5,                  # small fraction (default)
+    )                                          # end of the call
+)                                              # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](../../index.md).
@@ -57,6 +65,44 @@ For now these sections are on the wiki.
 - [Bidisperse default](https://github.com/ColtonKawamura/SoftPack/wiki/Particle-size-distribution-and-length-unit#bidisperse-default)
 - [Worked numbers](https://github.com/ColtonKawamura/SoftPack/wiki/Particle-size-distribution-and-length-unit#worked-numbers)
 
+## Parameter combinations
+
+```julia
+pack(                                          # run the packing
+    particles_size_distribution = Bidisperse(  # two-diameter mix
+        diameter_ratio = 1.2,                  # weaker contrast
+    )                                          # end of the call
+)                                              # end of pack call
+```
+
+- `diameter_ratio = 1.2` — the large diameter is 1.2, and the polydispersity drops to $0.5 \times 0.2/1.1 = 0.091$.
+- A weaker contrast frustrates 2D crystallization less well than 1.4, so expect hexagonal patches.
+- `diameter_small` and `fraction_small` are not given, so they keep their defaults of 1.0 and 0.5.
+
+```julia
+pack(                                          # run the packing
+    particles_size_distribution = Bidisperse(  # two-diameter mix
+        fraction_small = 0.2,                  # a fifth are small
+    )                                          # end of the call
+)                                              # end of pack call
+```
+
+- `fraction_small = 0.2` — one particle in five is small, and the polydispersity falls to $0.4 \times 0.4/1.32 = 0.121$.
+- The mixture is no longer 50:50, so it frustrates crystallization less well than the default.
+- `diameter_small` and `diameter_ratio` are not given, so they keep their defaults of 1.0 and 1.4.
+
+```julia
+pack(                                          # run the packing
+    particles_size_distribution = Bidisperse(  # two-diameter mix
+        diameter_small = 0.5,                  # small diameter 0.5
+    )                                          # end of the call
+)                                              # end of pack call
+```
+
+- `diameter_small = 0.5` — the two diameters are 0.5 and 0.7, and the length unit is $d_\text{ref} = 0.5$.
+- Nothing else changes, so this packing is the default one measured in units of 0.5.
+- `diameter_ratio` and `fraction_small` are not given, so they keep their defaults of 1.4 and 0.5.
+
 ## Example
 
 ```julia
@@ -64,10 +110,10 @@ using SoftPack                                 # load the package
 
 packing = pack(                                # run the packing
     particles_size_distribution = Bidisperse(  # the default two-diameter mixture
-        diameter_small = 1.0,                  # small diameter; sets the length unit
+        diameter_small = 1.0,                  # small diameter, the unit
         diameter_ratio = 1.4,                  # large diameter divided by small
         fraction_small = 0.5,                  # half the particles are small
-    ),                                         # end of Bidisperse call
+    ),                                         # end of the call
     seed = 1,                                  # fixed random seed
 )                                              # end of pack call
 packing.diameters                              # the drawn diameters

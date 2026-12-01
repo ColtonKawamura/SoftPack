@@ -26,6 +26,24 @@ at `strain_step_min`, below which the run reports `:strain_step_min` and stops.
 
 *A 128-disk run in a box with walls, so the dark frame is the box itself: every accepted step shrinks it by the same factor and the packing fraction climbs from 0.25 to the target. Rejected steps are not visible, because a rejected step is undone before the minimization that follows.*
 
+## Call
+
+```julia
+pack(                                  # run the packing
+    protocol = IsotropicCompression()  # shrink the box isotropically
+)                                      # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                 # run the packing
+    protocol = IsotropicCompression(  # shrink the box isotropically
+        strain_step = 1e-2,           # first relative shrink epsilon
+    )                                 # end of IsotropicCompression call
+)                                     # end of pack call
+```
+
 ## Why it is the default
 
 Isotropic compression is the standard assembling protocol for model granular packings [Agnolin2007]: it has no shear, so the contact network is built by the same strain path in every direction. The record is kept on the result: the default 2D run does 69 accepted and 15 rejected
@@ -39,6 +57,19 @@ With `Walls` the walls move with the box, so the container shrinks with the pack
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `strain_step` | `1e-2` | the first relative shrink $\varepsilon$, between 0 and 1 |
+
+## Parameter combinations
+
+```julia
+pack(                                 # run the packing
+    protocol = IsotropicCompression(  # shrink the box isotropically
+        strain_step = 1e-3,           # a smaller first step
+    )                                 # end of IsotropicCompression call
+)                                     # end of pack call
+```
+
+- `strain_step = 1e-3` — a gentler first shrink, so each accepted step is safer but the run needs many more of them.
+- The step adapts either way, so this mainly sets how aggressive the first attempts are.
 
 ## Example
 

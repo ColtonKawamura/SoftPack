@@ -6,16 +6,22 @@
 `write_packing()` is the separate call that writes one `Packing` to disk.
 Every option has a default, so the shortest call is the path and the packing.
 
-## The call with every default written out
+## Call
 
 ```julia
-write_packing(                  # write one Packing to disk
-    "my_packing.h5",            # output path; the extension picks HDF5 or CSV
-    my_packing;                 # the Packing returned by pack(); the ; starts the keyword arguments
-    rattlers_file = false,      # write only the remaining particles (default)
-    compression   = nothing,    # leave the datasets uncompressed (default)
-    overwrite     = false       # stop with an error if a file already exists (default)
-)                               # end of write_packing call
+write_packing("my_packing.h5", my_packing)  # write one Packing to disk
+```
+
+This is the same as calling:
+
+```julia
+write_packing(                # write one Packing to disk
+    "my_packing.h5",          # output path; the extension picks HDF5 or CSV
+    my_packing;               # the Packing returned by pack(); the ; starts the keyword arguments
+    rattlers_file = false,    # write only the remaining particles (default)
+    compression   = nothing,  # leave the datasets uncompressed (default)
+    overwrite     = false     # stop with an error if a file already exists (default)
+)                             # end of write_packing call
 ```
 
 - `write_packing(...)` — writes one `Packing` to disk, as a call separate from `pack()`.

@@ -13,6 +13,14 @@ This is the rule to use when the backbone should have at least three contacts pe
 at every friction coefficient, for example when comparing with a measurement that defines
 the contact network that way.
 
+## Call
+
+```julia
+pack(                        # run the packing
+    rattlers = TwoContact()  # remove two-contact particles
+)                            # end of pack call
+```
+
 ## Options
 
 None.

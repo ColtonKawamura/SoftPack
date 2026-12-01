@@ -14,6 +14,16 @@ $2(\sqrt{1+\zeta^2}-\zeta)/\omega$ instead of $2/\omega$, and it shifts the effe
 damping slightly. It is useful when the damping matrix changes every step and a
 factorization would be wasteful, and as a reference for the effect of the lag.
 
+## Call
+
+```julia
+pack(                                         # run the packing
+    algorithm = DampedDynamics(               # velocity Verlet with contact dashpots
+        integrator = :lagged_velocity_verlet  # damping from last step's velocities
+    )                                         # end of DampedDynamics call
+)                                             # end of pack call
+```
+
 ## Options
 
 None; the integrator is chosen by name.
@@ -25,7 +35,7 @@ using SoftPack                                 # load the package
 
 packing = pack(                                # run the packing
     algorithm = DampedDynamics(                # damped dynamics
-        integrator = :lagged_velocity_verlet,  # damping from the previous step's velocities
+        integrator = :lagged_velocity_verlet,  # damping from last step's velocities
     ),                                         # end of DampedDynamics call
     particles_count = 64,                      # small, fast example
     seed = 1,                                  # fixed random seed

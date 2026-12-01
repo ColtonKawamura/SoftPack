@@ -16,6 +16,14 @@ seed to reproduce a run or to compare two settings on the same start.
 
 *The same settings with `seed = 1` (left) and `seed = 2` (right), both at $P = 10^{-4}$. The two arrangements are independent members of the ensemble and their packing fractions are $0.8387$ and $0.8370$: a difference in the third decimal, which is the seed scatter a single run carries.*
 
+## Call
+
+```julia
+pack(         # run the packing
+    seed = 1  # the seed of the run (default)
+)             # end of pack call
+```
+
 **Default:** `1`
 
 ## Options
@@ -25,6 +33,17 @@ seed to reproduce a run or to compare two settings on the same start.
 | any integer | the seed of the single `StableRNG` stream |
 
 The result records the seed and the generator, so a packing file says how to reproduce it.
+
+## Parameter combinations
+
+```julia
+pack(         # run the packing
+    seed = 2  # a different member of the ensemble
+)             # end of pack call
+```
+
+- `seed = 2` — an independent member of the ensemble: same settings, different start, and a packing fraction that differs in the third decimal.
+- The same seed on the same Julia version reproduces a run bit for bit.
 
 ## Example
 

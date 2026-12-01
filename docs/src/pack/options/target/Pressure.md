@@ -30,6 +30,24 @@ isostatic value used in `benchmarks/results.md`):
 
 *Pressure against packing fraction over the whole default run. Each vertical stroke is one trial: the box is fixed and the pressure relaxes at constant $\varphi$; each step right is an accepted compression step. The orange band is the stopping band, $|P - 10^{-4}| \le 10^{-8}$, and the red point is where the run stops, at $\varphi = 0.8387$.*
 
+## Call
+
+```julia
+pack(                        # run the packing
+    target = Pressure(1e-4)  # compress to this pressure
+)                            # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                        # run the packing
+    target = Pressure(1e-4(  # compress to this pressure
+        pressure = 1e-4,     # target pressure, in reduced units
+    )                        # end of Pressure(1e-4 call
+)                            # end of pack call
+```
+
 ## Why it is the default
 
 The default $P = 10^{-4}$ sits where the backbone is almost isostatic and the packing is
@@ -42,6 +60,19 @@ still cheap to reach: the default run takes 0.7 s.
 | `pressure` | `1e-4` | the target pressure, in reduced units |
 
 Both `Pressure()` and `Pressure(1e-3)` work.
+
+## Parameter combinations
+
+```julia
+pack(                     # run the packing
+    target = Pressure(    # a lower target pressure
+        pressure = 1e-5,  # one decade lower
+    )                     # end of Pressure call
+)                         # end of pack call
+```
+
+- `pressure = 1e-5` — one decade closer to jamming: $\varphi$ falls from 0.8383 to 0.8380, and the coordination excess over isostatic from 0.0325 to 0.0027.
+- The run costs more, because the last decade of pressure is where most of the steps go.
 
 ## Example
 

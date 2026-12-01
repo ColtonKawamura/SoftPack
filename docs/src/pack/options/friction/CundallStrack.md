@@ -34,12 +34,55 @@ damped dynamics alike.
 
 *A 256-disk packing with `CundallStrack()` through the whole compression. The dark line on every particle is its rotation marker: the particles turn as the contact network builds, and a sliding contact is one whose marker keeps turning while its neighbor does not follow. The final state is looser than the frictionless default: $\varphi = 0.7825$ and $z = 3.18$ against $0.8387$ and $4.02$.*
 
+## Call
+
+```julia
+pack(                           # run the packing
+    friction = CundallStrack()  # tangential spring with a Coulomb cap
+)                               # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                     # run the packing
+    friction = CundallStrack(             # tangential spring with a Coulomb cap
+        friction_coefficient = 0.5,       # mu in the Coulomb cap
+        stiffness_ratio      = :matched,  # kt/kn, matched to the normal spring
+    )                                     # end of CundallStrack call
+)                                         # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `friction_coefficient` | `0.5` | $\mu$ in the Coulomb cap |
 | `stiffness_ratio` | `:matched` | $k_t/k_n$; `:matched` is $1/3$ in 2D and $2/7$ in 3D, or give a number |
+
+## Parameter combinations
+
+```julia
+pack(                                # run the packing
+    friction = CundallStrack(        # tangential spring with a Coulomb cap
+        friction_coefficient = 0.1,  # a low friction coefficient
+    )                                # end of CundallStrack call
+)                                    # end of pack call
+```
+
+- `friction_coefficient = 0.1` — a weak cap, so contacts slide easily and the packing stays closer to the frictionless one.
+- `stiffness_ratio` is not given, so it keeps its default of `:matched`.
+
+```julia
+pack(                           # run the packing
+    friction = CundallStrack(   # tangential spring with a Coulomb cap
+        stiffness_ratio = 0.5,  # a tangential spring half as stiff
+    )                           # end of CundallStrack call
+)                               # end of pack call
+```
+
+- `stiffness_ratio = 0.5` — $k_t = k_n/2$ instead of the matched $1/3$ in 2D or $2/7$ in 3D.
+- `friction_coefficient` is not given, so it keeps its default of 0.5.
 
 ## Example
 

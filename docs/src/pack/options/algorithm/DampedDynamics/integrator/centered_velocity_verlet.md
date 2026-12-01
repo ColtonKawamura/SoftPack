@@ -14,6 +14,16 @@ Because the damping is treated implicitly, the integrator is stable for any damp
 at the time step the contacts allow, and the damping does not lag the motion. That is why
 it is the default for production runs.
 
+## Call
+
+```julia
+pack(                                           # run the packing
+    algorithm = DampedDynamics(                 # velocity Verlet with contact dashpots
+        integrator = :centered_velocity_verlet  # implicit damping, one solve
+    )                                           # end of DampedDynamics call
+)                                               # end of pack call
+```
+
 ## Options
 
 None; the integrator is chosen by name.

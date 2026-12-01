@@ -18,6 +18,16 @@ renamed over the target, so a job killed during a write leaves the previous file
 with `overwrite = true` that means an interrupted write never leaves a half-written
 packing in place of a good one.
 
+## Call
+
+```julia
+write_packing("my_packing.h5", my_packing; overwrite = true)  # replace an existing file
+```
+
+- `overwrite = true` — an existing file is replaced instead of raising an `ArgumentError`.
+- The write is still atomic: the new file is written beside the old one and renamed over it, so an interrupted write leaves the good file in place.
+- The check covers every file the call writes: the main file, the rattlers file, and both CSV files.
+
 ## Example
 
 ```julia

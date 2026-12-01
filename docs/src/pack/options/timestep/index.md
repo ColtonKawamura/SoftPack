@@ -13,6 +13,14 @@ also accepted; it is interpreted in units of $\sqrt{m_{\mathrm{min}}/k}$.
 
 *The mean kinetic energy through the same 128-disk run with a fixed step of $0.05\,\tau$ (blue) and $0.5\,\tau$ (red), where $\tau = \sqrt{m/k}$. The coarse step resolves the collision badly: the energy floors ten orders of magnitude higher and the run reaches `steps_max` without meeting the force test. The `CollisionTime()` default keeps the step at $1/50$ of the contact time for this reason.*
 
+## Call
+
+```julia
+pack(                           # run the packing
+    timestep = CollisionTime()  # time step from the collision time (default)
+)                               # end of pack call
+```
+
 **Default:** `CollisionTime()`
 
 ## Choices
@@ -21,6 +29,17 @@ also accepted; it is interpreted in units of $\sqrt{m_{\mathrm{min}}/k}$.
 |:---|:---|
 | [`CollisionTime()`](CollisionTime.md) | **default** |
 | a number |  |
+
+## Parameter combinations
+
+```julia
+pack(                # run the packing
+    timestep = 1e-3  # a fixed time step
+)                    # end of pack call
+```
+
+- `timestep = 1e-3` — a fixed step instead of one derived from the stiffest contact, so it does not adapt when the stiffness or the mass changes.
+- A step above the stability limit makes the run unstable rather than slow, so a fixed step needs its own check.
 
 ## Example
 

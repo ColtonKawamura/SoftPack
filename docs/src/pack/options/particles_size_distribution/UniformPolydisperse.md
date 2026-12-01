@@ -5,15 +5,23 @@
 Diameters drawn uniformly around a mean, with the mean diameter as the unit of length.
 It is not the default: use it to match the Leiden frictional packings [Somfai2005], [Shundyak2007].
 
-## The call with every option written out
+## Call
 
 ```julia
 pack(                                                    # run the packing
-    particles_size_distribution = UniformPolydisperse(   # diameters uniform around a mean
-        diameter_mean = 1.0,                             # mean diameter; sets the length unit (default)
-        spread        = 0.2,                             # half-width over the mean (default)
-    )                                                    # end of UniformPolydisperse call
+    particles_size_distribution = UniformPolydisperse()  # diameters around a mean
 )                                                        # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                                   # run the packing
+    particles_size_distribution = UniformPolydisperse(  # diameters around a mean
+        diameter_mean = 1.0,                            # mean diameter (default)
+        spread        = 0.2,                            # half-width (default)
+    )                                                   # end of the call
+)                                                       # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](../../index.md).
@@ -60,16 +68,52 @@ For now these sections are on the wiki.
 - [Uniform moments](https://github.com/ColtonKawamura/SoftPack/wiki/Particle-size-distribution-and-length-unit#uniform-moments)
 - [Changing the length unit](https://github.com/ColtonKawamura/SoftPack/wiki/Particle-size-distribution-and-length-unit#changing-the-length-unit)
 
+## Parameter combinations
+
+```julia
+pack(                                                   # run the packing
+    particles_size_distribution = UniformPolydisperse(  # diameters around a mean
+        diameter_mean = 0.2,                            # mean diameter 0.2
+    )                                                   # end of the call
+)                                                       # end of pack call
+```
+
+- `diameter_mean = 0.2` — the mean diameter is 0.2, so diameters lie in [0.16, 0.24] and the length unit is $d_\text{ref} = 0.2$, which rescales every other unit.
+- `spread` is not given, so it keeps its default of 0.2, and the polydispersity stays $s/\sqrt{3} = 0.115$.
+
+```julia
+pack(                                                   # run the packing
+    particles_size_distribution = UniformPolydisperse(  # diameters around a mean
+        spread = 0.3,                                   # half-width 0.3
+    )                                                   # end of the call
+)                                                       # end of pack call
+```
+
+- `spread = 0.3` — diameters lie in [0.7, 1.3] and the polydispersity rises to $0.3/\sqrt{3} = 0.173$.
+- `diameter_mean` is not given, so it keeps its default of 1.0, which is also the length unit.
+
+```julia
+pack(                                                   # run the packing
+    particles_size_distribution = UniformPolydisperse(  # diameters around a mean
+        diameter_mean = 1.0,                            # mean diameter, the unit
+        spread        = 0.1,                            # a 10% spread
+    )                                                   # end of the call
+)                                                       # end of pack call
+```
+
+- Both arguments given: diameters lie in [1.6, 2.4], and the length unit is 2.0.
+- The law is scale free, so this is the default packing measured in units of 2.0: same structure, same packing fraction.
+
 ## Example
 
 ```julia
 using SoftPack                                          # load the package
 
 packing = pack(                                         # run the packing
-    particles_size_distribution = UniformPolydisperse(  # diameters spread around a mean
-        diameter_mean = 1.0,                            # mean diameter; sets the length unit
+    particles_size_distribution = UniformPolydisperse(  # diameters about a mean
+        diameter_mean = 1.0,                            # mean diameter, the unit
         spread = 0.2,                                   # diameters in [0.8, 1.2]
-    ),                                                  # end of UniformPolydisperse call
+    ),                                                  # end of the call
     seed = 1,                                           # fixed random seed
 )                                                       # end of pack call
 packing.diameters                                       # the drawn diameters

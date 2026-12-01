@@ -10,6 +10,16 @@ Snapshots are cheap: each one is $D N$ numbers, so a run with 200 snapshots of 2
 stores 100,000 numbers, well under a megabyte. They are the right choice when the
 intermediate states matter for analysis but a movie does not.
 
+## Call
+
+```julia
+pack(                       # run the packing
+    snapshots = Snapshots(  # record the state during the run
+        every = 1000,       # one snapshot every 1000 steps
+    )                       # end of Snapshots call
+)                           # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |

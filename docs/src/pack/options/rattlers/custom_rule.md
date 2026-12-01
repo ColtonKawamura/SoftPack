@@ -14,6 +14,18 @@ The function is applied once, as you wrote it: it is your job to repeat or casca
 rule needs it. To test a rule on a finished packing without repacking, use
 [`find_rattlers(packing, rule)`](find_rattlers.md).
 
+## Call
+
+```julia
+pack(                   # run the packing
+    rattlers = my_rule  # your own function of the Packing
+)                       # end of pack call
+```
+
+- `rattlers = my_rule` — any function of the finished `Packing` that returns one truthy value per particle.
+- A `BitVector` or `Vector{Bool}` of length $N$ is the natural return.
+- It is applied once, as written: repeating or cascading the rule is up to the function.
+
 ## Example
 
 ```julia

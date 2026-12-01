@@ -25,6 +25,40 @@ lets it act in both directions, which can help with a saddle but can also pair p
 that should separate. `coulomb_limit = :elastic` caps the tangential dashpot by the elastic
 normal force; the alternative `:total` is designed but not implemented.
 
+## Call
+
+```julia
+pack(                               # run the packing
+    algorithm = DampedDynamics(     # velocity Verlet with contact dashpots
+        damping = ContactDamping()  # contact dashpots, restitution 0.98
+    )                               # end of DampedDynamics call
+)                                   # end of pack call
+```
+
+## Parameter combinations
+
+```julia
+pack(                            # run the packing
+    algorithm = DampedDynamics(  # velocity Verlet with contact dashpots
+        damping = ViscousRate()  # a fixed damping rate
+    )                            # end of DampedDynamics call
+)                                # end of pack call
+```
+
+- `damping = ViscousRate()` — $\gamma = M r$ per contact, a fixed rate rather than a restitution, so a stiffer contact damps harder.
+- It removes energy faster than the default restitution does.
+
+```julia
+pack(                                        # run the packing
+    algorithm = DampedDynamics(              # velocity Verlet with contact dashpots
+        damping = RelativeVelocityDamping()  # rate on the full velocity
+    )                                        # end of DampedDynamics call
+)                                            # end of pack call
+```
+
+- `damping = RelativeVelocityDamping()` — one term on the full relative velocity instead of separate normal and tangential dashpots.
+- It cannot tell the two directions apart, and it removes energy faster than the default.
+
 ## Example
 
 ```julia

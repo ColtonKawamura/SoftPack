@@ -20,6 +20,24 @@ $$\Delta t_0 = \text{fraction} \times \pi \mathrm{min}\left(\sqrt{\frac{M_n}{k_n
 where the tangential mass $M_t = M_n/(1 + 1/\kappa)$ includes the particle's rotation
 ($\kappa = 1/2$ for a disk, $2/5$ for a sphere).
 
+## Call
+
+```julia
+pack(                           # run the packing
+    timestep = CollisionTime()  # time step from the collision time
+)                               # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                          # run the packing
+    timestep = CollisionTime(  # time step from the collision time
+        fraction = 1/50,       # fraction of the contact time
+    )                          # end of CollisionTime call
+)                              # end of pack call
+```
+
 ## Why it is the default
 
 The default fraction is $1/50$, a twentieth of the collision time, which is a safe step for
@@ -41,6 +59,19 @@ A number is read in units of $\tau = \sqrt{m_{\mathrm{min}}/k}$, the elastic tim
 particle, so the same number is the same physical step whatever the mass
 distribution; with the default stiffness and equal masses, a fixed 0.02 corresponds to
 `CollisionTime(fraction = f)` with $f = 0.02\sqrt{2}/\pi \approx 0.0090$.
+
+## Parameter combinations
+
+```julia
+pack(                          # run the packing
+    timestep = CollisionTime(  # time step from the collision time
+        fraction = 1/20,       # a larger fraction of the contact time
+    )                          # end of CollisionTime call
+)                              # end of pack call
+```
+
+- `fraction = 1/20` — a step twice as long, the loosest the 1/20 rule allows for the stiffest contact.
+- Fewer steps per run, at the edge of the stability margin; 1/50 is the default because it leaves room for damping.
 
 ## Example
 

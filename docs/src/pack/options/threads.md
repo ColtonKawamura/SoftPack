@@ -11,6 +11,14 @@ pack(threads = 8)      # eight threads, if this Julia has at least eight
 pack(threads = 0.5)    # half of whatever this Julia has
 ```
 
+## Call
+
+```julia
+pack(            # run the packing
+    threads = 1  # one thread (default)
+)                # end of pack call
+```
+
 **Default:** `1`
 
 ## Options
@@ -132,6 +140,17 @@ packing at that size is reachable and a twenty-seed ensemble is not.
 
 Details: [Benchmarks](../../benchmarks/index.md), with the raw table in
 `benchmarks/threading.md`.
+
+## Parameter combinations
+
+```julia
+pack(            # run the packing
+    threads = 4  # four threads on the pair loop
+)                # end of pack call
+```
+
+- `threads = 4` — the pair loop is split over four workers, so a large pair list is cheaper per step.
+- The reduction order changes with the split, so the packing is not bit for bit the single-threaded one.
 
 ## Example
 

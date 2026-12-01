@@ -28,6 +28,26 @@ $5\times10^5$ steps, while FIRE does in about $10^5$. Use a looser tolerance or
 
 *The mean kinetic energy through the same 128-disk run with `DampedDynamics()`. Every contact carries a dashpot, so the energy decays between the contact events instead of being driven to zero; with the default restitution of 0.98 the decay is slow, and the plot is the reason FIRE, not damped dynamics, is the default minimizer.*
 
+## Call
+
+```julia
+pack(                             # run the packing
+    algorithm = DampedDynamics()  # velocity Verlet with contact dashpots
+)                                 # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                            # run the packing
+    algorithm = DampedDynamics(                  # velocity Verlet with contact dashpots
+        integrator = :centered_velocity_verlet,  # implicit damping, one solve
+        damping    = ContactDamping(),           # contact dashpots, restitution 0.98
+        drag       = nothing,                    # no Stokes drag
+    )                                            # end of DampedDynamics call
+)                                                # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
@@ -35,6 +55,41 @@ $5\times10^5$ steps, while FIRE does in about $10^5$. Use a looser tolerance or
 | `integrator` | `:centered_velocity_verlet` | how the equations are stepped; see [integrator](integrator/index.md) |
 | `damping` | `ContactDamping()` | the contact dashpots; see [damping](damping/index.md) |
 | `drag` | `nothing` | optional Stokes drag; see [drag](drag/index.md) |
+
+## Parameter combinations
+
+```julia
+pack(                                          # run the packing
+    algorithm = DampedDynamics(                # velocity Verlet with dashpots
+        integrator = :lagged_velocity_verlet,  # explicit damping, lagged
+    )                                          # end of DampedDynamics call
+)                                              # end of pack call
+```
+
+- `integrator = :lagged_velocity_verlet` — explicit damping from the previous step's relative velocities; cheaper per step, stable only up to a shorter time step.
+- `damping` and `drag` are not given, so they keep their defaults of `ContactDamping()` and `nothing`.
+
+```julia
+pack(                             # run the packing
+    algorithm = DampedDynamics(   # velocity Verlet with dashpots
+        damping = ViscousRate(),  # damping as a fixed rate per unit mass
+    )                             # end of DampedDynamics call
+)                                 # end of pack call
+```
+
+- `damping = ViscousRate()` — a fixed damping rate per unit mass instead of a restitution, so a stiffer contact damps harder.
+- `integrator` and `drag` are not given, so they keep their defaults.
+
+```julia
+pack(                                       # run the packing
+    algorithm = DampedDynamics(             # velocity Verlet with dashpots
+        drag = StokesDrag(velocity = 1.0),  # body drag, as if in a viscous fluid
+    )                                       # end of DampedDynamics call
+)                                           # end of pack call
+```
+
+- `drag = StokesDrag(velocity = 1.0)` — a body force on every particle proportional to its velocity, including particles that touch nothing.
+- `integrator` and `damping` are not given, so they keep their defaults.
 
 ## Example
 

@@ -11,11 +11,11 @@ Every output stores each particle's diameter.
 
 *The three laws at the same target pressure, $P = 10^{-4}$, 256 disks each. Left, `Monodisperse()`: equal disks crystallize into hexagonal domains. Middle, `Bidisperse()` (the default): the two diameters frustrate crystallization. Right, `UniformPolydisperse()`: a continuous spread does the same job with a softer size contrast.*
 
-## The call with the default written out
+## Call
 
 ```julia
 pack(                                           # run the packing
-    particles_size_distribution = Bidisperse()  # two-diameter mixture (default)
+    particles_size_distribution = Bidisperse()  # two-diameter mix (default)
 )                                               # end of pack call
 ```
 
@@ -45,6 +45,28 @@ For now these sections are on the wiki.
 - [Model](https://github.com/ColtonKawamura/SoftPack/wiki/Particle-size-distribution-and-length-unit#model): the diameters, each law and the packing fraction of a mixture.
 - [Derivations](https://github.com/ColtonKawamura/SoftPack/wiki/Particle-size-distribution-and-length-unit#derivations): the moments of each law and how a change of length unit changes the numbers.
 
+## Parameter combinations
+
+```julia
+pack(                                                    # run the packing
+    particles_size_distribution = UniformPolydisperse()  # diameters around a mean
+)                                                        # end of pack call
+```
+
+- `particles_size_distribution = UniformPolydisperse()` — a continuous spread about a mean instead of two sizes.
+  - For details, see [`UniformPolydisperse()`](UniformPolydisperse.md).
+- `spread` and `diameter_mean` are not given, so they keep their defaults of 0.2 and 1.0.
+
+```julia
+pack(                                             # run the packing
+    particles_size_distribution = Monodisperse()  # one diameter for every particle
+)                                                 # end of pack call
+```
+
+- `particles_size_distribution = Monodisperse()` — every particle has the same diameter.
+  - Equal disks crystallize in 2D, so this is for 3D runs or for comparing against a crystal.
+  - For details, see [`Monodisperse()`](Monodisperse.md).
+
 ## Example
 
 ```julia
@@ -52,10 +74,10 @@ using SoftPack                                 # load the package
 
 packing = pack(                                # run the packing
     particles_size_distribution = Bidisperse(  # the default two-diameter mixture
-        diameter_small = 1.0,                  # small diameter; sets the length unit
+        diameter_small = 1.0,                  # small diameter, the unit
         diameter_ratio = 1.4,                  # large diameter divided by small
         fraction_small = 0.5,                  # half the particles are small
-    ),                                         # end of Bidisperse call
+    ),                                         # end of the call
     seed = 1,                                  # fixed random seed
 )                                              # end of pack call
 packing.diameters                              # the drawn diameters

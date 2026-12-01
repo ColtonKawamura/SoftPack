@@ -34,11 +34,42 @@ packing.
 Counting a wall contact like a pair contact in the coordination number is provisional:
 the design leaves that open for `Walls`.
 
+## Call
+
+```julia
+pack(                   # run the packing
+    boundary = Walls()  # rigid walls
+)                       # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                     # run the packing
+    boundary = Walls(     # rigid walls
+        friction = true,  # wall contacts carry the tangential model
+    )                     # end of Walls call
+)                         # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `friction` | `true` | whether wall contacts carry the tangential model |
+
+## Parameter combinations
+
+```julia
+pack(                      # run the packing
+    boundary = Walls(      # rigid walls
+        friction = false,  # frictionless walls
+    )                      # end of Walls call
+)                          # end of pack call
+```
+
+- `friction = false` — the walls carry no tangential model, so a frictional packing slides freely along them.
+- Particles then order in layers against a wall that cannot hold them.
 
 ## Example
 

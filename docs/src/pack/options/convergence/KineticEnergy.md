@@ -27,11 +27,42 @@ so with FIRE the plain force test is the natural one.
 
 *The mean kinetic energy in units of $P_\text{target} d_\text{ref}^D$ during a 128-disk run with `KineticEnergy(1e-8)`. The curve comes down through the threshold in the last trials, and the run stops where it first stays below it with the force test also met.*
 
+## Call
+
+```julia
+pack(                              # run the packing
+    convergence = KineticEnergy()  # force balance plus kinetic energy
+)                                  # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                             # run the packing
+    convergence = KineticEnergy(  # force balance plus kinetic energy
+        tolerance = 1e-8,         # tolerance relative to the pressure energy scale
+    )                             # end of KineticEnergy call
+)                                 # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `tolerance` | `1e-8` | $\varepsilon$, relative to the pressure energy scale |
+
+## Parameter combinations
+
+```julia
+pack(                             # run the packing
+    convergence = KineticEnergy(  # force balance plus kinetic energy
+        tolerance = 1e-6,         # a looser kinetic-energy test
+    )                             # end of KineticEnergy call
+)                                 # end of pack call
+```
+
+- `tolerance = 1e-6` — the kinetic-energy part of the test is two decades looser, so the run stops with more residual motion.
+- The force test it also applies keeps its own `RelativeForce` default.
 
 ## Example
 

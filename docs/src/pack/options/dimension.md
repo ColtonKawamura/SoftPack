@@ -14,6 +14,14 @@ is $z_\text{iso} = 2D$ frictionless and $D + 1$ with friction.
 
 *The same settings in two and three dimensions: 256 disks in 2D (left) and 512 spheres in 3D (right), both at $P = 10^{-4}$. 3D is drawn in orthographic projection from above, far spheres first and faded slightly, so the contacts at the top surface read but the depth is a shading cue, not a perspective one.*
 
+## Call
+
+```julia
+pack(              # run the packing
+    dimension = 2  # disks in a square box (default)
+)                  # end of pack call
+```
+
 **Default:** `2`
 
 ## Options
@@ -22,6 +30,17 @@ is $z_\text{iso} = 2D$ frictionless and $D + 1$ with friction.
 |:---|:---|
 | `2` | disks in a square box |
 | `3` | spheres in a cube |
+
+## Parameter combinations
+
+```julia
+pack(              # run the packing
+    dimension = 3  # spheres in a cube
+)                  # end of pack call
+```
+
+- `dimension = 3` — spheres in a cube instead of disks in a square.
+- The frictionless isostatic coordination rises from 4 to 6, and the pressure unit becomes $k\,d^{-1}$ instead of $k\,d^{0}$.
 
 ## Example
 

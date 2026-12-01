@@ -23,11 +23,42 @@ pressure band is asked separately, as for every test.
 
 *The same 128-disk run with `LeidenAcceleration(1e-10)`: the largest reduced acceleration $\max_i |F_i| / m_i$ in units of $k d_\text{ref} / m_\text{ref}$, against its $10^{-10}$ threshold. The sawtooth is the compression protocol: every trial restarts the particles from rest, and the test is met inside a trial well before the pressure reaches its band.*
 
+## Call
+
+```julia
+pack(                                   # run the packing
+    convergence = LeidenAcceleration()  # accelerations below a tolerance
+)                                       # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                  # run the packing
+    convergence = LeidenAcceleration(  # accelerations below a tolerance
+        tolerance = 1e-10,             # tolerance relative to the contact acceleration
+    )                                  # end of LeidenAcceleration call
+)                                      # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `tolerance` | `1e-10` | $\varepsilon$, relative to the contact acceleration |
+
+## Parameter combinations
+
+```julia
+pack(                                  # run the packing
+    convergence = LeidenAcceleration(  # accelerations below a tolerance
+        tolerance = 1e-8,              # two decades looser
+    )                                  # end of LeidenAcceleration call
+)                                      # end of pack call
+```
+
+- `tolerance = 1e-8` — a much looser acceleration test, so the run stops sooner.
+- The test is on the acceleration, so it tightens implicitly when you raise the stiffness.
 
 ## Example
 

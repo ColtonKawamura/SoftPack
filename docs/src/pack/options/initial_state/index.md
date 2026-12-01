@@ -6,6 +6,14 @@ Where the compression starts. The start has to be below the jamming packing frac
 that the particles do not overlap and the first minimization has something to do; a dilute
 random placement at rest is the simplest such state [Agnolin2007] and is the one the design specifies.
 
+## Call
+
+```julia
+pack(                         # run the packing
+    initial_state = Dilute()  # random non-touching start (default)
+)                             # end of pack call
+```
+
 **Default:** `Dilute(packing_fraction = 0.25)`
 
 ## Choices

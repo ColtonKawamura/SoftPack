@@ -20,6 +20,24 @@ would produce, so the same $\varepsilon$ means the same thing for translation an
 
 *The residual $\max_i |F_i| / \langle f_n \rangle$ after every step of the default run, on a logarithmic axis, against the $10^{-8}$ threshold. Each drop is one compression trial coming to rest; the run ends only when a trial is at rest and its pressure is inside the target band, which happens at 87,000 steps.*
 
+## Call
+
+```julia
+pack(                              # run the packing
+    convergence = RelativeForce()  # net forces below a tolerance
+)                                  # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                             # run the packing
+    convergence = RelativeForce(  # net forces below a tolerance
+        tolerance = 1e-8,         # tolerance relative to the mean contact force
+    )                             # end of RelativeForce call
+)                                 # end of pack call
+```
+
 ## Why it is the default
 
 This is the default test because it is the one that describes jamming directly: a jammed
@@ -39,6 +57,19 @@ longer than a frictionless one.
 
 2D, $N = 256$, $P = 10^{-4}$, mean of two seeds: $10^{-4}$ takes 55,000 steps,
 $10^{-6}$ 71,000 and $10^{-8}$ 87,000.
+
+## Parameter combinations
+
+```julia
+pack(                             # run the packing
+    convergence = RelativeForce(  # net forces below a tolerance
+        tolerance = 1e-6,         # a looser tolerance
+    )                             # end of RelativeForce call
+)                                 # end of pack call
+```
+
+- `tolerance = 1e-6` — a looser test, so the run stops two decades earlier and costs fewer steps.
+- The force residual it leaves is larger, which shows up as a larger `force_residual` in the output.
 
 ## Example
 

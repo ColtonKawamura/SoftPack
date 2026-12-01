@@ -11,6 +11,24 @@ already removed; a neighbor that drops below the threshold goes too, and the rou
 when a round changes nothing. Removing a particle takes contacts away from its neighbors,
 so a packing just above its rigidity threshold can lose a chain of particles from one seed.
 
+## Call
+
+```julia
+pack(                          # run the packing
+    rattlers = ContactCount()  # a floor on the contact count
+)                              # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                         # run the packing
+    rattlers = ContactCount(  # a floor on the contact count
+        cone_test = true,     # friction-cone test on two-contact particles
+    )                         # end of ContactCount call
+)                             # end of pack call
+```
+
 ## Why it is the default
 
 This is the default rule because it is the one that matches the isostatic argument: at low
@@ -47,6 +65,19 @@ with its complement.
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `cone_test` | `true` | apply the friction-cone test to two-contact particles |
+
+## Parameter combinations
+
+```julia
+pack(                         # run the packing
+    rattlers = ContactCount(  # a floor on the contact count
+        cone_test = false,    # no friction-cone test
+    )                         # end of ContactCount call
+)                             # end of pack call
+```
+
+- `cone_test = false` — a two-contact particle is a rattler even when its friction cones could hold it.
+- With friction that removes particles that are mechanically stable, so the default keeps the test on.
 
 ## Example
 

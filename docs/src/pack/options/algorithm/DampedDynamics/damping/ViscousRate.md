@@ -16,6 +16,31 @@ The default rate is 0.5 for both directions, a damping time of two in reduced un
 
 *The same run with ViscousRate() in color and the other two models gray, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*
 
+## Call
+
+```julia
+pack(                            # run the packing
+    algorithm = DampedDynamics(  # velocity Verlet with contact dashpots
+        damping = ViscousRate()  # a fixed damping rate per unit mass
+    )                            # end of DampedDynamics call
+)                                # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                  # run the packing
+    algorithm = DampedDynamics(        # velocity Verlet with contact dashpots
+        damping = ViscousRate(         # a fixed damping rate per unit mass
+            normal        = 0.5,       # normal rate r_n
+            tangential    = 0.5,       # tangential rate r_t
+            attractive    = false,     # the dashpot cannot pull
+            coulomb_limit = :elastic,  # caps the tangential dashpot
+        )                              # end of ViscousRate call
+    )                                  # end of DampedDynamics call
+)                                      # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
@@ -24,6 +49,21 @@ The default rate is 0.5 for both directions, a damping time of two in reduced un
 | `tangential` | `0.5` | $r_t$, the tangential rate |
 | `attractive` | `false` | whether the dashpot can pull |
 | `coulomb_limit` | `:elastic` | which normal force caps the tangential dashpot |
+
+## Parameter combinations
+
+```julia
+pack(                            # run the packing
+    algorithm = DampedDynamics(  # velocity Verlet with contact dashpots
+        damping = ViscousRate(   # a fixed damping rate
+            normal = 0.2,        # a weaker normal rate
+        )                        # end of ViscousRate call
+    )                            # end of DampedDynamics call
+)                                # end of pack call
+```
+
+- `normal = 0.2` — a weaker normal dashpot, so the packing relaxes more slowly and keeps more kinetic energy.
+- `tangential`, `attractive` and `coulomb_limit` are not given, so they keep their defaults.
 
 ## Example
 

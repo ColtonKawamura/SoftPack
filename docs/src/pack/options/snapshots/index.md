@@ -9,6 +9,14 @@ positions, and any frame can be rendered at any size afterward with `render_fram
 Snapshots live in memory during the run and are written by `write_packing` into the
 `snapshots` group of the HDF5 file. Nothing is stored by default (**SoftPack choice**).
 
+## Call
+
+```julia
+pack(                    # run the packing
+    snapshots = nothing  # no snapshots (default)
+)                        # end of pack call
+```
+
 **Default:** `nothing`
 
 ## Choices
@@ -17,6 +25,16 @@ Snapshots live in memory during the run and are written by `write_packing` into 
 |:---|:---|
 | `nothing` | **default** |
 | [`Snapshots()`](Snapshots.md) |  |
+
+## Parameter combinations
+
+```julia
+pack(                                    # run the packing
+    snapshots = Snapshots(every = 1000)  # a snapshot every 1000 steps
+)                                        # end of pack call
+```
+
+- `snapshots = Snapshots(every = 1000)` — the positions and diameters every 1000 steps in the packing file; see [`Snapshots()`](Snapshots.md).
 
 ## Example
 

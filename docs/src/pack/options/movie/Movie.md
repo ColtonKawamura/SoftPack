@@ -54,6 +54,21 @@ a frame every 250 steps over 87,757 steps costs about 2.5 s. The frames are larg
 1 MB each as PPM at 640 pixels) but they live in the temporary directory and only the
 encoded movie is kept.
 
+## Call
+
+```julia
+pack(                                      # run the packing
+    movie = Movie(                         # render frames during the run
+        path             = "packing.mp4",  # the file ffmpeg writes
+        every            = 500,            # one frame every 500 steps
+        size             = 640,            # image width in pixels
+        fps              = 25,             # frames per second
+        shading          = :ball,          # lit shading
+        particles_color  = :auto,          # color from the diameter
+    )                                      # end of Movie call
+)                                          # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
@@ -64,6 +79,23 @@ encoded movie is kept.
 | `fps` | `25` | frames per second of the movie |
 | `shading` | `:ball` | the shading of every frame: `:ball` (lit) or `:flat` (one color) |
 | `particles_color` | `:auto` | how a diameter becomes a color: `:auto`, `:diameter` (one color per size) or `:species` (two colors) |
+
+## Parameter combinations
+
+```julia
+pack(                                      # run the packing
+    movie = Movie(                         # render frames during the run
+        path             = "packing.mp4",  # the file ffmpeg writes
+        every            = 500,            # one frame every 500 steps
+        shading          = :flat,          # one flat color per frame
+        particles_color  = :species,       # two colors, one per species
+    )                                      # end of Movie call
+)                                          # end of pack call
+```
+
+- `shading = :flat` draws one flat color per frame, which is cheaper to encode but hides the shading that shows a particle's shape.
+- `particles_color = :species` colors the two sizes of a bidisperse mixture separately; `:diameter` gives every distinct diameter its own color.
+- `size`, `fps` and `every` are not given, so they keep their defaults.
 
 ## Example
 

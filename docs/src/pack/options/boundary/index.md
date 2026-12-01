@@ -23,6 +23,14 @@ the surface, but not the physics of the contact law.
 
 *The same twelve disks and the same start, left in a periodic box and right in a box with walls. In the periodic box the ringed disk leaves the right edge and re-enters on the left, drawn on both sides while it straddles the edge. In the walled box it hits the frame and turns back. The walls also draw the frame in every film, which is how a walled run is told apart at a glance.*
 
+## Call
+
+```julia
+pack(                      # run the packing
+    boundary = Periodic()  # periodic box (default)
+)                          # end of pack call
+```
+
 **Default:** `Periodic()`
 
 ## Choices
@@ -31,6 +39,17 @@ the surface, but not the physics of the contact law.
 |:---|:---|
 | [`Periodic()`](Periodic.md) | **default** |
 | [`Walls()`](Walls.md) |  |
+
+## Parameter combinations
+
+```julia
+pack(                   # run the packing
+    boundary = Walls()  # rigid walls, not a periodic box
+)                       # end of pack call
+```
+
+- `boundary = Walls()` — rigid walls, so the packing gains a surface layer and wall friction; see [`Walls()`](Walls.md).
+- The pressure then includes the wall virial, not only the pair virial.
 
 ## Example
 

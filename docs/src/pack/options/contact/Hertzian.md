@@ -26,11 +26,42 @@ zero overlap.
 
 *The Hertzian normal force against the linear Hookean curve in gray. The $\delta^{3/2}$ growth is the elastic result for spheres and disks; its price is that the contact stiffens as the packing is compressed, so the collision time is not a constant of the run.*
 
+## Call
+
+```julia
+pack(                     # run the packing
+    contact = Hertzian()  # nonlinear Hertz contacts
+)                         # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                     # run the packing
+    contact = Hertzian(   # nonlinear Hertz contacts
+        stiffness = 1.0,  # prefactor k in f_n = k delta^3/2
+    )                     # end of Hertzian call
+)                         # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `stiffness` | `1.0` | the prefactor $k$ in $f_n = k\delta^{3/2}$, in reduced units |
+
+## Parameter combinations
+
+```julia
+pack(                     # run the packing
+    contact = Hertzian(   # nonlinear Hertz contacts
+        stiffness = 0.5,  # a softer nonlinear law
+    )                     # end of Hertzian call
+)                         # end of pack call
+```
+
+- `stiffness = 0.5` — half the prefactor, so the same overlap carries less force.
+- The pressure unit stays $k\,d^{2-D}$, so halving $k$ halves the pressure at a given packing fraction.
 
 ## Example
 

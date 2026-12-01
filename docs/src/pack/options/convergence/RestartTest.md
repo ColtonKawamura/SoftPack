@@ -22,6 +22,39 @@ $10^{-8}$.
 This is the most expensive test of the five, because it runs a second short minimization
 for every acceptance.
 
+## Call
+
+```julia
+pack(                            # run the packing
+    convergence = RestartTest()  # force balance, then a restart check
+)                                # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                             # run the packing
+    convergence = RestartTest(    # force balance, then a restart check
+        watch            = 2000,  # steps of relaxation after zeroing the velocities
+        growth           = 2.0,   # how much the largest unbalanced force may grow
+        energy_tolerance = 1e-8,  # kinetic-energy scale, as in KineticEnergy
+    )                             # end of RestartTest call
+)                                 # end of pack call
+```
+
+## Parameter combinations
+
+```julia
+pack(                           # run the packing
+    convergence = RestartTest(  # force balance, then a restart check
+        watch = 500,            # a shorter second relaxation
+    )                           # end of RestartTest call
+)                               # end of pack call
+```
+
+- `watch = 500` — a shorter second relaxation, so the test is cheaper but catches only saddles that show up quickly.
+- `growth` and `energy_tolerance` are not given, so they keep their defaults of 2.0 and 1e-8.
+
 ## Example
 
 ```julia

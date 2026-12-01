@@ -27,6 +27,40 @@ steps the explicit forms need.
 
 *The same 128-disk relaxation with the three integrators, at the same step. The centered velocity Verlet (blue) is the most robust and the default; the lagged form (orange) and semi-implicit Euler (purple) are cheaper per step and lose accuracy in the same window.*
 
+## Call
+
+```julia
+pack(                                           # run the packing
+    algorithm = DampedDynamics(                 # velocity Verlet with contact dashpots
+        integrator = :centered_velocity_verlet  # implicit damping, the most robust
+    )                                           # end of DampedDynamics call
+)                                               # end of pack call
+```
+
+## Parameter combinations
+
+```julia
+pack(                                         # run the packing
+    algorithm = DampedDynamics(               # velocity Verlet with contact dashpots
+        integrator = :lagged_velocity_verlet  # explicit damping, lagged
+    )                                         # end of DampedDynamics call
+)                                             # end of pack call
+```
+
+- `integrator = :lagged_velocity_verlet` — explicit damping evaluated at the previous step's relative velocities.
+- Stable up to the shorter step $2(\sqrt{1+\zeta^2}-\zeta)/\omega$.
+
+```julia
+pack(                                      # run the packing
+    algorithm = DampedDynamics(            # velocity Verlet with contact dashpots
+        integrator = :semi_implicit_euler  # the simplest explicit scheme
+    )                                      # end of DampedDynamics call
+)                                          # end of pack call
+```
+
+- `integrator = :semi_implicit_euler` — explicit damping at the current velocities, the simplest of the three.
+- Same stability limit as the lagged form, and the least robust of the three.
+
 ## Example
 
 ```julia

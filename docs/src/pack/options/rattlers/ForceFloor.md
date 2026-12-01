@@ -16,12 +16,44 @@ The rule is a compromise: `ContactCount()` ignores forces and can keep a particl
 barely touching, while `Unresolved()` uses the convergence tolerance and can be too strict
 at a loose tolerance. `ForceFloor()` puts the threshold where you set it.
 
+## Call
+
+```julia
+pack(                        # run the packing
+    rattlers = ForceFloor()  # a force threshold instead of a count
+)                            # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                       # run the packing
+    rattlers = ForceFloor(  # a force threshold instead of a count
+        floor     = 1e-3,   # force threshold over the mean contact force
+        cone_test = true,   # friction-cone test on two-contact particles
+    )                       # end of ForceFloor call
+)                           # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `floor` | `1e-3` | the force threshold, relative to the mean contact force |
 | `cone_test` | `true` | apply the friction-cone test to two-contact particles |
+
+## Parameter combinations
+
+```julia
+pack(                       # run the packing
+    rattlers = ForceFloor(  # a force threshold instead of a count
+        floor = 1e-2,       # a higher force threshold
+    )                       # end of ForceFloor call
+)                           # end of pack call
+```
+
+- `floor = 1e-2` — a contact counts only if its force is above 1% of the mean, so more particles qualify as rattlers.
+- `cone_test` is not given, so it keeps its default of `true`.
 
 ## Example
 

@@ -12,6 +12,16 @@ $2(\sqrt{1+\zeta^2}-\zeta)/\omega$. It is the integrator FIRE uses, and it is th
 choose when the trajectory is only a means to a relaxed state and speed per step matters
 more than accuracy.
 
+## Call
+
+```julia
+pack(                                      # run the packing
+    algorithm = DampedDynamics(            # velocity Verlet with contact dashpots
+        integrator = :semi_implicit_euler  # the simplest explicit scheme
+    )                                      # end of DampedDynamics call
+)                                          # end of pack call
+```
+
 ## Options
 
 None; the integrator is chosen by name.

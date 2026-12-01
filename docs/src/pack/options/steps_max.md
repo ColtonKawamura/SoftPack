@@ -18,6 +18,14 @@ cap.
 
 *A 128-disk run with `steps_max = 5000`, stopped by the cap: the pressure is still $1.2 \times 10^{-5}$, an order of magnitude below the target, and the force residual has not reached $10^{-8}$. The run returns `converged = false` with `stop_reason = :steps_max`; `failure_action` decides whether that is a warning or an error.*
 
+## Call
+
+```julia
+pack(                 # run the packing
+    steps_max = 10^7  # step budget per call (default)
+)                     # end of pack call
+```
+
 **Default:** `10^7`
 
 ## Options
@@ -25,6 +33,17 @@ cap.
 | Value | Meaning |
 |:---|:---|
 | any integer | the maximum number of steps |
+
+## Parameter combinations
+
+```julia
+pack(                 # run the packing
+    steps_max = 10^5  # a tighter step budget
+)                     # end of pack call
+```
+
+- `steps_max = 10^5` — a tighter budget, so a hard run stops early with `converged = false` and `stop_reason = :steps_max`.
+- With `failure_action = :warn` that returns the packing and a warning instead of throwing.
 
 ## Example
 

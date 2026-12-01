@@ -19,6 +19,14 @@ resumed at.
 A restart is also the clean way to tighten a tolerance: run to $10^{-4}$, then continue to
 $10^{-8}$ without paying for the first part twice.
 
+## Call
+
+```julia
+pack(                          # run the packing
+    restart_packing = nothing  # start a fresh run (default)
+)                              # end of pack call
+```
+
 **Default:** `nothing`
 
 ## Choices
@@ -27,6 +35,18 @@ $10^{-8}$ without paying for the first part twice.
 |:---|:---|
 | `nothing` | **default** |
 | `path to a file` |  |
+
+## Parameter combinations
+
+```julia
+pack(                           # run the packing
+    restart_packing = "run.h5"  # continue a run from a file
+)                               # end of pack call
+```
+
+- `restart_packing = "run.h5"` — continue the run stored in that file, taking every setting from it.
+- Only the run-control keywords may then change: `steps_max`, `failure_action`, `convergence`, `restart_file`, `snapshots`, `movie` and `pressure_tolerance`.
+- Any other keyword that differs from the file raises an error.
 
 ## Example
 

@@ -31,6 +31,14 @@ frictionless $2D$.
 
 *Two disks pressed together, the lower one held in place by its mass, the upper one pushed sideways, with the rotation marker on both. Left, no friction model: the upper disk slides along its neighbor and its marker keeps its angle. Right, `CundallStrack(friction_coefficient = 0.5)`: the contact grips, the marker turns, and the disk rolls around its neighbor instead of sliding past it.*
 
+## Call
+
+```julia
+pack(                   # run the packing
+    friction = nothing  # frictionless contacts (default)
+)                       # end of pack call
+```
+
 **Default:** `nothing` (frictionless)
 
 ## Choices
@@ -45,6 +53,26 @@ frictionless $2D$.
 
 At $P = 10^{-4}$, $N = 256$, 2D, FIRE: $\phi = 0.8160$ at $\mu = 0.1$, $0.7927$ at
 $\mu = 0.3$ and $0.7825$ at $\mu = 0.5$, against $0.8387$ frictionless.
+
+## Parameter combinations
+
+```julia
+pack(                           # run the packing
+    friction = CundallStrack()  # tangential spring with a Coulomb cap
+)                               # end of pack call
+```
+
+- `friction = CundallStrack()` — a tangential spring per contact, capped by $|f_t| \le \mu f_n$; see [`CundallStrack()`](CundallStrack.md).
+- A frictional packing is looser at the same pressure, and its coordination number falls toward $z_\text{iso} = D+1$.
+
+```julia
+pack(                     # run the packing
+    friction = Mindlin()  # Hertz-Mindlin tangential contact
+)                         # end of pack call
+```
+
+- `friction = Mindlin()` — a tangential stiffness that grows with the overlap, the Hertz-Mindlin form; see [`Mindlin()`](Mindlin.md).
+- It needs `contact = Hertzian()`.
 
 ## Example
 

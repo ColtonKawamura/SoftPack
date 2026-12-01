@@ -17,6 +17,30 @@ it is not the model of a contact, so its damping does not scale with the stiffne
 
 *The same run with RelativeVelocityDamping() in color and the other two models gray, at their defaults. The model's own decay rate is what sets how fast the packing comes to rest; the others are there only for comparison.*
 
+## Call
+
+```julia
+pack(                                        # run the packing
+    algorithm = DampedDynamics(              # velocity Verlet with contact dashpots
+        damping = RelativeVelocityDamping()  # one rate on the full relative velocity
+    )                                        # end of DampedDynamics call
+)                                            # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                                       # run the packing
+    algorithm = DampedDynamics(             # velocity Verlet with contact dashpots
+        damping = RelativeVelocityDamping(  # one rate on the full relative velocity
+            rate          = 0.5,            # damping rate r
+            attractive    = false,          # the dashpot cannot pull
+            coulomb_limit = :elastic,       # caps the tangential part
+        )                                   # end of RelativeVelocityDamping call
+    )                                       # end of DampedDynamics call
+)                                           # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
@@ -24,6 +48,21 @@ it is not the model of a contact, so its damping does not scale with the stiffne
 | `rate` | `0.5` | $r$, the damping rate |
 | `attractive` | `false` | whether the dashpot can pull |
 | `coulomb_limit` | `:elastic` | which normal force caps the tangential part |
+
+## Parameter combinations
+
+```julia
+pack(                                       # run the packing
+    algorithm = DampedDynamics(             # velocity Verlet with contact dashpots
+        damping = RelativeVelocityDamping(  # one rate on the full relative velocity
+            rate = 0.2,                     # a weaker damping rate
+        )                                   # end of RelativeVelocityDamping call
+    )                                       # end of DampedDynamics call
+)                                           # end of pack call
+```
+
+- `rate = 0.2` — a weaker dashpot on the full relative velocity, so energy leaves more slowly.
+- `attractive` and `coulomb_limit` are not given, so they keep their defaults.
 
 ## Example
 

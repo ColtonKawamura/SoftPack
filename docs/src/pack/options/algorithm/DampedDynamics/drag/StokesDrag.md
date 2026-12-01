@@ -21,13 +21,52 @@ why the benchmark runs use `:always` for a tight tolerance.
 
 *Packing fraction against step for three drag settings on the same 128-disk run, at `velocity = 2.0`. With no drag (gray) the box compresses. With drag at this rate the particles are held nearly still, the pressure never reaches the band, and the run stalls at $\varphi = 0.255$ until `steps_max`: both `during = :always` (red) and `during = :compression` (blue, hidden under the red) do, because `:compression` only switches the drag off once the pressure first lies in the band, which this rate never reaches. A drag run needs a rate weak enough that the compression can still move the particles.*
 
+## Call
+
+```julia
+pack(                                      # run the packing
+    algorithm = DampedDynamics(            # velocity Verlet with contact dashpots
+        drag = StokesDrag(velocity = 1.0)  # body drag on every particle
+    )                                      # end of DampedDynamics call
+)                                          # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                            # run the packing
+    algorithm = DampedDynamics(  # velocity Verlet with contact dashpots
+        drag = StokesDrag(       # body drag on every particle
+            velocity = 1.0,      # rate on the velocity
+            spin     = 1.0,      # rate on the spin
+            during   = :always,  # drag acts at every step
+        )                        # end of StokesDrag call
+    )                            # end of DampedDynamics call
+)                                # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
-| `velocity` | required | $a_v$, the rate on the translational velocity |
+| `velocity` | required | $a_v$, the rate on the velocity |
 | `spin` | same as `velocity` | $a_s$, the rate on the spin |
 | `during` | `:always` | `:always` or `:compression` |
+
+## Parameter combinations
+
+```julia
+pack(                               # run the packing
+    algorithm = DampedDynamics(     # velocity Verlet with contact dashpots
+        drag = StokesDrag(          # body drag on every particle
+            during = :compression,  # drag only while the box is shrinking
+        )                           # end of StokesDrag call
+    )                               # end of DampedDynamics call
+)                                   # end of pack call
+```
+
+- `during = :compression` — the drag acts only while the box is being compressed, so the relaxed packing keeps its own dynamics after the last accepted step.
+- `velocity` and `spin` are not given, so they keep their defaults of 1.0.
 
 ## Example
 
@@ -37,7 +76,7 @@ using SoftPack                   # load the package
 packing = pack(                  # run the packing
     algorithm = DampedDynamics(  # damped dynamics
         drag = StokesDrag(       # add Stokes drag
-            velocity = 1.0,      # rate on the translational velocity
+            velocity = 1.0,      # rate on the velocity
             spin = 0.5,          # rate on the spin
             during = :always,    # drag on for the whole run
         ),                       # end of StokesDrag call

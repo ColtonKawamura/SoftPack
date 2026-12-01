@@ -19,6 +19,24 @@ granular experiment made of one material.
 
 *`Density(1)` gives each particle the mass of its own area in 2D (orange): the large of the default mixture is twice as heavy as the small one. Choose it when the mass distribution should follow the size distribution, as in a real granular material.*
 
+## Call
+
+```julia
+pack(                 # run the packing
+    mass = Density()  # mass from a material density
+)                     # end of pack call
+```
+
+This is the same as calling:
+
+```julia
+pack(                   # run the packing
+    mass = Density(     # mass from a material density
+        density = 1.0,  # material density rho
+    )                   # end of Density call
+)                       # end of pack call
+```
+
 ## Options
 
 | Option | Default | Meaning |
@@ -29,6 +47,19 @@ Both `Density()` and `Density(density = 2.0)` work.
 
 There is no `shape` keyword: the particle shape follows the dimension, disks in 2D and
 spheres in 3D. Other shapes are on the [Roadmap](../../../roadmap.md).
+
+## Parameter combinations
+
+```julia
+pack(                   # run the packing
+    mass = Density(     # mass from a material density
+        density = 2.0,  # twice the material density
+    )                   # end of Density call
+)                       # end of pack call
+```
+
+- `density = 2.0` — every mass doubles, and the mass unit is the mean mass, which doubles with them, so the packing is unchanged.
+- The density sets the mass contrast between sizes; its value only sets the unit.
 
 ## Example
 

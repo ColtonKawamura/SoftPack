@@ -21,6 +21,14 @@ time step of the run; it does not change the jamming packing fraction.
 
 *The normal force of the two laws against overlap, with the same stiffness $k$. The Hookean force is linear; the Hertzian one grows as $\delta^{3/2}$, so at the same overlap it is softer, and a packing at the same pressure overlaps more.*
 
+## Call
+
+```julia
+pack(                    # run the packing
+    contact = Hookean()  # linear spring contacts (default)
+)                        # end of pack call
+```
+
 **Default:** `Hookean()`
 
 ## Choices
@@ -29,6 +37,17 @@ time step of the run; it does not change the jamming packing fraction.
 |:---|:---|:---|
 | [`Hookean()`](Hookean.md) | **default** | $f = k\delta$ |
 | [`Hertzian()`](Hertzian.md) |  | $f = k\delta^{3/2}$ |
+
+## Parameter combinations
+
+```julia
+pack(                     # run the packing
+    contact = Hertzian()  # nonlinear f = k delta^3/2 contacts
+)                         # end of pack call
+```
+
+- `contact = Hertzian()` — the force grows as $k\delta^{3/2}$ instead of $k\delta$, the Hertz law for elastic spheres.
+- It changes the units: pressure is $k\,d^{2-D}$ and time is $\sqrt{m\,d^{2-\alpha}/k}$ with $\alpha = 3/2$, instead of the Hookean $\sqrt{m/k}$.
 
 ## Example
 

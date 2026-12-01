@@ -26,6 +26,14 @@ and reappearing on the far side.
 
 *Twelve disks in the box, with a red ring on one of them. The ringed disk leaves the right edge and comes back in on the left; while it straddles the edge it is drawn on both sides, so the frame reads as a window on an infinite medium. Nothing bounces, because there is no wall. The ring is on the disk that crosses an edge most often in this run, not on the one thrown hardest. The packing is frictionless, so no disk carries a rotation marker, and the contact is stiff ($k = 20000$, peak overlap 2.6% of a diameter) so the disks read as hard disks.*
 
+## Call
+
+```julia
+pack(                      # run the packing
+    boundary = Periodic()  # periodic box
+)                          # end of pack call
+```
+
 ## Why it is the default
 
 This is the default because it is the cleanest way to measure bulk jamming: the packing

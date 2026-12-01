@@ -21,6 +21,14 @@ are written to the file even when the remaining ones are what the main datasets 
 `nothing` removes no particle at all, which is useful for debugging a rule or for keeping a
 dilute packing intact.
 
+## Call
+
+```julia
+pack(                          # run the packing
+    rattlers = ContactCount()  # remove particles with too few contacts (default)
+)                              # end of pack call
+```
+
 **Default:** `ContactCount()`
 
 ## Choices
@@ -34,6 +42,40 @@ dilute packing intact.
 | [Your own rule function](custom_rule.md) |  | any function of the packing |
 | `nothing` |  | remove none |
 | [`find_rattlers()`](find_rattlers.md) |  | apply any rule to a finished packing |
+
+## Parameter combinations
+
+```julia
+pack(                        # run the packing
+    rattlers = TwoContact()  # remove two-contact particles
+)                            # end of pack call
+```
+
+- `rattlers = TwoContact()` — every particle with two or fewer contacts is removed, whether or not its friction cones could hold it; see [`TwoContact()`](TwoContact.md).
+
+```julia
+pack(                        # run the packing
+    rattlers = ForceFloor()  # a force threshold instead of a count
+)                            # end of pack call
+```
+
+- `rattlers = ForceFloor()` — a contact carries the particle only if its force exceeds a fraction of the mean; see [`ForceFloor()`](ForceFloor.md).
+
+```julia
+pack(                        # run the packing
+    rattlers = Unresolved()  # unresolved contacts do not count
+)                            # end of pack call
+```
+
+- `rattlers = Unresolved()` — contacts below the convergence tolerance do not count toward the degree; see [`Unresolved()`](Unresolved.md).
+
+```julia
+pack(                   # run the packing
+    rattlers = nothing  # remove no rattlers
+)                       # end of pack call
+```
+
+- `rattlers = nothing` — no particle is removed, so `packing.rattlers` is empty.
 
 ## Example
 

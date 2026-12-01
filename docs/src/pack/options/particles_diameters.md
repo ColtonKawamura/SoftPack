@@ -5,12 +5,12 @@
 Give the diameters themselves instead of drawing them from `particles_size_distribution`.
 By default no list is given and the diameters are drawn from the distribution.
 
-## The call with the default written out
+## Call
 
 ```julia
-pack(                                # run the packing
-    particles_diameters = nothing,   # draw diameters from the size distribution (default)
-)                                    # end of pack call
+pack(                               # run the packing
+    particles_diameters = nothing,  # drawn from the law (default)
+)                                   # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](../index.md).

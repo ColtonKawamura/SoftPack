@@ -14,6 +14,18 @@ function can read them freely; writing to them is possible but unsupported.
 The pressure band is still applied on top of your test: a compression step is accepted
 only when your function returns `true` and the pressure is inside the band.
 
+## Call
+
+```julia
+pack(                      # run the packing
+    convergence = my_test  # your own function of the RunState
+)                          # end of pack call
+```
+
+- `convergence = my_test` — any function of a `RunState` that returns `true` when the packing counts as converged.
+- It is called after every step, and the pressure band is still applied on top of it.
+- A test that never returns `true` runs until `steps_max`.
+
 ## Example
 
 ```julia

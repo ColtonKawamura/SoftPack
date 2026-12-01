@@ -19,42 +19,46 @@ $m_\text{ref} = 1$, so lengths are in $d$, forces in $k\,d$ (Hookean), pressures
 and times in $\tau = \sqrt{m_\text{ref}/k}$ ([Units and length unit](../reference/units.md)). Symbols are defined in
 [Notation](../reference/notation.md).
 
-## The default packing in one call
-
-Every default written out:
+## Call
 
 ```julia
-pack(                                                                # run the packing with every default written out
-    dimension                   = 2,                                 # 2D packing of disks (use 3 for spheres)
-    particles_count             = 256,                               # number of particles
-    particles_size_distribution = Bidisperse(                        # two-diameter mixture
-        diameter_small = 1.0,                                        # small diameter; the length unit
-        diameter_ratio = 1.4,                                        # large diameter divided by small diameter
-        fraction_small = 0.5                                         # number fraction of small particles (50:50)
-    ),                                                               # end of Bidisperse call
-    particles_diameters         = nothing,                           # draw diameters from the distribution, not an explicit list
-    contact                     = Hookean(stiffness = 1.0),          # Hookean contact law, stiffness k = 1
-    friction                    = nothing,                           # frictionless contacts
-    mass                        = EqualMass(1.0),                    # every particle has mass 1
-    target                      = Pressure(1e-4),                    # compress until the contact pressure reaches 1e-4
-    boundary                    = Periodic(),                        # periodic square (2D) or cube (3D) box
-    initial_state               = Dilute(packing_fraction = 0.25),   # random start at packing fraction 0.25, no particles touching
-    protocol                    = IsotropicCompression(              # shrink the box in isotropic steps
-        strain_step = 1e-2                                           # the box side shrinks by 1% in the first step
-    ),                                                               # end of IsotropicCompression call
-    convergence                 = RelativeForce(tolerance = 1e-8),   # stop when net forces are below 1e-8 of the mean contact force
-    pressure_tolerance          = 1e-4,                              # relative pressure tolerance
-    steps_max                   = 10^7,                              # maximum number of steps per call
-    failure_action              = :warn,                             # warn and return the packing if not converged
-    restart_packing             = nothing,                           # start a fresh run, no restart
-    restart_file                = nothing,                           # no periodic saves during the run
-    algorithm                   = FIRE(),                            # FIRE with LAMMPS FIRE 2.0 defaults, no damping, no drag
-    timestep                    = CollisionTime(fraction = 1/50),    # time step is 1/50 of the collision time
-    rattlers                    = ContactCount(cone_test = true),    # remove particles with too few contacts, cone test on
-    seed                        = 1,                                 # random seed
-    snapshots                   = nothing,                           # no snapshots recorded
-    movie                       = nothing,                           # no movie rendered
-)                                                                    # end of pack call
+pack()  # run the packing with every setting at its default
+```
+
+This is the same as calling:
+
+```julia
+pack(                                                               # run the packing with every default written out
+    dimension                   = 2,                                # 2D packing of disks (use 3 for spheres)
+    particles_count             = 256,                              # number of particles
+    particles_size_distribution = Bidisperse(                       # two-diameter mixture
+        diameter_small = 1.0,                                       # small diameter; the length unit
+        diameter_ratio = 1.4,                                       # large diameter divided by small diameter
+        fraction_small = 0.5                                        # number fraction of small particles (50:50)
+    ),                                                              # end of Bidisperse call
+    particles_diameters         = nothing,                          # draw diameters from the distribution, not an explicit list
+    contact                     = Hookean(stiffness = 1.0),         # Hookean contact law, stiffness k = 1
+    friction                    = nothing,                          # frictionless contacts
+    mass                        = EqualMass(1.0),                   # every particle has mass 1
+    target                      = Pressure(1e-4),                   # compress until the contact pressure reaches 1e-4
+    boundary                    = Periodic(),                       # periodic square (2D) or cube (3D) box
+    initial_state               = Dilute(packing_fraction = 0.25),  # random start at packing fraction 0.25, no particles touching
+    protocol                    = IsotropicCompression(             # shrink the box in isotropic steps
+        strain_step = 1e-2                                          # the box side shrinks by 1% in the first step
+    ),                                                              # end of IsotropicCompression call
+    convergence                 = RelativeForce(tolerance = 1e-8),  # stop when net forces are below 1e-8 of the mean contact force
+    pressure_tolerance          = 1e-4,                             # relative pressure tolerance
+    steps_max                   = 10^7,                             # maximum number of steps per call
+    failure_action              = :warn,                            # warn and return the packing if not converged
+    restart_packing             = nothing,                          # start a fresh run, no restart
+    restart_file                = nothing,                          # no periodic saves during the run
+    algorithm                   = FIRE(),                           # FIRE with LAMMPS FIRE 2.0 defaults, no damping, no drag
+    timestep                    = CollisionTime(fraction = 1/50),   # time step is 1/50 of the collision time
+    rattlers                    = ContactCount(cone_test = true),   # remove particles with too few contacts, cone test on
+    seed                        = 1,                                # random seed
+    snapshots                   = nothing,                          # no snapshots recorded
+    movie                       = nothing,                          # no movie rendered
+)                                                                   # end of pack call
 ```
 
 and, for files, `write_packing(path, packing; rattlers_file = false, compression = nothing, overwrite = false)`,

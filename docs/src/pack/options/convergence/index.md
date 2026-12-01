@@ -11,6 +11,14 @@ pressure band: a compression step is accepted only when the test holds *and* the
 is inside the band. A test that never holds runs until `steps_max` and the run reports
 `converged = false`.
 
+## Call
+
+```julia
+pack(                              # run the packing
+    convergence = RelativeForce()  # net forces below a tolerance (default)
+)                                  # end of pack call
+```
+
 **Default:** `RelativeForce()`
 
 ## Choices
@@ -22,6 +30,32 @@ is inside the band. A test that never holds runs until `steps_max` and the run r
 | [`KineticEnergy()`](KineticEnergy.md) |  | the force test plus a mean kinetic energy below `tolerance * P * d^D` |
 | [`RestartTest()`](RestartTest.md) |  | the force test, then that a restart of the packing does not grow back |
 | [Your own test function](custom_test.md) |  | whatever you write, as a function of the `RunState` |
+
+## Parameter combinations
+
+```julia
+pack(                                   # run the packing
+    convergence = LeidenAcceleration()  # accelerations below a tolerance
+)                                       # end of pack call
+```
+
+- `convergence = LeidenAcceleration()` — every acceleration below `tolerance` in reduced units, the criterion of the Leiden frictional packings; see [`LeidenAcceleration()`](LeidenAcceleration.md).
+
+```julia
+pack(                              # run the packing
+    convergence = KineticEnergy()  # force balance plus kinetic energy
+)                                  # end of pack call
+```
+
+- `convergence = KineticEnergy()` — the force test plus a mean kinetic energy below `tolerance * P * d^D`; see [`KineticEnergy()`](KineticEnergy.md).
+
+```julia
+pack(                            # run the packing
+    convergence = RestartTest()  # force balance, then a restart check
+)                                # end of pack call
+```
+
+- `convergence = RestartTest()` — the force test, then a second short relaxation that catches saddles; see [`RestartTest()`](RestartTest.md).
 
 ## Example
 

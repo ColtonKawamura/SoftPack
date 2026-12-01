@@ -19,6 +19,25 @@ cannot be memory-mapped.
 `compression` applies to HDF5 only. With `format = :csv` it is ignored, because the CSV
 path writes text.
 
+## Call
+
+```julia
+write_packing("my_packing.h5", my_packing; compression = :gzip)  # gzip every dataset
+```
+
+- `compression = :gzip` — every HDF5 dataset is gzipped at level 4, which is lossless.
+- A compressed file cannot be memory-mapped, so a reader must decompress a dataset to touch it.
+- `compression` applies to HDF5 only; with `format = :csv` it is ignored.
+
+## Parameter combinations
+
+```julia
+write_packing("my_packing.h5", my_packing; compression = (:gzip, 9))  # gzip at level 9
+```
+
+- `(:gzip, 9)` — the strongest gzip level: a smaller file, and a slower write and read.
+- Level 4, the bare `:gzip`, is the default because it is most of the size for a fraction of the time.
+
 ## Example
 
 ```julia
