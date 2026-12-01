@@ -391,7 +391,10 @@ function axis!(fig::Figure, left::Real, bottom::Real, width::Real, height::Real;
 
     # labels
     isempty(xlabel) || push!(fig.elements, tex_svg(xlabel, L + W / 2, T + H + 33; size = label_size, anchor = "middle"))
-    isempty(ylabel) || push!(fig.elements, tex_svg(ylabel, 14, T + H / 2; size = label_size, anchor = "middle", rotate = -90))
+    # the label sits just left of its own panel, so a two-panel figure gets two labels
+    isempty(ylabel) || push!(fig.elements, tex_svg(ylabel, max(14.0, L - 46), T + H / 2;
+                                                   size = label_size, anchor = "middle",
+                                                   rotate = -90))
     isempty(title) || push!(fig.elements, tex_svg(title, L + W / 2, T - 8; size = title_size, anchor = "middle"))
     return ax
 end

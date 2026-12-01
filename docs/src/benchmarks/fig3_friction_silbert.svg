@@ -31,7 +31,7 @@
 <line x1="81.0" y1="110.83" x2="405.0" y2="110.83" stroke="rgb(225,225,220)" stroke-width="0.7"/>
 <text x="75.0" y="114.33" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.8</tspan></text>
 <rect x="81.0" y="59.5" width="324.0" height="231.0" fill="none" stroke="rgb(60,60,60)" stroke-width="1"/>
-<text x="14.0" y="175.0" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 14.0 175.0)"><tspan font-style="italic">&#x3C6;</tspan></text>
+<text x="35.0" y="175.0" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 35.0 175.0)"><tspan font-style="italic">&#x3C6;</tspan></text>
 <text x="243.0" y="51.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:13.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>2D, </tspan><tspan font-style="italic">P</tspan><tspan> </tspan><tspan>=</tspan><tspan> </tspan><tspan>1</tspan><tspan>0</tspan><tspan dy="-0.42em" font-size="9.36px">&#x2212;</tspan><tspan font-size="9.36px">4</tspan></text>
 <polyline clip-path="url(#clip1)" points="116.12 83.24 183.28 83.88 250.45 87.73 270.67 93.51 297.4 110.19 317.62 124.31 384.78 132.01" fill="none" stroke="rgb(120,120,120)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
 <circle clip-path="url(#clip1)" cx="116.12" cy="83.24" r="2.4" fill="rgb(120,120,120)"/>
@@ -81,7 +81,7 @@
 <text x="75.0" y="426.82" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>6</tspan></text>
 <rect x="81.0" y="399.0" width="324.0" height="231.0" fill="none" stroke="rgb(60,60,60)" stroke-width="1"/>
 <text x="243.0" y="663.0" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle"><tspan font-style="italic">&#x3BC;</tspan></text>
-<text x="14.0" y="514.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 14.0 514.5)"><tspan font-style="italic">z</tspan></text>
+<text x="35.0" y="514.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 35.0 514.5)"><tspan font-style="italic">z</tspan></text>
 <polyline clip-path="url(#clip2)" points="116.12 553.41 183.28 554.01 250.45 561.31 270.67 569.82 297.4 596.57 317.62 611.16 384.78 607.51" fill="none" stroke="rgb(120,120,120)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
 <circle clip-path="url(#clip2)" cx="116.12" cy="553.41" r="2.4" fill="rgb(120,120,120)"/>
 <circle clip-path="url(#clip2)" cx="183.28" cy="554.01" r="2.4" fill="rgb(120,120,120)"/>
@@ -126,7 +126,7 @@
 <line x1="517.5" y1="110.83" x2="841.5" y2="110.83" stroke="rgb(225,225,220)" stroke-width="0.7"/>
 <text x="511.5" y="114.33" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.8</tspan></text>
 <rect x="517.5" y="59.5" width="324.0" height="231.0" fill="none" stroke="rgb(60,60,60)" stroke-width="1"/>
-<text x="14.0" y="175.0" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 14.0 175.0)"><tspan font-style="italic">&#x3C6;</tspan></text>
+<text x="471.5" y="175.0" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 471.5 175.0)"><tspan font-style="italic">&#x3C6;</tspan></text>
 <text x="679.5" y="51.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:13.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>3D, </tspan><tspan font-style="italic">P</tspan><tspan> </tspan><tspan>=</tspan><tspan> </tspan><tspan>1</tspan><tspan>0</tspan><tspan dy="-0.42em" font-size="9.36px">&#x2212;</tspan><tspan font-size="9.36px">4</tspan></text>
 <polyline clip-path="url(#clip3)" points="552.62 214.78 619.78 217.35 686.95 230.18 707.17 242.38 733.9 255.85 754.12 267.4 821.28 275.1" fill="none" stroke="rgb(120,120,120)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
 <circle clip-path="url(#clip3)" cx="552.62" cy="214.78" r="2.4" fill="rgb(120,120,120)"/>
@@ -174,7 +174,7 @@
 <text x="511.5" y="426.82" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>6</tspan></text>
 <rect x="517.5" y="399.0" width="324.0" height="231.0" fill="none" stroke="rgb(60,60,60)" stroke-width="1"/>
 <text x="679.5" y="663.0" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle"><tspan font-style="italic">&#x3BC;</tspan></text>
-<text x="14.0" y="514.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 14.0 514.5)"><tspan font-style="italic">z</tspan></text>
+<text x="471.5" y="514.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 471.5 514.5)"><tspan font-style="italic">z</tspan></text>
 <polyline clip-path="url(#clip4)" points="552.62 427.57 619.78 437.91 686.95 473.77 707.17 508.42 733.9 531.52 754.12 546.11 821.28 552.19" fill="none" stroke="rgb(120,120,120)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
 <circle clip-path="url(#clip4)" cx="552.62" cy="427.57" r="2.4" fill="rgb(120,120,120)"/>
 <circle clip-path="url(#clip4)" cx="619.78" cy="437.91" r="2.4" fill="rgb(120,120,120)"/>
