@@ -39,9 +39,9 @@ the literature values $\varphi_J \approx 0.84$ and $z_J = 4$ [OHern2003].
 |:---|:---|:---|:---|:---|
 | Jamming fraction | 2D bidisperse, Hookean | 0.8408 | 0.842 [OHern2003] | finite-size offset, 0.001 |
 | Jamming fraction | 3D bidisperse, Hookean | 0.6434 | 0.648 [OHern2003] | finite-size offset, 0.005 |
-| Pressure exponent | 2D Hookean | 1.04 | 1.01 [OHern2003] | within 3 per cent |
-| Pressure exponent | 2D Hertzian | 1.52 | 1.50 [OHern2003] | within 2 per cent |
-| Pressure exponent | 3D Hookean | 0.97 | 1.03 [OHern2003] | within 6 per cent |
+| Pressure exponent | 2D Hookean | 1.04 | 1.01 [OHern2003] | within 3 percent |
+| Pressure exponent | 2D Hertzian | 1.52 | 1.50 [OHern2003] | within 2 percent |
+| Pressure exponent | 3D Hookean | 0.97 | 1.03 [OHern2003] | within 6 percent |
 | Pressure exponent | 3D Hertzian | 1.32 | 1.51 [OHern2003] | noisy, see below |
 | Coordination exponent | 2D, Hookean / Hertzian | 0.51 / 0.56 | 0.49 / 0.48 [OHern2003] | within 0.08 |
 | Coordination exponent | 3D, Hookean / Hertzian | 0.49 / 0.45 | 0.47 / 0.49 [OHern2003] | within 0.04 |

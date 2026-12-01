@@ -7,13 +7,13 @@
 ## How
 
 - Every run takes a fixed 20000 steps, so this is cost per step, not the step count a run happens to need.
-- Every number is the **median of 3 runs**. Single runs on this machine moved by tens of per cent between repeats, which is the same size as the effect being measured; the first version of this file quoted unrepeated numbers and its conclusion flipped between runs.
+- Every number is the **median of 3 runs**. Single runs on this machine moved by tens of percent between repeats, which is the same size as the effect being measured; the first version of this file quoted unrepeated numbers and its conclusion flipped between runs.
 - Each thread count is measured **in its own process**: inside a 4-thread process, `threads = 2` still shares the scheduler.
 - `threads = n` splits the pair list into `n` contiguous chunks, each summed into its own buffers, added back in chunk order. A threaded run is reproducible at its own count; it is not bit for bit what a single-threaded run produced, which is why `threads = 1` is the default and a run keeps its count across a restart.
 
 ## Cost per step
 
-| D | N | serial (us/step) | 4 threads (us/step) | speedup | delta phi |
+| D | N | serial (µs/step) | 4 threads (µs/step) | speedup | delta phi |
 |---|---|---|---|---|---|
 | 2 | 1024 | 34.0 | 55.7 | 0.61 | +0.0085 |
 | 2 | 4096 | 145.8 | 156.6 | 0.93 | +0.0000 |
@@ -25,14 +25,14 @@
 
 2D, 4096 disks, 20000 steps, median of 3 runs per count:
 
-| threads | us/step | speedup against serial |
+| threads | µs/step | speedup against serial |
 |---|---|---|
 | 1 | 156.4 | 1.00x |
 | 2 | 169.5 | 0.92x |
 | 4 | 164.2 | 0.95x |
 | 8 | 279.5 | 0.56x |
 
-Best measured count is 1 threads at 1.00x serial.
+Best measured count is one thread at 1.00x serial.
 
 ## Where the ceiling is
 

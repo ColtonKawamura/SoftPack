@@ -954,14 +954,22 @@ and adds the buffers back in chunk order.
   above the pool is clamped to it. The pool is fixed when the process starts, so
   `threads` asks about the machine rather than about the physics. **SoftPack choice.**
 
+- The literal's type picks the reading, not its value: an `Int` is a count (`0` for the
+  whole pool) and a `Float64` is a fraction of the pool, so `threads = 1.0` is the whole
+  pool and `threads = 4.0` is an error rather than four threads. A fraction resolves by
+  rounding to the nearest count, with a tie to the even count and a floor of one: `0.5`
+  of a 1-thread Julia is 1, of three is 2, and of five is 2. **SoftPack choice**: the
+  floor keeps a single-threaded machine working, and the tie goes to the even count
+  because the package uses Julia's own `round` rather than a second rounding rule.
+
 - Why chunk order rather than atomic adds: a threaded run then reproduces itself at a
   fixed thread count, bit for bit, because the chunks and the order of the additions are
   fixed. Different counts differ in the last bits, and in a chaotic trajectory that
   becomes a different packing, so the count is part of the run: it is recorded in the file
   and cannot change on a restart. **SoftPack choice.**
 - Measured (`benchmarks/threading.md`, medians of three runs, each count in its own
-  process): a speedup of 0.61x to 1.16x, i.e. **64 per cent longer** at 1024 disks and
-  **14 per cent shorter** at 16384 disks and at 4096 spheres. A short pair list is mostly
+  process): a speedup of 0.61x to 1.16x, i.e. **64 percent longer** at 1024 disks and
+  **14 percent shorter** at 16384 disks and at 4096 spheres. A short pair list is mostly
   task overhead; a long one runs out of memory bandwidth before it runs out of cores.
   **SoftPack note**: the switch is there because it is the only knob that helps at large
   N, not because it pays everywhere, and the honest headline is the cost per step
@@ -1695,7 +1703,7 @@ short one, and they are returned as `packing.trace`.
   existed).
 - **SoftPack choice**: no keyword. A figure needs the history of the run that produced the
   numbers beside it, so switching it off would only be a way to make a page unreproducible;
-  $N$-dependent cost is 0.4 per cent of a step and the buffer is capped.
+  $N$-dependent cost is 0.4 percent of a step and the buffer is capped.
 - **SoftPack choice**: 20 steps, because a compression trial is hundreds to thousands of
   steps long and a coarser sampling loses the sawtooth the pages explain.
 - Source: the maintainer (Nov 30 2026), that every figure on the docs site must come from

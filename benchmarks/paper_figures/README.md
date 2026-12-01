@@ -36,7 +36,7 @@ Published values are O'Hern et al., Phys. Rev. E 68, 011306 (2003), Table I; the
 
 **Reading the table.**
 
-- The pressure exponent is the main test. Hookean gives 1.04 and 0.97 against 1.01 and 1.03; Hertzian gives 1.52 and 1.32 against 1.50 and 1.51. The 3D Hertzian number is the only one outside 10 per cent, and its fit window contains only three points (the N = 512 packing fraction scatters by more than the signal below P = 1e-4); the 2D Hertzian fit, with the same physics and better statistics, is exact.
+- The pressure exponent is the main test. Hookean gives 1.04 and 0.97 against 1.01 and 1.03; Hertzian gives 1.52 and 1.32 against 1.50 and 1.51. The 3D Hertzian number is the only one outside 10 percent, and its fit window contains only three points (the N = 512 packing fraction scatters by more than the signal below P = 1e-4); the 2D Hertzian fit, with the same physics and better statistics, is exact.
 - The coordination exponent is 0.51 and 0.56 in 2D and 0.49 and 0.45 in 3D against 0.47-0.49 in the paper. The 2D Hertzian 0.56 is the largest deviation; it comes from the three points at the smallest `phi - phi_c`, where `z - z_c` is 0.1-0.4.
 - `phi_c` is 0.001-0.005 below the paper's infinite-size value in every case, which is the expected finite-size direction: O'Hern's own peak position `phi_0(N)` approaches `phi*` from below (their Fig. 8), and N = 512-1024 is not the thermodynamic limit.
 - `p0` is not a dimensionless invariant: it carries the stiffness convention and the value chosen for `phi_c`. SoftPack's single-k convention makes every pair as stiff as a small-small pair, while O'Hern's `epsilon / sigma_ij^alpha` makes a large-large contact softer by `1/1.4^2 = 0.51` for Hookean contacts. That explains the 1.4x offset in the two 2D rows. The exponent is the transportable comparison.
@@ -82,7 +82,7 @@ Published values are Silbert, Soft Matter 6, 2918 (2010), Table I.
 
 ## Conclusion
 
-SoftPack reproduces the published figures at the level the papers define them: the jamming packing fractions to 0.001-0.005 at these sizes, the isostatic coordination numbers to 0.1, the pressure exponent to 10 per cent (the 3D Hertzian point being the noisiest), and the coordination exponent to about 15 per cent. The differences that remain are the documented stiffness convention and the difference between compression and decompression protocols. No code defect was found in the packing statistics.
+SoftPack reproduces the published figures at the level the papers define them: the jamming packing fractions to 0.001-0.005 at these sizes, the isostatic coordination numbers to 0.1, the pressure exponent to 10 percent (the 3D Hertzian point being the noisiest), and the coordination exponent to about 15 percent. The differences that remain are the documented stiffness convention and the difference between compression and decompression protocols. No code defect was found in the packing statistics.
 
 ## Reproduction
 

@@ -36,7 +36,7 @@ the published slopes 1.0 and 1.5.*
 | 3 | Hookean | 512 | 0.6434 | 0.648 | 0.97 | 1.03 | 0.49 | 0.47 |
 | 3 | Hertzian | 512 | 0.6443 | 0.648 | 1.32 | 1.51 | 0.45 | 0.49 |
 
-The 2D exponents reproduce the paper to a few per cent. The 3D Hertzian pressure exponent
+The 2D exponents reproduce the paper to a few percent. The 3D Hertzian pressure exponent
 is the noisiest number: the $N = 512$ packing fraction scatters by $0.002$ to $0.004$
 between seeds, and the fit window then contains only three points. It is quoted as
 $1.3 \pm 0.2$, not as a precise value.

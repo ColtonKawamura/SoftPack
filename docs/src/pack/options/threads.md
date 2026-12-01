@@ -2,37 +2,97 @@
 
 *Up:* [Available options](index.md)
 
-How many threads the pair loop runs on.
+How many threads the pair loop runs on. Julia fixes the size of its thread pool when the
+process starts, so this setting is a request about the machine, not about the physics.
 
 ```julia
-pack(threads = 1)     # default: one thread
-pack(threads = 8)     # the pair list split eight ways
+pack(threads = 1)      # default: one thread, the pair loop serial
+pack(threads = 8)      # eight threads, if this Julia has at least eight
+pack(threads = 0.5)    # half of whatever this Julia has
 ```
 
-- `threads = 1` **(default)** — the pair loop runs serially, and a packing is bit for bit
-  what any earlier single-threaded run produced.
-- `threads = 0` — every thread this Julia was started with.
-- `threads = 0.25` — that fraction of them (rounded, at least one). A fraction is how you
-  ask for "half this machine" without knowing how many cores it has.
-- `threads = n` — the neighbor list is split into `n` contiguous chunks, each summed into
-  its own force, torque and contact buffers, and the buffers are added back in chunk
-  order. That order is what makes a threaded run reproduce itself at a fixed count; a
-  different count differs in the last bits, and in a chaotic trajectory the last bits
-  become a different packing.
+**Default:** `1`
+
+## Options
+
+A whole number is a count of threads; a decimal is a fraction of the pool.
+
+| Value | Meaning |
+|:---|:---|
+| `1` **(default)** | one thread: the pair loop runs serially, and a packing is bit for bit what any earlier single-threaded run produced |
+| `0` | every thread the pool has |
+| any other whole number | that many threads, clamped to the pool |
+| a decimal in `(0, 1]` | that fraction of the pool, rounded to a whole number of threads, never below one |
+| anything else | an error, raised before the run starts |
+
+`pack(threads = n)` with `n > 1` splits the neighbor list into `n` contiguous chunks,
+gives each chunk its own force, torque and contact buffers, and adds the buffers back in
+chunk order. That order is what makes a threaded run reproduce itself at a fixed count; a
+different count differs in the last bits, and in a chaotic trajectory the last bits become
+a different packing.
+
+## Fraction or count
+
+The type of the literal decides what it means, not its value: `4` is four threads on every
+machine, while `0.5` is half of whatever this machine has. The same setting, resolved on
+three machines:
+
+| you write | it means | 1-thread Julia | 4-thread Julia | 48-thread Julia |
+|:---|:---|:---|:---|:---|
+| `threads = 0` | the whole pool | 1 | 4 | 48 |
+| `threads = 4` | four threads | 1 | 4 | 4 |
+| `threads = 8` | eight threads | 1 | 4 | 8 |
+| `threads = 0.25` | a quarter of the pool | 1 | 1 | 12 |
+| `threads = 0.5` | half the pool | 1 | 2 | 24 |
+| `threads = 1.0` | the whole pool, not one thread | 1 | 4 | 48 |
+| `threads = 0.0` | an error: a fraction lies in `(0, 1]`, which excludes 0 | — | — | — |
+| `threads = 4.0` | an error: a decimal is a fraction, and 4.0 is not one | — | — | — |
+| `threads = -1` | an error: a count is 0 or more | — | — | — |
+
+A count is what you want when the run must use a number you can name and the file must
+record it; a fraction is how you ask for "half this machine" without knowing how many cores
+it has. Both are resolved to a count before the run, and it is the resolved count that the
+file records.
+
+## How a fraction resolves
+
+A fraction becomes a whole number of threads by rounding to the nearest count, with a tie
+going to the even count, and with a floor of one. Julia's `round` sends `0.5` of one thread
+to `0`, which the floor turns back into the only thread there is; it sends `0.5` of five to
+`2`, because `2.5` rounds to the even `2`. The fractions in common use, on pools from one
+thread to 48:
+
+| pool | `0.1` | `0.25` | `0.5` | `0.75` | `1.0` |
+|:---|:---|:---|:---|:---|:---|
+| 1 | 1 | 1 | 1 | 1 | 1 |
+| 2 | 1 | 1 | 1 | 2 | 2 |
+| 3 | 1 | 1 | 2 | 2 | 3 |
+| 4 | 1 | 1 | 2 | 3 | 4 |
+| 5 | 1 | 1 | 2 | 4 | 5 |
+| 48 | 5 | 12 | 24 | 36 | 48 |
+
+## Edge cases
+
+- **A pool of one.** Every setting resolves to 1, so the run is serial; asking for `0.5` is
+  not an error, it is rounded up to the only thread there is.
+- **A count above the pool.** It is clamped to the pool rather than refused, because the
+  pool cannot grow once the process has started: `threads = 8` on a 4-thread Julia runs 4.
+- **A decimal is always a fraction.** `threads = 1.0` is the whole pool, not one thread, and
+  `threads = 4.0` raises an error instead of meaning four.
+- **Zero is two settings.** The whole number `0` means the whole pool; the decimal `0.0` is
+  outside `(0, 1]` and raises.
 
 ## How the number is chosen
 
-Julia fixes its thread pool when the process starts, so nothing at run time can create
-threads. The pool is set by `julia -t N`, by `julia -t auto` (one per core), or by the
+The pool is set by `julia -t N`, by `julia -t auto` (one per core), or by the
 `JULIA_NUM_THREADS` environment variable; `available_threads()` reports it, and
 
 ```julia
 pack(threads = round(Int, 0.5 * available_threads()))
 ```
 
-is the same thing as `threads = 0.5` spelled out. A count larger than the pool is clamped
-to the pool rather than refused, because it is a request about the machine rather than
-about the physics.
+is the same thing as `threads = 0.5` spelled out, except that the explicit form cannot fall
+below one thread on a single-thread Julia.
 
 Because the *resolved* count is part of the run, it is what the file records, and a restart
 reuses it: `threads = 0.5` on a 48-core machine and a restart on a 4-core one still resume
@@ -41,23 +101,24 @@ with the count the trajectory was made under.
 ## What it is worth
 
 Medians of three runs, each thread count measured in its own process, on one M-series Mac
-that was also running other work:
+that was also running other work. Every run took a fixed 20000 steps, so the columns are
+microseconds (µs) per step, the cost of one force evaluation:
 
-| case | serial | 4 threads | speedup |
-|---|---|---|---|
-| 2D, 1024 disks | 34.0 us/step | 55.7 | 0.61 |
+| case | serial (µs/step) | 4 threads (µs/step) | speedup |
+|:---|:---|:---|:---|
+| 2D, 1024 disks | 34.0 | 55.7 | 0.61 |
 | 2D, 4096 | 145.8 | 156.6 | 0.93 |
 | 2D, 16384 | 606.6 | 522.9 | 1.16 |
 | 3D, 512 spheres | 37.4 | 56.9 | 0.66 |
 | 3D, 4096 | 353.4 | 305.2 | 1.16 |
 
 Threading is not free either way, and it is worth stating on wall time rather than as a
-ratio: at 1024 disks four threads take **64 per cent longer**, and at 16384 disks and 4096
-spheres they take **14 per cent less**. Small systems lose because the pair list is short
+ratio: at 1024 disks four threads take **64 percent longer**, and at 16384 disks and 4096
+spheres they take **14 percent less**. Small systems lose because the pair list is short
 and the per-evaluation bookkeeping dominates; large ones gain slowly because the loop runs
-out of memory bandwidth before it runs out of cores. The sweep over thread counts at 4096 disks peaks at one thread; eight
-is half speed, because this machine's cores are of two kinds. It is a switch for large
-systems, not a default.
+out of memory bandwidth before it runs out of cores. The sweep over thread counts at 4096
+disks peaks at one thread; eight is half speed, because this machine's cores are of two
+kinds. It is a switch for large systems, not a default.
 
 What does not depend on the thread count is the cost per step, which grows as $N^{1.03}$:
 one $10^5$-particle run is about an hour of force evaluation per $10^6$ steps, so a single
@@ -65,3 +126,15 @@ packing at that size is reachable and a twenty-seed ensemble is not.
 
 Details: [Benchmarks](../../benchmarks/index.md), with the raw table in
 `benchmarks/threading.md`.
+
+## Example
+
+```julia
+using SoftPack                    # load the package
+SoftPack.available_threads()      # threads this Julia has
+packing = pack(                   # run the packing
+    particles_count = 256,        # number of particles
+    threads = 0.5,                # half of the threads
+)                                 # end of pack call
+packing.packing_fraction          # measured packing fraction
+```

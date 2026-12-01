@@ -6,7 +6,7 @@
 #  Every run takes a fixed number of steps, so the comparison is cost per step
 #  rather than the step count a run happens to need. Every number is the median
 #  of three runs: a single run on a machine that is also doing something else
-#  moves by tens of per cent, which is the same size as the effect. A thread
+#  moves by tens of percent, which is the same size as the effect. A thread
 #  count is measured in its own process, because inside a four-thread process
 #  `threads = 2` still shares the scheduler.
 #
@@ -24,6 +24,9 @@ const CASES = [(2, 1024), (2, 4096), (2, 16384), (3, 512), (3, 4096)]
 const SWEEP_CASE = (2, 4096)
 const JULIA = joinpath(Sys.BINDIR, Base.julia_exename())
 const PROJECT = dirname(@__DIR__)
+
+"Thread count as a phrase: `one thread` or `4 threads`."
+thread_word(n::Integer) = n == 1 ? "one thread" : "$n threads"
 
 "Microseconds per step of one run."
 function timed(dimension, count, threads)
@@ -102,7 +105,7 @@ open(OUT, "w") do io
     println(io, "- Every run takes a fixed ", STEPS, " steps, so this is cost per step, ",
             "not the step count a run happens to need.")
     println(io, "- Every number is the **median of ", REPEATS, " runs**. Single runs on ",
-            "this machine moved by tens of per cent between repeats, which is the same ",
+            "this machine moved by tens of percent between repeats, which is the same ",
             "size as the effect being measured; the first version of this file quoted ",
             "unrepeated numbers and its conclusion flipped between runs.")
     println(io, "- Each thread count is measured **in its own process**: inside a ",
@@ -115,7 +118,7 @@ open(OUT, "w") do io
     println(io)
     println(io, "## Cost per step")
     println(io)
-    println(io, "| D | N | serial (us/step) | ", workers, " threads (us/step) | speedup | ",
+    println(io, "| D | N | serial (µs/step) | ", workers, " threads (µs/step) | speedup | ",
             "delta phi |")
     println(io, "|---|---|---|---|---|---|")
     for row in rows
@@ -128,14 +131,14 @@ open(OUT, "w") do io
     @printf(io, "2D, %d disks, %d steps, median of %d runs per count:\n", SWEEP_CASE[2],
             STEPS, REPEATS)
     println(io)
-    println(io, "| threads | us/step | speedup against serial |")
+    println(io, "| threads | µs/step | speedup against serial |")
     println(io, "|---|---|---|")
     for entry in sweep
         @printf(io, "| %d | %.1f | %.2fx |\n", entry.threads, entry.per_step,
                 serial_sweep / entry.per_step)
     end
     println(io)
-    @printf(io, "Best measured count is %d threads at %.2fx serial.\n", best.threads,
+    @printf(io, "Best measured count is %s at %.2fx serial.\n", thread_word(best.threads),
             best_speedup)
     println(io)
     println(io, "## Where the ceiling is")
@@ -157,8 +160,8 @@ open(OUT, "w") do io
     println(io)
     @printf(io, "Threading is worth between %.2fx and %.2fx over these cases (mean ",
             minimum(speedups), maximum(speedups))
-    @printf(io, "%.2fx at %d threads), and the thread-count sweep peaks at %d threads.\n",
-            sum(speedups) / length(speedups), workers, best.threads)
+    @printf(io, "%.2fx at %d threads), and the thread-count sweep peaks at %s.\n",
+            sum(speedups) / length(speedups), workers, thread_word(best.threads))
     println(io)
     println(io, "That is well short of the core count, and the reason is the loop itself: ",
             "it moves far more memory than it computes, so it runs out of bandwidth ",
