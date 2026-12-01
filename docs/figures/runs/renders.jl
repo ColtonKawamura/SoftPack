@@ -30,10 +30,11 @@ end
 
 """Draw a finished packing, 2D or 3D, to a PNG at `size` pixels."""
 function still(packing; size::Int = 800, shading::Symbol = :ball,
+               particles_color::Symbol = :auto,
                markers::Union{Bool,Nothing} = nothing, rings = Int[])
     ppm = joinpath(RENDER_TMP, tempname() * ".ppm")
     SoftPack.render_packing(ppm, packing; size = size, shading = shading, markers = markers,
-                   rings = rings)
+                   particles_color = particles_color, rings = rings)
     return ppm
 end
 
@@ -92,6 +93,18 @@ for (name, draw) in (
            path -> to_png(still(pack(particles_count = 256,
                                      particles_size_distribution = UniformPolydisperse(spread = 0.2),
                                      seed = 1); size = 700), path)),
+    asset!("pack/options/movie/colors.png",
+           path -> begin
+               packing = pack(particles_count = 256,
+                              particles_size_distribution = UniformPolydisperse(spread = 0.2),
+                              seed = 1)
+               pictures = String[]
+               for (label, scheme) in (("auto", :auto), ("species", :species))
+                   push!(pictures, to_png(still(packing; size = 560, particles_color = scheme),
+                                          joinpath(RENDER_TMP, "colors-$(label).png")))
+               end
+               hstack(pictures, path)
+           end),
     asset!("pack/options/initial_state/dilute.png",
            path -> to_png(still(pack(particles_count = 256, steps_max = 1); size = 800), path)),
     asset!("pack/options/rattlers/rattlers.png",

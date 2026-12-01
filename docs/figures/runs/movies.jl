@@ -47,6 +47,11 @@ const JOBS = Dict{String,Function}(
                                       figure_path("pack/options/friction/CundallStrack/rolling_packing_poster.png");
                                       size = 800, every = 250, particles_count = 256,
                                       friction = CundallStrack()),
+    # the required call on the movie page: path and every, every other setting at its default
+    "default_movie" => () -> record("movie/default_movie",
+                                    figure_path("pack/options/movie/default_movie.mp4"),
+                                    figure_path("pack/options/movie/default_movie_poster.png");
+                                    size = 640, every = 500, fps = 25),
     # the small film on the movie page
     "short_movie" => () -> record("movie/short_movie",
                                   figure_path("pack/options/movie/short_movie.mp4"),
