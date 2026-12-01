@@ -15,8 +15,10 @@ removed, seed 1. Every keyword is a field of `PackParams`; the design doc
 
 `pack(restart_packing = path, ...)` continues a run from a file written by `write_packing`
 or a `RestartFile`: every setting is taken from the file and only the run-control ones
-(`steps_max`, `failure_action`, `convergence`, `restart_file`, `snapshots`, `movie`) may
-change (design §6).
+(`steps_max`, `failure_action`, `convergence`, `restart_file`, `snapshots`, `movie`,
+`pressure_tolerance`) may change (design §6). `steps_max` counts steps from the step the
+call starts at, so a restart gets a fresh budget of that many steps counted from the step
+the file stopped at, whether or not the restart passes one.
 
 A run that does not converge warns and returns the packing with `converged = false`
 (`failure_action = :error` throws instead).
@@ -49,12 +51,9 @@ function restart_pack(kwargs)
     isfile(path) || throw(ArgumentError("restart_packing = $(repr(path)) does not exist"))
     stored, system, previous_control, previous, provenance = read_state(path)
     params = merge_restart_settings(stored, kwargs)
-    if !haskey(kwargs, :steps_max)
-        # An omitted steps_max starts a fresh budget counted from the restart (design §6).
-        fields = Dict{Symbol,Any}(name => getfield(params, name) for name in fieldnames(PackParams))
-        fields[:steps_max] = previous_control.step + params.steps_max
-        params = PackParams(; fields...)
-    end
+    # `steps_max` is a budget counted from the step the call starts at (design §6), so an
+    # omitted one keeps the stored value and the resumed call gets that many steps from the
+    # step the run stopped at: the budget is never raised by the steps already spent.
     validate(params)
     timestep = previous.time_step
     control = RunControl(copy(system.positions), system.side, params;

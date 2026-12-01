@@ -770,8 +770,10 @@ packing = pack(restart_packing = "packing.h5")  # continues where it stopped
   be exact, as LAMMPS does: [LAMMPSreadrestart] "Several things can prevent exact
   restarts due to round-off effects, in which case the trajectories in the 2 runs will
   slowly diverge."
-- Only run-control settings may change on a restart: `steps_max` (a new budget,
-  counted from the restart), `failure_action`, `convergence`, `restart_file`,
+- Only run-control settings may change on a restart: `steps_max` (a new budget of that
+  many steps counted from the step the restart stopped at, never a cap on the whole run,
+  so the number stored in the file is a fresh budget for every continuation),
+  `failure_action`, `convergence`, `restart_file`,
   `snapshots` and `movie`, e.g. `pack(restart_packing = "packing.h5", steps_max = 2 * 10^7)`. Any other keyword
   raises an error, because it would change the protocol halfway through and the
   packing would match neither setting. This includes `integrator`: a file written with

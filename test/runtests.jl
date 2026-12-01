@@ -542,6 +542,16 @@ end
             @test continued.converged || continued.stop_reason === :steps_max
             @test continued.positions isa Matrix{Float64}
         end
+        # `steps_max` counts from the step the call starts at, so an omitted one is a fresh
+        # budget on the resumed call, not a cap on the whole run: a run that spent its budget
+        # gets the same budget again and no more (design §6).
+        budget = joinpath(directory, "budget.h5")
+        capped = pack(particles_count = 32, steps_max = 300,
+                      restart_file = RestartFile(budget; every = 300))
+        @test capped.steps == 300
+        @test !capped.converged
+        resumed = pack(restart_packing = budget)
+        @test 0 < resumed.steps - capped.steps <= 300
         # a restart continues the same run, bit for bit (design §6): every field the
         # packing carries has to come back identical, not merely close. The frictional
         # case is the demanding one, because the tangential springs and the sliding
@@ -551,7 +561,9 @@ end
             checkpoint = joinpath(directory, "bitwise_" * tag * ".h5")
             pack(particles_count = 64; steps_max = 10_000, kwargs...,
                  restart_file = RestartFile(checkpoint; every = 10_000))
-            resumed = pack(restart_packing = checkpoint)
+            # the budget is explicit here because the test is about the state, not the cap:
+            # a 10 000-step checkpoint needs more than that to reach the converged packing
+            resumed = pack(restart_packing = checkpoint, steps_max = 2_000_000)
             @test resumed.converged == fresh.converged
             @test resumed.positions == fresh.positions
             @test resumed.diameters == fresh.diameters
@@ -1047,7 +1059,7 @@ end
             path = joinpath(directory, "threads.h5")
             first_run = pack(particles_count = 64, threads = 0.5, steps_max = 10_000)
             write_packing(path, first_run)
-            resumed = pack(restart_packing = path)
+            resumed = pack(restart_packing = path, steps_max = 2_000_000)
             @test resumed.converged == (pack(particles_count = 64,
                                              threads = effective_threads(0.5)).converged)
             @test first_run.settings.threads == 0.5

@@ -6,6 +6,12 @@ The cap on the number of integration steps in one call is a **SoftPack choice**.
 `stop_reason = :steps_max` and `converged = false`, and the packing it has reached is
 returned; `failure_action` decides whether that is a warning or an error.
 
+The count starts at the step the call begins, not at step 0 of the run, so on a restart
+`steps_max` is that many further steps counted from the step the file stopped at: a new
+budget, not a running total. A run resumed with `steps_max = 10^7` may take $10^7$ more
+steps whatever it already spent. Left out of a restart, `steps_max` keeps the value stored
+in the file, which is still a fresh budget counted from the step the restart resumes at.
+
 The cap exists so a run that cannot converge ends instead of running forever. It is not a
 target: a run that converges uses whatever it needs, and the default $10^7$ is high enough
 that a normal run never reaches it. The default packing needs 87,000 steps.
@@ -44,6 +50,7 @@ pack(                 # run the packing
 
 - `steps_max = 10^5` — a tighter budget, so a hard run stops early with `converged = false` and `stop_reason = :steps_max`.
 - With `failure_action = :warn` that returns the packing and a warning instead of throwing.
+- On a restart the same value counts from the step the restart resumes at, so the number stored in the file is a fresh budget for every call that continues from it.
 
 ## Example
 

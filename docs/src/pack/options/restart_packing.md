@@ -14,9 +14,10 @@ exactly where it stopped.
 Only run-control settings may differ from the stored ones: `steps_max`, `failure_action`,
 `convergence`, `restart_file`, `snapshots`, `movie` and `pressure_tolerance`. Any other
 keyword raises an error even when it equals the stored value, because passing it says you
-expect it to do something. An omitted `steps_max` starts a fresh budget
-counted from the restart, and a recording schedule counts `every` from the step the job
-resumed at.
+expect it to do something. `steps_max` counts steps from the step a call starts at, never
+from step 0 of the run, so a restart gets a fresh budget of `steps_max` steps counted from
+the step the file stopped at, whether or not the restart passes one; a recording schedule
+counts `every` from that same step.
 
 A restart is also the clean way to tighten a tolerance: run to $10^{-4}$, then continue to
 $10^{-8}$ without paying for the first part twice.
@@ -78,7 +79,7 @@ using SoftPack                   # load the package
 
 packing = pack(                  # resume the same run
     restart_packing = "run.h5",  # the file the killed job left behind
-    steps_max = 10^7,            # a fresh step budget counted from the restart
+    steps_max = 10^7,            # a fresh 10^7 steps from the restart
 )                                # end of pack call
 packing.converged                # true if the continuation met the stopping test
 ```
