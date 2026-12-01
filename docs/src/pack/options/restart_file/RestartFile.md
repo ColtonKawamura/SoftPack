@@ -12,7 +12,8 @@ milliseconds; a schedule is therefore given as a step interval rather than a sav
 step.
 
 A restart file is the same format as the main file `write_packing` writes, so a packing
-saved at the end of a run can be continued too; the difference is only when the file is
+saved at the end of a run can be continued too, with
+[`restart_packing`](../restart_packing.md); the difference is only when the file is
 written.
 
 ## Call

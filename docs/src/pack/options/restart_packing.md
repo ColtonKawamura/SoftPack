@@ -2,12 +2,14 @@
 
 *Up:* [Available options](index.md)
 
-Continue a run from a file written by `write_packing` or by a `RestartFile` [LAMMPSreadrestart]:
-The stored state is loaded and the run continues from it: the compression state, the FIRE
-counters, the contact history and the settings all come back, so the continuation is the
-same run, not a new one. A restart redoes the compression trial that was in progress from
-the accepted state, which is why continuing a finished packing leaves it unchanged and why
-an interrupted run resumes exactly where it stopped.
+Continue a run from a file written by [`write_packing()`](../../write_packing/index.md), or
+from a [`restart_file`](restart_file/index.md) saved during the run with
+[`RestartFile()`](restart_file/RestartFile.md) [LAMMPSreadrestart]: the stored state is
+loaded and the run continues from it: the compression state, the FIRE counters, the contact
+history and the settings all come back, so the continuation is the same run, not a new one.
+A restart redoes the compression trial that was in progress from the accepted state, which
+is why continuing a finished packing leaves it unchanged and why an interrupted run resumes
+exactly where it stopped.
 
 Only run-control settings may differ from the stored ones: `steps_max`, `failure_action`,
 `convergence`, `restart_file`, `snapshots`, `movie` and `pressure_tolerance`. Any other
@@ -22,9 +24,9 @@ $10^{-8}$ without paying for the first part twice.
 ## Call
 
 ```julia
-pack(                          # run the packing
-    restart_packing = nothing  # start a fresh run (default)
-)                              # end of pack call
+pack(                            # run the packing
+    restart_packing = "run.h5"   # continue the run stored in this file
+)                                # end of pack call
 ```
 
 **Default:** `nothing`
@@ -39,26 +41,50 @@ pack(                          # run the packing
 ## Parameter combinations
 
 ```julia
-pack(                           # run the packing
-    restart_packing = "run.h5"  # continue a run from a file
-)                               # end of pack call
+pack(                                             # run the packing
+    restart_packing = "run.h5",                   # continue the run from this file
+    convergence = RelativeForce(tolerance = 1e-8) # and tighten the force test
+)                                                 # end of pack call
 ```
 
-- `restart_packing = "run.h5"` — continue the run stored in that file, taking every setting from it.
-- Only the run-control keywords may then change: `steps_max`, `failure_action`, `convergence`, `restart_file`, `snapshots`, `movie` and `pressure_tolerance`.
-- Any other keyword that differs from the file raises an error.
+- `convergence = RelativeForce(tolerance = 1e-8)` — the strict force test, so a first submission can stop at a loose $10^{-4}$ and the continuation pays only for the part it needs.
+- Nothing else changes: `restart_packing` keeps the file above, and every other setting comes from that file.
 
 ## Example
+
+### A run that saves a restart file
+
+```julia
+using SoftPack                       # load the package
+
+packing = pack(                      # run the packing the queue starts
+    particles_count = 2000,          # number of particles
+    restart_file = RestartFile(      # save the run state during the run
+        "run.h5",                    # the restart file to write
+        every = 25_000,              # steps between saves
+    ),                               # end of RestartFile call
+    steps_max = 10^7,                # step budget for this submission
+)                                    # end of pack call
+
+# The HPC job hits its wall clock and is killed before it converges.
+# run.h5 holds the last save, 25 000 steps back, so the run continues
+# from there in the next submission instead of starting over.
+```
+
+### Continuing that run
 
 ```julia
 using SoftPack                   # load the package
 
-packing = pack(                  # run the packing
-    restart_packing = "run.h5",  # continue the run from this file
-    steps_max = 10^7,            # fresh step budget
+packing = pack(                  # resume the same run
+    restart_packing = "run.h5",  # the file the killed job left behind
+    steps_max = 10^7,            # a fresh step budget counted from the restart
 )                                # end of pack call
-packing.converged                # true if the run met the stopping test
+packing.converged                # true if the continuation met the stopping test
 ```
+
+- The stored settings come back with the file, so `particles_count`, `target` and the rest are not passed again; passing one raises an error.
+- A file written by [`write_packing()`](../../write_packing/index.md) is the same format, so it continues the same way; the difference is only when the file is written.
 
 ## References
 

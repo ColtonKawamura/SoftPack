@@ -3,7 +3,8 @@
 *Up:* [Available options](../index.md)
 
 Write the full run state to a file during the run [LAMMPSrestart], so a job that is killed can be
-continued from its last save instead of from the start. The file holds everything the
+continued from its last save instead of from the start with
+[`restart_packing`](../restart_packing.md). The file holds everything the
 restart needs: positions, velocities, rotations and spins, the contact history, the
 compression state, the FIRE counters, the settings and the provenance.
 
