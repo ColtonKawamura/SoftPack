@@ -58,7 +58,7 @@ mixture, §3), contact stiffness 1, reference mass $m_\text{ref} = 1$ (§4).
 | FIRE parameters | LAMMPS FIRE 2.0 defaults | any value | 14 |
 | `rattlers` | `ContactCount(cone_test = true)` | `TwoContact()`, `ForceFloor(floor = 1e-3)`, `Unresolved(floor = :tolerance)`, `nothing`, any function | 9 |
 | `seed` | `1` | any integer | 10 |
-| `threads` | `1` | `0` (every thread Julia has), any whole count, or a share of the pool with a fractional part (splits the pair loop) | 7 |
+| `threads` | `1` | `0` (every thread Julia has), any count (a fractional count rounds), or a share of the pool below one (splits the pair loop) | 7 |
 | `snapshots`, `movie` | `nothing` | `Snapshots(every = interval)`, `Movie(path; every = interval)` | 11 |
 | file format (`write_packing`) | HDF5 | CSV | 11 |
 | `write_packing` `rattlers_file` | `false` | `true` | 11 |
@@ -950,23 +950,23 @@ pack(threads = 1)
 into `n` contiguous chunks, gives each chunk its own force, torque and contact buffers,
 and adds the buffers back in chunk order.
 
-- `0` means every thread Julia has; a value with a fractional part is that share of them; a
-  count above the pool is clamped to it. The pool is fixed when the process starts, so
+- `0` means every thread Julia has; below one is that share of them; one or more is a count;
+  a count above the pool is clamped to it. The pool is fixed when the process starts, so
   `threads` asks about the machine rather than about the physics. **SoftPack choice.**
 
-- The *value* picks the reading, never its type: a whole value is a count of threads (`0`
-  for the whole pool) and a value with a fractional part is a share of the pool, so `1` and
-  `1.0` both mean one thread, `0` and `0.0` both mean every thread, and `4.0` means four.
-  A share resolves by rounding to the nearest count, with a tie to the even count and a
-  floor of one: `0.5` of a 1-thread Julia is 1, of three is 2, and of five is 2.
-  **SoftPack choice**: reading the value rather than the type stops two numbers Julia calls
-  equal (`1 == 1.0`) from meaning different runs, and a computed share that lands on exactly
-  `1.0` then does what a reader expects. The floor keeps a single-threaded machine working,
-  and the tie goes to the even count because the package uses Julia's own `round` rather
-  than a second rounding rule.
+- The *value* picks the reading, never its type: below `1` is a share of the pool, `1` and
+  above is a count of threads, so `1` and `1.0` both mean one thread, `0` and `0.0` both
+  mean every thread, and `4.0` means four. Both readings round to a whole number with a tie
+  to the even count, and a share has a floor of one: `1.2` is one thread, `1.5` and `2.5`
+  are two, `2.7` is three, `0.5` of a 1-thread Julia is 1 and of five is 2. **SoftPack
+  choice**: reading the value rather than the type stops two numbers Julia calls equal
+  (`1 == 1.0`) from meaning different runs; rounding a fractional count keeps a computed
+  `threads` from being refused over a half thread; the floor keeps a single-threaded machine
+  working; and the tie goes to the even count because the package uses Julia's own `round`
+  rather than a second rounding rule.
 
-  A value with a fractional part outside `(0, 1)`, a negative count and a non-finite value
-  are rejected before the run, so nothing is silently reinterpreted.
+  A negative or non-finite value is rejected before the run, so nothing is silently
+  reinterpreted.
 
 - Why chunk order rather than atomic adds: a threaded run then reproduces itself at a
   fixed thread count, bit for bit, because the chunks and the order of the additions are

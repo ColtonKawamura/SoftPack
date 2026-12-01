@@ -1015,10 +1015,19 @@ end
     @test effective_threads(10.0 * pool) == pool
     @test_throws ArgumentError pack(threads = -1, particles_count = 8, steps_max = 1)
     @test_throws ArgumentError pack(threads = -1.0, particles_count = 8, steps_max = 1)
-    @test_throws ArgumentError pack(threads = 1.5, particles_count = 8, steps_max = 1)
     # a share small enough to round to nothing still runs one thread
     @test effective_threads(0.5e-3) == 1
     @test_throws ArgumentError pack(threads = -0.5, particles_count = 8, steps_max = 1)
+    # the resolver refuses a negative setting on its own, not only through pack()
+    @test_throws ArgumentError effective_threads(-1)
+    @test_throws ArgumentError effective_threads(-0.5)
+    # one or more is a count, rounded to the nearest whole number, ties to even, and then
+    # clamped to the pool (this test runs with --threads=2, so 2.7 resolves to 2 here)
+    @test effective_threads(1.2) == 1
+    @test effective_threads(1.5) == min(2, pool)
+    @test effective_threads(2.5) == min(2, pool)
+    @test effective_threads(2.7) == min(3, pool)
+    @test effective_threads(10.4 * pool) == pool
     # 1.0 is one thread, so it is the same run as the default
     @test pack(particles_count = 64, threads = 1.0).positions == serial.positions
     # asking for everything is the same run as asking for the pool count

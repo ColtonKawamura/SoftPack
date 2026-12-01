@@ -535,16 +535,20 @@ available_threads() = Threads.nthreads()
     effective_threads(spec) -> Int
 
 What a `threads` setting comes to on this machine. The reading follows the *value*, not
-its type: a whole value is a count of threads (`0` means every thread Julia has, so `1`
-and `1.0` both mean one thread), and a value with a fractional part is that fraction of
-the pool. A count larger than the pool is clamped to the pool, since the pool cannot grow
-at run time.
+its type. Zero means every thread Julia has. A value below one is that share of the pool.
+One or more is a count of threads, rounded to the nearest whole number when it has a
+fractional part (`1.5` is two). So `1` and `1.0` both mean one thread, and a count larger
+than the pool is clamped to it, since the pool cannot grow at run time.
 """
 function effective_threads(spec::Real)
+    spec >= 0 || throw(ArgumentError(
+        "threads must be 0 (every thread Julia has) or more, got $(spec)"))
     pool = Threads.nthreads()
-    isinteger(spec) || return clamp(round(Int, spec * pool), 1, pool)
-    count = Int(spec)
-    return count == 0 ? pool : min(count, pool)
+    if spec < 1
+        isinteger(spec) && return pool                      # 0 is every thread Julia has
+        return clamp(round(Int, spec * pool), 1, pool)      # a share of the pool
+    end
+    return min(max(round(Int, spec), 1), pool)              # a count, rounded if fractional
 end
 
 function not_implemented(setting::AbstractString, value)
@@ -562,14 +566,8 @@ function validate(p::PackParams)
         throw(ArgumentError("dimension must be 2 or 3, got $(p.dimension)"))
     t = p.threads
     isfinite(t) || throw(ArgumentError("threads must be finite, got $(t)"))
-    if isinteger(t)
-        t >= 0 || throw(ArgumentError(
-            "threads must be 0 (every thread Julia has) or more, got $(t)"))
-    else
-        0 < t < 1 || throw(ArgumentError(
-            "a threads value with a fractional part is a share of the pool and must lie " *
-            "in (0, 1), got $(t); use a whole number for a count"))
-    end
+    t >= 0 || throw(ArgumentError(
+        "threads must be 0 (every thread Julia has) or more, got $(t)"))
     if p.particles_diameters === nothing
         p.particles_count >= 2 ||
             throw(ArgumentError("particles_count must be at least 2, got $(p.particles_count)"))

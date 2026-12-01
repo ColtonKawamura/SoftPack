@@ -15,16 +15,17 @@ pack(threads = 0.5)    # half of whatever this Julia has
 
 ## Options
 
-The value decides what it means, whatever its type: a whole value is a count of threads,
-and a value with a fractional part is a share of the pool.
+The value decides what it means, whatever its type: below one is a share of the pool, one
+or more is a count of threads, and a count with a fractional part is rounded to the nearest
+whole number.
 
 | Value | Meaning |
 |:---|:---|
 | `1` **(default)** | one thread: the pair loop runs serially, and a packing is bit for bit what any earlier single-threaded run produced |
 | `0` | every thread the pool has, the same as `0.0` |
-| any other whole value | that many threads, clamped to the pool |
-| a value with a fractional part in `(0, 1)` | that share of the pool, rounded to a whole number of threads, never below one |
-| anything else | an error, raised before the run starts |
+| one or more | that many threads, rounded to a whole number and clamped to the pool |
+| between 0 and 1 | that share of the pool, rounded to a whole number of threads, never below one |
+| a negative or non-finite value | an error, raised before the run starts |
 
 `pack(threads = n)` with `n > 1` splits the neighbor list into `n` contiguous chunks,
 gives each chunk its own force, torque and contact buffers, and adds the buffers back in
@@ -45,21 +46,24 @@ The value decides, not the type: `4` and `4.0` are four threads on every machine
 | `threads = 8` or `8.0` | eight threads | 1 | 4 | 8 |
 | `threads = 0.25` | a quarter of the pool | 1 | 1 | 12 |
 | `threads = 0.5` | half the pool | 1 | 2 | 24 |
-| `threads = 1.5` | an error: a fractional part is a share, and 1.5 is not one | — | — | — |
-| `threads = -1` or `-1.0` | an error: a count is 0 or more | — | — | — |
+| `threads = 0.9` | nine tenths of the pool | 1 | 4 | 43 |
+| `threads = 1.2` | one thread: a count rounds down | 1 | 1 | 1 |
+| `threads = 1.5` | two threads | 1 | 2 | 2 |
+| `threads = 2.7` | three threads: a count rounds up | 1 | 3 | 3 |
+| `threads = -1` or `-0.5` | an error: a negative value is refused | — | — | — |
 
 A count is what you want when the run must use a number you can name and the file must
 record it; a fraction is how you ask for "half this machine" without knowing how many cores
 it has. Both are resolved to a count before the run, and it is the resolved count that the
 file records.
 
-## How a fraction resolves
+## How a value resolves
 
-A fraction becomes a whole number of threads by rounding to the nearest count, with a tie
-going to the even count, and with a floor of one. Julia's `round` sends `0.5` of one thread
-to `0`, which the floor turns back into the only thread there is; it sends `0.5` of five to
-`2`, because `2.5` rounds to the even `2`. The fractions in common use, on pools from one
-thread to 48:
+Both readings round to a whole number of threads, a tie going to the even number, so
+`1.5` is two threads and `2.5` is two as well. A share has a floor of one: Julia's `round`
+sends `0.5` of one thread to `0`, which the floor turns back into the only thread there is,
+and it sends `0.5` of five to `2`. The shares in common use, on pools from one thread to
+48:
 
 | pool | `0.1` | `0.25` | `0.5` | `0.75` | `1.0` |
 |:---|:---|:---|:---|:---|:---|
@@ -79,9 +83,10 @@ thread to 48:
 - **The type never matters.** `1` and `1.0` both mean one thread, `4` and `4.0` both mean
   four, and `0` and `0.0` both mean the whole pool, so a computed share that lands on exactly
   `1.0` does not quietly become every thread.
-- **A fractional part that is not a share.** `threads = 1.5` raises, because a value with a
-  fractional part is read as a share of the pool and 1.5 is not one; `-1` and `-0.5` raise
-  too.
+- **A fractional count rounds.** `threads = 1.5` is two threads and `2.7` is three, never an
+  error; a tie goes to the even number, so `2.5` is two.
+- **A negative value raises.** `-1` and `-0.5` are refused before the run, as is a non-finite
+  value: threads are subtracted from nobody's wall time.
 
 ## How the number is chosen
 
