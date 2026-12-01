@@ -49,6 +49,25 @@ julia --project=. docs/figures/run_all.jl      # every pack() run, about 30 minu
 | `pack/options/convergence/criterion-leiden.svg` | `convergence/LeidenAcceleration.md` | `runs/criteria.jl` | `criterion_leiden.csv` | `fig_criteria.jl` |
 | `pack/options/mass/mass.svg` | `mass/index.md`, `mass/EqualMass.md`, `mass/Density.md` | `runs/mass.jl` | `mass.csv`, `mass_mixture.csv` | `fig_mass.jl` |
 
+## What every figure has to say for itself
+
+The caption is not the only place the point is allowed to live. A reader who looks at the
+figure alone must be able to see what it shows, so a figure carries its own words:
+
+- **A dashed line is never anonymous.** A threshold, a tolerance band or a reference level is
+  drawn with `threshold!`, which names it twice: an entry in the legend with its own dash
+  pattern, and a short label at the line's end, placed wherever (`note_at`) the curve is not.
+- **A feature the caption explains gets an arrow and a phrase.** `arrow!` draws the callout
+  and `text!` the words, in the color of the series it points at, and both are placed in
+  panel space the data leaves empty. Every time series spends two decades of y on nothing but
+  headroom for these, which is why its `ylim` reaches above the largest sample.
+- **The words are short and plain**: "run stops at the end", "no drag: the box compresses to
+  $0.84$", "linear: $F \propto \delta$". Symbols stay in `$...$`; the page keeps the sentence.
+- **A legend box is sized to its labels.** `legend!` measures the typeset label with
+  `text_width`, so a long name grows the box instead of running out of it. The box goes in the
+  corner or the fraction (`at`) the script picks, because only the script knows where the data
+  is. Test it in a browser: no `<text>` may cross a `rect.legend-box` or the canvas edge.
+
 The run scripts sample `packing.trace`, which a run records every 20 steps: the step, the
 pressure, the packing fraction, the force residual, the largest reduced acceleration and the
 mean kinetic energy, thinned to 4,000 rows (`DECISIONS.md` §11).

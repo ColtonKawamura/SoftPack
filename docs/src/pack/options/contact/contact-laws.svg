@@ -1,52 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="700.0" height="420.0" viewBox="0 0 700.0 420.0">
+<svg xmlns="http://www.w3.org/2000/svg" width="700.0" height="430.0" viewBox="0 0 700.0 430.0">
 <rect width="100%" height="100%" fill="rgb(255,255,255)"/>
 <defs>
-<clipPath id="clip1"><rect x="98.0" y="33.6" width="574.0" height="319.2"/></clipPath>
+<clipPath id="clip1"><rect x="98.0" y="25.8" width="584.5" height="339.7"/></clipPath>
 </defs>
-<rect x="98.0" y="33.6" width="574.0" height="319.2" fill="rgb(252,252,250)"/>
-<line x1="98.0" y1="352.8" x2="98.0" y2="356.8" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<text x="98.0" y="367.8" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0</tspan></text>
-<line x1="212.8" y1="352.8" x2="212.8" y2="356.8" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="212.8" y1="33.6" x2="212.8" y2="352.8" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="212.8" y="367.8" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.01</tspan></text>
-<line x1="327.6" y1="352.8" x2="327.6" y2="356.8" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="327.6" y1="33.6" x2="327.6" y2="352.8" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="327.6" y="367.8" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.02</tspan></text>
-<line x1="442.4" y1="352.8" x2="442.4" y2="356.8" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="442.4" y1="33.6" x2="442.4" y2="352.8" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="442.4" y="367.8" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.03</tspan></text>
-<line x1="557.2" y1="352.8" x2="557.2" y2="356.8" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="557.2" y1="33.6" x2="557.2" y2="352.8" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="557.2" y="367.8" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.04</tspan></text>
-<line x1="672.0" y1="352.8" x2="672.0" y2="356.8" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="672.0" y1="33.6" x2="672.0" y2="352.8" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="672.0" y="367.8" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.05</tspan></text>
-<line x1="94.0" y1="352.8" x2="98.0" y2="352.8" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<text x="92.0" y="356.3" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0</tspan></text>
-<line x1="94.0" y1="292.0" x2="98.0" y2="292.0" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="98.0" y1="292.0" x2="672.0" y2="292.0" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="92.0" y="295.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.01</tspan></text>
-<line x1="94.0" y1="231.2" x2="98.0" y2="231.2" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="98.0" y1="231.2" x2="672.0" y2="231.2" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="92.0" y="234.7" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.02</tspan></text>
-<line x1="94.0" y1="170.4" x2="98.0" y2="170.4" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="98.0" y1="170.4" x2="672.0" y2="170.4" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="92.0" y="173.9" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.03</tspan></text>
-<line x1="94.0" y1="109.6" x2="98.0" y2="109.6" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="98.0" y1="109.6" x2="672.0" y2="109.6" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="92.0" y="113.1" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.04</tspan></text>
-<line x1="94.0" y1="48.8" x2="98.0" y2="48.8" stroke="rgb(60,60,60)" stroke-width="0.8"/>
-<line x1="98.0" y1="48.8" x2="672.0" y2="48.8" stroke="rgb(225,225,220)" stroke-width="0.7"/>
-<text x="92.0" y="52.3" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.05</tspan></text>
-<rect x="98.0" y="33.6" width="574.0" height="319.2" fill="none" stroke="rgb(60,60,60)" stroke-width="1"/>
-<text x="385.0" y="385.8" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle"><tspan font-style="italic">&#x3B4;</tspan><tspan>&#x2009;</tspan><tspan>/</tspan><tspan>&#x2009;</tspan><tspan font-style="italic">d</tspan></text>
-<text x="52.0" y="193.2" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 52.0 193.2)"><tspan font-style="italic">F</tspan><tspan>&#x2009;</tspan><tspan>/</tspan><tspan>&#x2009;</tspan><tspan>(</tspan><tspan font-style="italic">k</tspan><tspan>&#x2009;</tspan><tspan font-style="italic">d</tspan><tspan>)</tspan></text>
-<polyline clip-path="url(#clip1)" points="98.0 352.8 103.74 349.76 109.48 346.72 115.22 343.68 120.96 340.64 126.7 337.6 132.44 334.56 138.18 331.52 143.92 328.48 149.66 325.44 155.4 322.4 161.14 319.36 166.88 316.32 172.62 313.28 178.36 310.24 184.1 307.2 189.84 304.16 195.58 301.12 201.32 298.08 207.06 295.04 212.8 292.0 218.54 288.96 224.28 285.92 230.02 282.88 235.76 279.84 241.5 276.8 247.24 273.76 252.98 270.72 258.72 267.68 264.46 264.64 270.2 261.6 275.94 258.56 281.68 255.52 287.42 252.48 293.16 249.44 298.9 246.4 304.64 243.36 310.38 240.32 316.12 237.28 321.86 234.24 327.6 231.2 333.34 228.16 339.08 225.12 344.82 222.08 350.56 219.04 356.3 216.0 362.04 212.96 367.78 209.92 373.52 206.88 379.26 203.84 385.0 200.8 390.74 197.76 396.48 194.72 402.22 191.68 407.96 188.64 413.7 185.6 419.44 182.56 425.18 179.52 430.92 176.48 436.66 173.44 442.4 170.4 448.14 167.36 453.88 164.32 459.62 161.28 465.36 158.24 471.1 155.2 476.84 152.16 482.58 149.12 488.32 146.08 494.06 143.04 499.8 140.0 505.54 136.96 511.28 133.92 517.02 130.88 522.76 127.84 528.5 124.8 534.24 121.76 539.98 118.72 545.72 115.68 551.46 112.64 557.2 109.6 562.94 106.56 568.68 103.52 574.42 100.48 580.16 97.44 585.9 94.4 591.64 91.36 597.38 88.32 603.12 85.28 608.86 82.24 614.6 79.2 620.34 76.16 626.08 73.12 631.82 70.08 637.56 67.04 643.3 64.0 649.04 60.96 654.78 57.92 660.52 54.88 666.26 51.84 672.0 48.8" fill="none" stroke="rgb(70,130,180)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline clip-path="url(#clip1)" points="98.0 352.8 103.74 352.73 109.48 352.61 115.22 352.45 120.96 352.26 126.7 352.04 132.44 351.8 138.18 351.54 143.92 351.26 149.66 350.96 155.4 350.65 161.14 350.32 166.88 349.97 172.62 349.61 178.36 349.24 184.1 348.85 189.84 348.45 195.58 348.04 201.32 347.61 207.06 347.17 212.8 346.72 218.54 346.26 224.28 345.79 230.02 345.3 235.76 344.81 241.5 344.3 247.24 343.79 252.98 343.26 258.72 342.73 264.46 342.18 270.2 341.63 275.94 341.07 281.68 340.49 287.42 339.91 293.16 339.32 298.9 338.72 304.64 338.12 310.38 337.5 316.12 336.88 321.86 336.24 327.6 335.6 333.34 334.95 339.08 334.3 344.82 333.63 350.56 332.96 356.3 332.28 362.04 331.59 367.78 330.9 373.52 330.19 379.26 329.48 385.0 328.77 390.74 328.04 396.48 327.31 402.22 326.57 407.96 325.83 413.7 325.07 419.44 324.31 425.18 323.55 430.92 322.77 436.66 321.99 442.4 321.21 448.14 320.41 453.88 319.61 459.62 318.81 465.36 318.0 471.1 317.18 476.84 316.35 482.58 315.52 488.32 314.68 494.06 313.84 499.8 312.99 505.54 312.13 511.28 311.27 517.02 310.4 522.76 309.53 528.5 308.65 534.24 307.76 539.98 306.87 545.72 305.97 551.46 305.07 557.2 304.16 562.94 303.25 568.68 302.32 574.42 301.4 580.16 300.47 585.9 299.53 591.64 298.59 597.38 297.64 603.12 296.68 608.86 295.73 614.6 294.76 620.34 293.79 626.08 292.82 631.82 291.83 637.56 290.85 643.3 289.86 649.04 288.86 654.78 287.86 660.52 286.85 666.26 285.84 672.0 284.82" fill="none" stroke="rgb(235,145,60)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
-<rect class="legend-box" x="593.2" y="39.6" width="72.8" height="39.0" fill="rgb(252,252,250)" fill-opacity="0.92" stroke="rgb(210,210,205)" stroke-width="0.6"/>
-<line x1="599.2" y1="53.1" x2="617.2" y2="53.1" stroke="rgb(70,130,180)" stroke-width="1.8"/>
-<text x="622.2" y="56.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan>Hookean</tspan></text>
-<line x1="599.2" y1="68.1" x2="617.2" y2="68.1" stroke="rgb(235,145,60)" stroke-width="1.8"/>
-<text x="622.2" y="71.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan>Hertzian</tspan></text>
+<rect x="98.0" y="25.8" width="584.5" height="339.7" fill="rgb(252,252,250)"/>
+<line x1="98.0" y1="365.5" x2="98.0" y2="369.5" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<text x="98.0" y="380.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0</tspan></text>
+<line x1="214.9" y1="365.5" x2="214.9" y2="369.5" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="214.9" y1="25.8" x2="214.9" y2="365.5" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="214.9" y="380.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.01</tspan></text>
+<line x1="331.8" y1="365.5" x2="331.8" y2="369.5" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="331.8" y1="25.8" x2="331.8" y2="365.5" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="331.8" y="380.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.02</tspan></text>
+<line x1="448.7" y1="365.5" x2="448.7" y2="369.5" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="448.7" y1="25.8" x2="448.7" y2="365.5" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="448.7" y="380.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.03</tspan></text>
+<line x1="565.6" y1="365.5" x2="565.6" y2="369.5" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="565.6" y1="25.8" x2="565.6" y2="365.5" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="565.6" y="380.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.04</tspan></text>
+<line x1="682.5" y1="365.5" x2="682.5" y2="369.5" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="682.5" y1="25.8" x2="682.5" y2="365.5" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="682.5" y="380.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>0.05</tspan></text>
+<line x1="94.0" y1="365.5" x2="98.0" y2="365.5" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<text x="92.0" y="369.0" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0</tspan></text>
+<line x1="94.0" y1="300.8" x2="98.0" y2="300.8" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="98.0" y1="300.8" x2="682.5" y2="300.8" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="92.0" y="304.3" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.01</tspan></text>
+<line x1="94.0" y1="236.09" x2="98.0" y2="236.09" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="98.0" y1="236.09" x2="682.5" y2="236.09" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="92.0" y="239.59" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.02</tspan></text>
+<line x1="94.0" y1="171.39" x2="98.0" y2="171.39" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="98.0" y1="171.39" x2="682.5" y2="171.39" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="92.0" y="174.89" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.03</tspan></text>
+<line x1="94.0" y1="106.68" x2="98.0" y2="106.68" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="98.0" y1="106.68" x2="682.5" y2="106.68" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="92.0" y="110.18" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.04</tspan></text>
+<line x1="94.0" y1="41.98" x2="98.0" y2="41.98" stroke="rgb(60,60,60)" stroke-width="0.8"/>
+<line x1="98.0" y1="41.98" x2="682.5" y2="41.98" stroke="rgb(225,225,220)" stroke-width="0.7"/>
+<text x="92.0" y="45.48" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:11.0px" fill="rgb(30,30,30)" text-anchor="end"><tspan>0.05</tspan></text>
+<rect x="98.0" y="25.8" width="584.5" height="339.7" fill="none" stroke="rgb(60,60,60)" stroke-width="1"/>
+<text x="390.25" y="398.5" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle"><tspan font-style="italic">&#x3B4;</tspan><tspan>&#x2009;</tspan><tspan>/</tspan><tspan>&#x2009;</tspan><tspan font-style="italic">d</tspan></text>
+<text x="52.0" y="195.65" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:12.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 52.0 195.65)"><tspan font-style="italic">F</tspan><tspan>&#x2009;</tspan><tspan>/</tspan><tspan>&#x2009;</tspan><tspan>(</tspan><tspan font-style="italic">k</tspan><tspan>&#x2009;</tspan><tspan font-style="italic">d</tspan><tspan>)</tspan></text>
+<polyline clip-path="url(#clip1)" points="98.0 365.5 103.85 362.26 109.69 359.03 115.54 355.79 121.38 352.56 127.22 349.32 133.07 346.09 138.92 342.85 144.76 339.62 150.61 336.38 156.45 333.15 162.3 329.91 168.14 326.68 173.98 323.44 179.83 320.21 185.68 316.97 191.52 313.74 197.36 310.5 203.21 307.27 209.06 304.03 214.9 300.8 220.74 297.56 226.59 294.32 232.44 291.09 238.28 287.85 244.12 284.62 249.97 281.38 255.82 278.15 261.66 274.91 267.5 271.68 273.35 268.44 279.2 265.21 285.04 261.97 290.89 258.74 296.73 255.5 302.58 252.27 308.42 249.03 314.26 245.8 320.11 242.56 325.96 239.33 331.8 236.09 337.64 232.86 343.49 229.62 349.34 226.38 355.18 223.15 361.02 219.91 366.87 216.68 372.72 213.44 378.56 210.21 384.4 206.97 390.25 203.74 396.09 200.5 401.94 197.27 407.78 194.03 413.63 190.8 419.48 187.56 425.32 184.33 431.16 181.09 437.01 177.86 442.85 174.62 448.7 171.39 454.54 168.15 460.39 164.92 466.24 161.68 472.08 158.44 477.92 155.21 483.77 151.97 489.62 148.74 495.46 145.5 501.3 142.27 507.15 139.03 512.99 135.8 518.84 132.56 524.68 129.33 530.53 126.09 536.38 122.86 542.22 119.62 548.06 116.39 553.91 113.15 559.76 109.92 565.6 106.68 571.45 103.45 577.29 100.21 583.14 96.98 588.98 93.74 594.83 90.5 600.67 87.27 606.52 84.03 612.36 80.8 618.2 77.56 624.05 74.33 629.9 71.09 635.74 67.86 641.58 64.62 647.43 61.39 653.28 58.15 659.12 54.92 664.96 51.68 670.81 48.45 676.66 45.21 682.5 41.98" fill="none" stroke="rgb(70,130,180)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline clip-path="url(#clip1)" points="98.0 365.5 103.85 365.43 109.69 365.3 115.54 365.12 121.38 364.92 127.22 364.69 133.07 364.44 138.92 364.16 144.76 363.86 150.61 363.55 156.45 363.21 162.3 362.86 168.14 362.49 173.98 362.11 179.83 361.71 185.68 361.3 191.52 360.87 197.36 360.43 203.21 359.98 209.06 359.51 214.9 359.03 220.74 358.54 226.59 358.04 232.44 357.52 238.28 356.99 244.12 356.46 249.97 355.91 255.82 355.35 261.66 354.78 267.5 354.2 273.35 353.61 279.2 353.01 285.04 352.4 290.89 351.79 296.73 351.16 302.58 350.52 308.42 349.87 314.26 349.22 320.11 348.55 325.96 347.88 331.8 347.2 337.64 346.51 343.49 345.81 349.34 345.1 355.18 344.39 361.02 343.66 366.87 342.93 372.72 342.19 378.56 341.44 384.4 340.69 390.25 339.92 396.09 339.15 401.94 338.37 407.78 337.59 413.63 336.79 419.48 335.99 425.32 335.18 431.16 334.37 437.01 333.55 442.85 332.72 448.7 331.88 454.54 331.03 460.39 330.18 466.24 329.33 472.08 328.46 477.92 327.59 483.77 326.71 489.62 325.83 495.46 324.93 501.3 324.04 507.15 323.13 512.99 322.22 518.84 321.3 524.68 320.38 530.53 319.45 536.38 318.51 542.22 317.57 548.06 316.62 553.91 315.67 559.76 314.7 565.6 313.74 571.45 312.76 577.29 311.78 583.14 310.8 588.98 309.81 594.83 308.81 600.67 307.8 606.52 306.8 612.36 305.78 618.2 304.76 624.05 303.73 629.9 302.7 635.74 301.66 641.58 300.62 647.43 299.57 653.28 298.52 659.12 297.45 664.96 296.39 670.81 295.32 676.66 294.24 682.5 293.16" fill="none" stroke="rgb(235,145,60)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="448.7" y1="106.68" x2="358.78" y2="224.88" stroke="rgb(30,30,30)" stroke-width="1.1" stroke-linecap="round"/>
+<polygon points="355.18 229.62 357.08 222.27 361.76 225.83" fill="rgb(30,30,30)"/>
+<text x="460.39" y="96.98" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:9.5px" fill="rgb(30,30,30)" text-anchor="start"><tspan>linear: </tspan><tspan font-style="italic">F</tspan><tspan>&#x221D;</tspan><tspan font-style="italic">&#x3B4;</tspan></text>
+<line x1="238.28" y1="249.03" x2="443.37" y2="351.2" stroke="rgb(30,30,30)" stroke-width="1.1" stroke-linecap="round"/>
+<polygon points="448.7 353.85 441.12 353.36 443.75 348.1" fill="rgb(30,30,30)"/>
+<text x="232.44" y="242.56" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:9.5px" fill="rgb(30,30,30)" text-anchor="start"><tspan>Hertzian: </tspan><tspan font-style="italic">F</tspan><tspan>&#x221D;</tspan><tspan font-style="italic">&#x3B4;</tspan><tspan dy="-0.42em" font-size="6.84px">3</tspan><tspan font-size="6.84px">/</tspan><tspan font-size="6.84px">2</tspan></text>
+<rect class="legend-box" x="104.0" y="31.8" width="84.6" height="39.0" fill="rgb(252,252,250)" fill-opacity="0.92" stroke="rgb(210,210,205)" stroke-width="0.6"/>
+<line x1="110.0" y1="45.3" x2="128.0" y2="45.3" stroke="rgb(70,130,180)" stroke-width="1.8"/>
+<text x="133.0" y="48.8" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan>Hookean</tspan></text>
+<line x1="110.0" y1="60.3" x2="128.0" y2="60.3" stroke="rgb(235,145,60)" stroke-width="1.8"/>
+<text x="133.0" y="63.8" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:10.0px" fill="rgb(30,30,30)" text-anchor="start"><tspan>Hertzian</tspan></text>
 </svg>

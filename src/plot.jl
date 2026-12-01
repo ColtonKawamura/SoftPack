@@ -251,6 +251,45 @@ _unescape_underscores(body::AbstractString) = replace(body, "\\_" => "_")
 run_italic(r::TexRun) = r.style === :italic ? "italic" : "normal"
 
 """
+    glyph_em(c, style) -> Float64
+
+The advance width of one glyph, in em, in the face the figure is set in. A glyph from
+`TEX_SYMBOLS` lands in the last branch: the Greek letters and the math symbols are wide in
+every face, so they take the widest of the estimates rather than a letter's.
+"""
+function glyph_em(c::Char, style::Symbol = :roman)
+    style === :mono && return 0.60
+    c == '\u2009' && return 0.167
+    c == ' ' && return 0.26
+    isdigit(c) && return 0.50
+    c in ('.', '$', ',', ':', ';', '\'', '|', '!') && return 0.28
+    c in "()[]{}/" && return 0.33
+    c == '-' && return 0.33
+    c in "+=<>~" && return 0.56
+    isuppercase(c) && return 0.66
+    islowercase(c) && return 0.50
+    return 0.58                     # Greek, math symbols, anything else non-ASCII
+end
+
+"""
+    text_width(label; size = 10.0) -> Float64
+
+The width in px a typeset label occupies, from the same runs `tex_svg` draws and a per-glyph
+advance table. It is an estimate, not a measurement: the browser sets the final glyphs, so
+the number is used for a box that must contain the text, never to place a glyph.
+"""
+function text_width(label::AbstractString; size::Real = 10.0, italic_math::Bool = true)
+    width = 0.0
+    for r in tex_runs(label; italic_math = italic_math)
+        advance = r.style === :italic ? 0.97 : 1.0     # the italic face sets a touch narrow
+        for c in r.text
+            width += glyph_em(c, r.style) * r.scale * advance
+        end
+    end
+    return width * size
+end
+
+"""
     tex_svg(label, x, y; size = 11.0, anchor = "middle", color = (30,30,30),
             rotate = nothing) -> String
 
@@ -555,34 +594,120 @@ function band!(ax::Axis; y0::Real, y1::Real, color = :orange, alpha::Real = 0.18
     return ax
 end
 
-"""    text!(ax, x, y, label; color = :black, size = 10.5, anchor = "start") -> Axis
+"""
+    text!(ax, x, y, label; color = :black, size = 10.5, anchor = "start",
+          dx = 0, dy = 0) -> Axis
 
-Place a typeset label at a data-space point.
+Place a typeset label at a data-space point, nudged by `dx` and `dy` px. The nudge is what
+puts a label clear of the line it names without moving the point it is placed at.
 """
 function text!(ax::Axis, x::Real, y::Real, label::AbstractString;
-               color = :black, size::Real = 10.5, anchor::AbstractString = "start")
-    X = ax.left + data_fraction(ax, :x, Float64(x)) * ax.width
-    Y = ax.top + (1 - data_fraction(ax, :y, Float64(y))) * ax.height
-    push!(ax.fig.elements, tex_svg(label, X, Y; size = size, anchor = anchor, color = PLOT_COLORS[color]))
+               color = :black, size::Real = 10.5, anchor::AbstractString = "start",
+               dx::Real = 0.0, dy::Real = 0.0, italic_math::Bool = true)
+    X = ax.left + data_fraction(ax, :x, Float64(x)) * ax.width + dx
+    Y = ax.top + (1 - data_fraction(ax, :y, Float64(y))) * ax.height + dy
+    push!(ax.fig.elements, tex_svg(label, X, Y; size = size, anchor = anchor,
+                                   color = PLOT_COLORS[color], italic_math = italic_math))
+    return ax
+end
+
+"""
+    arrow!(ax, from, to; color = :black, width = 1.1, head = 7.0, label = "",
+           size = 9.5, dx = 0, dy = 0, anchor = "start") -> Axis
+
+Draw an arrow from the data point `from` to the data point `to`, its head at `to`, and
+optionally set a typeset `label` at the head, nudged by `dx` and `dy` px. It is the callout
+that turns a curve into a sentence: the label says what the reader is looking at, and the
+arrow says where.
+"""
+function arrow!(ax::Axis, from::Tuple{Real,Real}, to::Tuple{Real,Real};
+                color = :black, width::Real = 1.1, head::Real = 7.0,
+                label::AbstractString = "", size::Real = 9.5,
+                dx::Real = 0.0, dy::Real = 0.0, anchor::AbstractString = "start",
+                label_color = nothing)
+    X0 = ax.left + data_fraction(ax, :x, Float64(from[1])) * ax.width
+    Y0 = ax.top + (1 - data_fraction(ax, :y, Float64(from[2]))) * ax.height
+    X1 = ax.left + data_fraction(ax, :x, Float64(to[1])) * ax.width
+    Y1 = ax.top + (1 - data_fraction(ax, :y, Float64(to[2]))) * ax.height
+    (isfinite(X0) && isfinite(Y0) && isfinite(X1) && isfinite(Y1)) || return ax
+    rgb = PLOT_COLORS[color]
+    ux, uy = X1 - X0, Y1 - Y0
+    len = hypot(ux, uy)
+    len < 1e-6 && return ax
+    ux, uy = ux / len, uy / len
+    # the shaft stops short of the tip, so the line does not show through the head
+    shaft = max(len - head * 0.85, 0.0)
+    push!(ax.fig.elements, "<line x1=\"$(fmt(X0))\" y1=\"$(fmt(Y0))\" " *
+                           "x2=\"$(fmt(X0 + ux * shaft))\" y2=\"$(fmt(Y0 + uy * shaft))\" " *
+                           "stroke=\"rgb($(rgb[1]),$(rgb[2]),$(rgb[3]))\" stroke-width=\"$(width)\" " *
+                           "stroke-linecap=\"round\"/>")
+    hw = head * 0.42                       # half width of the head, at its base
+    bx, by = X1 - ux * head, Y1 - uy * head
+    push!(ax.fig.elements, "<polygon points=\"$(fmt(X1)) $(fmt(Y1)) $(fmt(bx - uy * hw)) " *
+                           "$(fmt(by + ux * hw)) $(fmt(bx + uy * hw)) $(fmt(by - ux * hw))\" " *
+                           "fill=\"rgb($(rgb[1]),$(rgb[2]),$(rgb[3]))\"/>")
+    isempty(label) || push!(ax.fig.elements,
+        tex_svg(label, X1 + dx, Y1 + dy; size = size, anchor = anchor,
+                color = PLOT_COLORS[label_color === nothing ? color : label_color]))
+    return ax
+end
+
+"""
+    threshold!(ax, y; color = :orange, width = 1.2, dash = [6.0, 4.0], label = "",
+               note = "", note_beside = :above, size = 9.5) -> Axis
+
+Draw the horizontal reference line at the value `y` across the whole panel, and say what it
+is twice over: `label` names it in the legend with its own dash pattern, and `note` sets a
+short phrase at the line's right end, `note_beside = :above` (or `:below`) the stroke. A
+dashed line with no name is a reader's question, so a threshold carries both.
+"""
+function threshold!(ax::Axis, y::Real; color = :orange, width::Real = 1.2,
+                    dash = [6.0, 4.0], label::AbstractString = "",
+                    note::AbstractString = "", note_beside::Symbol = :above,
+                    note_at::Real = 0.98, size::Real = 9.5, note_size::Real = 9.5)
+    y0 = Float64(y)
+    lines!(ax, ax.xlim, (y0, y0); color = color, width = width, dash = dash, label = label)
+    if !isempty(note)
+        dy = note_beside === :below ? note_size * 1.15 : -note_size * 0.42
+        fx0, fx1 = ax.xlim
+        X = Float64(fx0) + Float64(note_at) * (Float64(fx1) - Float64(fx0))
+        right = note_at > 0.5
+        text!(ax, X, y0, note; color = color, size = note_size,
+              anchor = right ? "end" : "start", dx = right ? -6.0 : 6.0, dy = dy,
+              italic_math = false)
+    end
     return ax
 end
 
 """
     legend!(ax; anchor = "north east", size = 10.0) -> Axis
 
-Name the series of this panel that carry a label, inside the panel's upper right by default.
+Name every labeled series of this panel, in a box sized to the labels themselves: the width
+comes from `text_width` of the longest entry, so a long name or a `\\mathtt` identifier grows
+the box instead of running out of it. `anchor` is one of `"north east"` (the default),
+`"north west"`, `"south east"` or `"south west"`.
 """
 function legend!(ax::Axis; anchor::AbstractString = "north east", size::Real = 10.0,
-                 inside::Bool = true)
+                 inside::Bool = true, at::Union{Nothing,Tuple{Real,Real}} = nothing)
     entries = [(s.label, s.color, s.dash) for s in ax.series if !isempty(s.label)]
     isempty(entries) && return ax
+    words = split(anchor)
+    vertical = isempty(words) ? "north" : words[1]
+    horizontal = length(words) < 2 ? "east" : words[end]
     pad = 6.0
     line_w = 18.0
-    max_chars = maximum(length(e[1]) for e in entries)
-    box_w = line_w + 6 + min(max_chars, 26) * size * 0.46 + 2 * pad
+    text_w = maximum(text_width(e[1]; size = size) for e in entries)
+    box_w = line_w + 5 + text_w + 2 * pad + 8   # the estimate runs a little short
     box_h = length(entries) * (size * 1.5) + 2 * pad - 3
-    x1 = ax.left + ax.width - 6
-    y0 = ax.top + 6
+    if at === nothing
+        x1 = horizontal == "west" ? ax.left + 6 + box_w : ax.left + ax.width - 6
+        y0 = vertical == "south" ? ax.top + ax.height - 6 - box_h : ax.top + 6
+    else
+        # an explicit corner, as fractions of the panel from its left and its top: the way out
+        # of a crowded corner is the empty part of the panel, which only the script knows
+        x1 = ax.left + Float64(at[1]) * ax.width + box_w
+        y0 = ax.top + Float64(at[2]) * ax.height
+    end
     x0 = x1 - box_w
     ax.fig.elements = filter(e -> !occursin("legend-box", e), ax.fig.elements)
     push!(ax.fig.elements, "<rect class=\"legend-box\" x=\"$(fmt(x0))\" y=\"$(fmt(y0))\" width=\"$(fmt(box_w))\" " *

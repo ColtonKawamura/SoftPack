@@ -20,6 +20,16 @@ using Printf: @sprintf
 const HERE = @__DIR__
 const CSV = length(ARGS) >= 1 ? ARGS[1] : joinpath(HERE, "paper_benchmarks.csv")
 const OUTDIR = length(ARGS) >= 2 ? ARGS[2] : dirname(abspath(CSV))
+# The site shows the same three SVGs from docs/src/benchmarks; the README has always said this
+# script writes both copies, so it now does, and they cannot drift apart by hand again.
+const DOCS_DIR = normpath(joinpath(HERE, "..", "..", "docs", "src", "benchmarks"))
+
+"""Write one figure next to the CSV and into the docs tree the site builds from."""
+function save_figure(fig, name)
+    save(fig, joinpath(OUTDIR, name))
+    isdir(DOCS_DIR) && save(fig, joinpath(DOCS_DIR, name))
+    return println("wrote ", name)
+end
 
 # O'Hern 2003, Phys. Rev. E 68, 011306, Table I
 const OHERN = Dict(
@@ -183,19 +193,22 @@ function main()
             xs = [0.002, 0.03]
             lines!(ax, xs, [f.p0 * x^f.c for x in xs]; color = law_color(contact), width = 1.2, label = contact * " fit")
         end
+        # The dotted guides fix the slope the data should follow. They are named in the legend
+        # with their own dash pattern rather than inside the panel, where the fits they are
+        # compared against run through the same space.
         for (contact, slope) in (("Hookean", 1.0), ("Hertzian", 1.5))
             xs = [0.002, 0.03]
             lines!(ax, xs, [0.3 * x^slope for x in xs]; color = law_color(contact), width = 0.9,
-                   dash = [2.0, 2.0])
+                   dash = [2.0, 2.0],
+                   label = slope == 1.0 ? raw"$c = 1$ guide" : raw"$c = 3/2$ guide")
         end
         text!(ax, 0.11, 2.2e-6,
               @sprintf("\$c\$ = %.2f (Hook),\n%.2f (Hertz)", fits[(D, "Hookean")].c,
                        fits[(D, "Hertzian")].c); size = 9.5, anchor = "end")
-        legend!(ax; size = 9.0)
+        legend!(ax; size = 8.5, anchor = "north west")
     end
 
-    save(fig, joinpath(OUTDIR, "fig1_ohern_pressure_scaling.svg"))
-    println("wrote fig1_ohern_pressure_scaling.svg")
+    save_figure(fig, "fig1_ohern_pressure_scaling.svg")
 
     # --- fig2: coordination scaling ---------------------------------------
     fig = figure(width = 900, height = 470)
@@ -220,14 +233,14 @@ function main()
                    label = contact * " fit")
         end
         xs = [0.002, 0.03]
-        lines!(ax, xs, [3.5 * x^0.5 for x in xs]; color = :black, width = 0.9, dash = [2.0, 2.0])
+        lines!(ax, xs, [3.5 * x^0.5 for x in xs]; color = :black, width = 0.9, dash = [2.0, 2.0],
+               label = raw"$z - z_c \propto (\varphi-\varphi_c)^{1/2}$")
         text!(ax, 0.11, 1.2e-2,
               @sprintf("\$z\$ = %.2f (Hook),\n%.2f (Hertz)", fits[(D, "Hookean")].zexp,
                        fits[(D, "Hertzian")].zexp); size = 9.5, anchor = "end")
-        legend!(ax; size = 9.0)
+        legend!(ax; size = 8.5, anchor = "north west")
     end
-    save(fig, joinpath(OUTDIR, "fig2_ohern_coordination_scaling.svg"))
-    println("wrote fig2_ohern_coordination_scaling.svg")
+    save_figure(fig, "fig2_ohern_coordination_scaling.svg")
 
     # --- fig3: Silbert friction comparison --------------------------------
     sil = Dict{Tuple{Int,Float64},Vector{Row}}()
@@ -258,12 +271,16 @@ function main()
         lines!(ax, mus, phi_s; color = :blue, width = 1.3, marker = true, markersize = 2.4,
                label = raw"SoftPack, $P = 10^{-4}$")
         if D == 2
-            for level in (0.835, 0.765)
-                lines!(ax, (3e-4, 20.0), (level, level); color = :gray, width = 0.8,
-                       dash = [2.0, 2.0])
-            end
+            # The two levels the published data reaches at its ends: frictionless where the
+            # curve meets the plot, and the large-friction plateau where it flattens.
+            threshold!(ax, 0.835; color = :gray, width = 0.8, dash = [2.0, 2.0],
+                       note = "frictionless", note_size = 8.0, note_beside = :below,
+                       note_at = 0.22)
+            threshold!(ax, 0.765; color = :gray, width = 0.8, dash = [2.0, 2.0],
+                       note = "large friction", note_size = 8.0, note_beside = :below,
+                       note_at = 0.22)
         end
-        legend!(ax; size = 9.0)
+        legend!(ax; size = 9.0, anchor = "south west")
 
         ax = axis!(fig, left, 0.10, 0.36, 0.33;
                    xlim = (3e-4, 20.0), ylim = (2.6, 6.4), xscale = :log,
@@ -273,16 +290,19 @@ function main()
         lines!(ax, mus, z_s; color = :blue, width = 1.3, marker = true, markersize = 2.4,
                label = "SoftPack")
         if D == 2
-            for level in (4.0, 3.0)
-                lines!(ax, (3e-4, 20.0), (level, level); color = :gray, width = 0.8,
-                       dash = [2.0, 2.0])
-            end
+            # The isostatic coordination numbers in 2D: 4 without friction, 3 with it. Above
+            # each, the packing has more contacts than it needs to be rigid.
+            threshold!(ax, 4.0; color = :gray, width = 0.8, dash = [2.0, 2.0],
+                       note = raw"isostatic, no friction: $z = 4$", note_size = 8.0,
+                       note_beside = :below, note_at = 0.30)
+            threshold!(ax, 3.0; color = :gray, width = 0.8, dash = [2.0, 2.0],
+                       note = raw"isostatic, friction: $z = 3$", note_size = 8.0,
+                       note_beside = :below, note_at = 0.30)
         end
         legend!(ax; size = 9.0)
         push!(sil_rows, (D, mus, phi_s, z_s))
     end
-    save(fig, joinpath(OUTDIR, "fig3_friction_silbert.svg"))
-    println("wrote fig3_friction_silbert.svg")
+    save_figure(fig, "fig3_friction_silbert.svg")
 
     # --- tables -----------------------------------------------------------
     lines = ["# SoftPack paper-benchmark fits", "",

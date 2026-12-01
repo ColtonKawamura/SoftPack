@@ -11,22 +11,29 @@ using SoftPack
 
 data = read_table(joinpath(DATA_ROOT, "contact_laws.csv"))
 
-function contact_figure(order, colors, name)
-    fig = figure(width = 700, height = 420)
-    ax = axis!(fig, 0.14, 0.16, 0.82, 0.76;
+function contact_figure(order, name)
+    fig = figure(width = 700, height = 430)
+    ax = axis!(fig, 0.14, 0.15, 0.835, 0.79;
                xlim = (0.0, maximum(data.overlap)), ylim = (0.0, maximum(data.hookean) * 1.05),
                xlabel = raw"$\delta\,/\,d$", ylabel = raw"$F\,/\,(k\,d)$")
     for (column, color, label) in order
-        lines!(ax, data.overlap, getproperty(data, column); color = color, label = label)
+        lines!(ax, data.overlap, getproperty(data, column); color = color, width = 1.6,
+               label = label)
     end
-    legend!(ax)
+    # The point is the exponent, so each law is named at the curve with it: the force is
+    # linear in the overlap for a spring, and grows as delta^(3/2) for the elastic contact.
+    arrow!(ax, (0.030, 0.040), (0.022, 0.021); color = :black)
+    text!(ax, 0.031, 0.0415, raw"linear: $F \propto \delta$"; size = 9.5)
+    arrow!(ax, (0.012, 0.018), (0.030, 0.0018); color = :black)
+    text!(ax, 0.0115, 0.019, raw"Hertzian: $F \propto \delta^{3/2}$"; size = 9.5)
+    legend!(ax; anchor = "north west")
     save(fig, figure_path("pack/options/contact/" * name))
     println("wrote ", figure_path("pack/options/contact/" * name))
 end
 
 contact_figure([(:hookean, :blue, "Hookean"), (:hertzian, :orange, "Hertzian")],
-               (:blue, :orange), "contact-laws.svg")
+               "contact-laws.svg")
 contact_figure([(:hertzian, :gray, "Hertzian"), (:hookean, :blue, "Hookean")],
-               (:blue, :gray), "hookean.svg")
+               "hookean.svg")
 contact_figure([(:hookean, :gray, "Hookean"), (:hertzian, :orange, "Hertzian")],
-               (:orange, :gray), "hertzian.svg")
+               "hertzian.svg")
