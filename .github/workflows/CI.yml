@@ -36,9 +36,10 @@ jobs:
       - uses: julia-actions/cache@v2
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
-        with:
-          # the threaded path is only exercised when Julia has more than one thread
-          julia_args: "--threads=2"
+        env:
+          # the threaded path is only exercised when Julia has more than one thread;
+          # julia-runtest has no julia_args input, so the thread count goes by the environment
+          JULIA_NUM_THREADS: "2"
       - uses: julia-actions/julia-processcoverage@v1
         if: matrix.version == '1' && matrix.os == 'ubuntu-latest'
       - uses: codecov/codecov-action@v5
