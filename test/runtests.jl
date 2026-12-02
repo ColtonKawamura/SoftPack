@@ -975,6 +975,24 @@ end
         PackParams(target = Pressure(1e-6)), d, 1.0)
     @test_logs SoftPack.float64_floor_warning(PackParams(), d, 1.0)
     @test_logs SoftPack.float64_floor_warning(PackParams(target = Pressure(1e-5)), d, 1.0)
+    # the warning reads the force tolerance the test applies, not its `tolerance` field
+    energy = KineticEnergy(tolerance = 1e-20)   # a kinetic energy, not a force
+    @test SoftPack.force_tolerance(energy) == SoftPack.REST_FORCE_TOLERANCE == RelativeForce().tolerance
+    @test SoftPack.force_tolerance(RestartTest()) == SoftPack.REST_FORCE_TOLERANCE
+    @test SoftPack.force_tolerance(RelativeForce(tolerance = 1e-6)) == 1e-6
+    @test SoftPack.force_tolerance(LeidenAcceleration()) === nothing
+    @test SoftPack.force_tolerance(state -> true) === nothing
+    @test_logs SoftPack.float64_floor_warning(PackParams(convergence = energy), d, 1.0)   # was a false warning
+    @test_logs (:warn, r"force tolerance is probably out of reach") SoftPack.float64_floor_warning(
+        PackParams(target = Pressure(1e-7), convergence = KineticEnergy()), d, 1.0)   # its 1e-8 force test is out of reach
+    @test_logs (:warn, r"force tolerance is probably out of reach") SoftPack.float64_floor_warning(
+        PackParams(target = Pressure(1e-7), convergence = RestartTest()), d, 1.0)     # was never checked
+    # the Leiden threshold is absolute, tolerance * k * d_ref
+    @test_logs SoftPack.float64_floor_warning(PackParams(convergence = LeidenAcceleration()), d, 1.0)
+    @test_logs SoftPack.float64_floor_warning(
+        PackParams(target = Pressure(1e-7), convergence = LeidenAcceleration()), d, 1.0)   # was a false warning
+    @test_logs (:warn, r"acceleration tolerance is probably out of reach") SoftPack.float64_floor_warning(
+        PackParams(convergence = LeidenAcceleration(tolerance = 1e-15)), d, 1.0)
 end
 
 

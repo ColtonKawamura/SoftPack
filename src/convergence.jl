@@ -159,16 +159,41 @@ function is_converged(test::LeidenAcceleration, state::RunState, ctx::Convergenc
     return true
 end
 
+"""
+    REST_FORCE_TOLERANCE
+
+The relative force tolerance of the force-balance part of `KineticEnergy` and
+`RestartTest`: `RelativeForce` at its default (design §5). One constant, so the tests and
+[`float64_floor_warning`](@ref) cannot read different numbers.
+"""
+const REST_FORCE_TOLERANCE = RelativeForce().tolerance
+
 function is_converged(test::KineticEnergy, state::RunState, ctx::ConvergenceContext)
-    forces_at_rest(state, 1e-8, ctx.force_floor, ctx.mean_diameter) || return false
+    forces_at_rest(state, REST_FORCE_TOLERANCE, ctx.force_floor, ctx.mean_diameter) ||
+        return false
     energy_scale = ctx.target * ctx.diameter_ref^ctx.dimension
     return mean_kinetic_energy(state) < test.tolerance * energy_scale
 end
 
 is_converged(test::RestartTest, state::RunState, ctx::ConvergenceContext) =
-    forces_at_rest(state, 1e-8, ctx.force_floor, ctx.mean_diameter)
+    forces_at_rest(state, REST_FORCE_TOLERANCE, ctx.force_floor, ctx.mean_diameter)
 
 is_converged(test::Function, state::RunState, ctx::ConvergenceContext) = test(state) === true
+
+"""
+    force_tolerance(test) -> Float64 or nothing
+
+The relative force tolerance of the force-balance test that `test` applies: the number
+[`float64_floor_warning`](@ref) compares with the `Float64` floor. It is not always the
+`tolerance` field. `KineticEnergy` keeps its own `tolerance` for a kinetic energy and
+`RestartTest` has none; both run `RelativeForce` at its default, so they give
+`REST_FORCE_TOLERANCE`. `LeidenAcceleration` has no relative force tolerance (its threshold
+is an absolute acceleration, see the warning) and a user function has none to read: both
+give `nothing`.
+"""
+force_tolerance(test::RelativeForce) = test.tolerance
+force_tolerance(::Union{KineticEnergy,RestartTest}) = REST_FORCE_TOLERANCE
+force_tolerance(test) = nothing
 
 """
     float64_floor_warning(params, diameters, diameter_ref)
@@ -176,7 +201,9 @@ is_converged(test::Function, state::RunState, ctx::ConvergenceContext) = test(st
 Warn at run start when `Float64` positions cannot reach the force test (design §5). Near
 a coordinate `x` positions move in steps of `eps(x)`, so the residual force cannot fall
 much below `2 k eps(L)`, with `L` the box side (wiki, Convergence criterion,
-"Floating-point floor"). Two thresholds are checked:
+"Floating-point floor"). The force tolerance is the one the test applies
+([`force_tolerance`](@ref)), not its `tolerance` field, which for `KineticEnergy` is a
+kinetic energy and for `LeidenAcceleration` an acceleration. Two thresholds are checked:
 
 - at the target, `tolerance * <f_n>`, with the side and the mean force estimated from
   `phi = 0.84` (2D) or `0.64` (3D) and `z = 2D` contacts per particle;
@@ -185,13 +212,17 @@ much below `2 k eps(L)`, with `L` the box side (wiki, Convergence criterion,
   any packing fraction; only this floor then sets the test, and when it is out of reach
   the minimization stalls until `steps_max` (seen at `P_target = 1e-6`, `N = 256`: 5 of 5
   seeds, some at packing fraction 0.67).
+
+`LeidenAcceleration` has an absolute threshold instead: every net force below
+`tolerance * k * d_ref` (equal masses), compared with the floor at the target only.
 """
 function float64_floor_warning(p::PackParams, diameters::Vector{Float64},
                                diameter_ref::Float64)
-    hasproperty(p.convergence, :tolerance) || return nothing
+    tolerance = force_tolerance(p.convergence)
+    leiden = p.convergence isa LeidenAcceleration
+    (tolerance === nothing && !leiden) && return nothing
     dimension = p.dimension
     count = length(diameters)
-    tolerance = p.convergence.tolerance
     packing_fraction_jamming = dimension == 2 ? 0.84 : 0.64
     volume = total_volume(diameters, dimension) / packing_fraction_jamming
     side = box_side_for(volume, 1.0, dimension)
@@ -208,7 +239,17 @@ function float64_floor_warning(p::PackParams, diameters::Vector{Float64},
         stiffness = contact_stiffness(p.contact, overlap)
     end
     floor_estimate = 2 * stiffness * eps(side)
-    if tolerance * force_mean < floor_estimate
+    if leiden
+        # every |F_i| / m_i below tolerance * k d_ref / m_ref, an absolute force for equal masses
+        threshold = p.convergence.tolerance * stiffness * diameter_ref
+        threshold < floor_estimate &&
+            @warn "The acceleration tolerance is probably out of reach of Float64 positions: " *
+                  "it asks for net forces below " * (@sprintf "%.1e" threshold) *
+                  " (tolerance times k d_ref), and positions near the box side " *
+                  "$(round(side; sigdigits = 3)) can only reach about " *
+                  (@sprintf "%.1e" floor_estimate) * ". Expect the run to stop at " *
+                  "steps_max with converged = false; a looser tolerance avoids it."
+    elseif tolerance * force_mean < floor_estimate
         @warn "The force tolerance is probably out of reach of Float64 positions: at the " *
               "target it asks for net forces below " *
               (@sprintf "%.1e" tolerance * force_mean) *
@@ -262,14 +303,15 @@ end
 
 function converged_now(test::KineticEnergy, s::System, ctx::ConvergenceContext,
                        pressure::Float64, step::Int, settings)
-    forces_at_rest(s, 1e-8, ctx.force_floor, ctx.mean_diameter) || return false
+    forces_at_rest(s, REST_FORCE_TOLERANCE, ctx.force_floor, ctx.mean_diameter) ||
+        return false
     energy_scale = ctx.target * ctx.diameter_ref^ctx.dimension
     return mean_kinetic_energy(s) < test.tolerance * energy_scale
 end
 
 function converged_now(test::RestartTest, s::System, ctx::ConvergenceContext,
                        pressure::Float64, step::Int, settings)
-    return forces_at_rest(s, 1e-8, ctx.force_floor, ctx.mean_diameter)
+    return forces_at_rest(s, REST_FORCE_TOLERANCE, ctx.force_floor, ctx.mean_diameter)
 end
 
 """
