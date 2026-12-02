@@ -41,11 +41,11 @@ pack(                        # run the packing
 This is the same as calling:
 
 ```julia
-pack(                        # run the packing
-    target = Pressure(1e-4(  # compress to this pressure
-        pressure = 1e-4,     # target pressure, in reduced units
-    )                        # end of Pressure(1e-4 call
-)                            # end of pack call
+pack(                     # run the packing
+    target = Pressure(    # compress to this pressure
+        pressure = 1e-4,  # target pressure, in reduced units
+    )                     # end of Pressure call
+)                         # end of pack call
 ```
 
 ## Why it is the default

@@ -102,7 +102,7 @@ production path. Settings still open in the design are marked `PROVISIONAL` in t
 
 ## Development
 
-```julia
+```bash
 julia --project -e 'using Pkg; Pkg.test()'          # test suite
 julia --project=. benchmarks/factorial.jl all       # combination sweep
 julia --project=. benchmarks/coverage.jl            # one run per setting
