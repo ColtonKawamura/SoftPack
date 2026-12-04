@@ -1738,8 +1738,14 @@ written as an XML entity so no literal Unicode math reaches the file.
 - **SoftPack choice**: a serif font stack (`STIX Two Text, Nimbus Roman, Times New Roman,
   serif`) with no font file shipped and no TeX, because no external tool may be needed to
   rebuild a page; the cost is that the exact glyphs are the browser's choice.
-- The benchmark analysis that used to run in Python (`benchmarks/paper_figures/analyze.py`)
-  moves to Julia under the same rule, and the numbers it prints must not change.
+- **Decision.** The benchmark analysis is Julia (`benchmarks/paper_figures/analyze.jl`),
+  under the same rule. It reads the committed CSV and writes the figures, the fit,
+  friction and finite-size tables, and the scorecard. The old Python analysis is gone,
+  and its parity constraint no longer applies.
+- **Why**: the v2 rebuild (Dec 2026) replaced the parity numbers because the comparison
+  was not like for like. The O'Hern intercept now holds the published exponent fixed,
+  the Silbert fit extrapolates to $P \to 0$, and the headline is the finite-size
+  convergence at $N = 4096$.
 - **The particle pictures are the renderer's, not the writer's.** Every still and every movie
   frame comes from `render_frame!` in `movie.jl`; the scripts that produce them live in
   `docs/figures/runs/renders.jl` and `docs/figures/runs/movies.jl`. `render_frame!` gained a

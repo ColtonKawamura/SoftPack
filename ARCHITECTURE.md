@@ -99,8 +99,10 @@ A setting is more than its type. Touch every place that applies:
 - `test/runtests.jl`: the suite, run by CI on three operating systems and Julia 1.10 and
   current. `test/jet.jl` is a type-inference report, not a gate.
 - `benchmarks/`: `factorial.jl` crosses every discrete axis (a machine-checkable spec for
-  a change), `paper_figures/` reproduces published results, `cross_code.jl` checks the
-  forces against LAMMPS.
+  a change), `paper_figures/` reproduces the published O'Hern and Silbert results from
+  `paper_benchmarks.csv` (the five figures, the fit, friction and finite-size tables,
+  and the scorecard; `force_network.jl` draws the force-network triptych), and
+  `cross_code.jl` checks the forces against LAMMPS.
 - `docs/figures/`: one run script, one CSV and one figure script for every plot on the
   site. `julia --project=. docs/figures/fig_<name>.jl` redraws a figure from its committed
   CSV; `julia --project=. docs/figures/runs/<name>.jl` remeasures that CSV with a real
