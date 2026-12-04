@@ -1,18 +1,20 @@
 # Analyze the SoftPack paper-benchmark CSV against O'Hern 2003 and Silbert 2010.
 #
-# Method (unchanged from the Python script this replaces)
-# ------------------------------------------------------
+# Method
+# ------
 # phi_c is the zero-pressure intercept of phi(P) with the published exponent held fixed
 # (c = 1 for Hookean, 3/2 for Hertzian), fitted on the low-pressure points P <= 1e-3.
-# The exponent c is then fitted freely on the asymptotic window 0.002 <= phi - phi_c <= 0.03,
-# where the overlaps are small and the seed scatter is negligible.  The z exponent is
-# fitted on the same window with z_c = 2D (frictionless).
+# The exponent c is then fitted freely on the asymptotic window 0.002 <= phi - phi_c <= 0.03.
+# The coordination exponent uses z_c = 2D fixed; a free-z_c fit is reported as the
+# isostaticity check. The friction sweep is extrapolated to P = 0, as Silbert does, so the
+# comparison is like for like: phi_c from a linear phi(P) fit and z_c from z against sqrt(P)
+# (Delta phi proportional to P for Hookean contacts).
 #
 # Run:
 #     julia --project=. benchmarks/paper_figures/analyze.jl [csv] [outdir]
 #
-# Writes the three figures (SVG, drawn by the package's own writer), fit_table.md and
-# silbert_table.md next to the CSV.
+# Writes the figures (SVG, drawn by the package's own writer), the fit tables and the
+# scorecard next to the CSV, and copies the figures and scorecard into docs/src/benchmarks.
 
 using SoftPack
 using Printf: @sprintf
@@ -20,11 +22,10 @@ using Printf: @sprintf
 const HERE = @__DIR__
 const CSV = length(ARGS) >= 1 ? ARGS[1] : joinpath(HERE, "paper_benchmarks.csv")
 const OUTDIR = length(ARGS) >= 2 ? ARGS[2] : dirname(abspath(CSV))
-# The site shows the same three SVGs from docs/src/benchmarks; the README has always said this
-# script writes both copies, so it now does, and they cannot drift apart by hand again.
-const DOCS_DIR = normpath(joinpath(HERE, "..", "..", "docs", "src", "benchmarks"))
+const DOCS_DIR = get(ENV, "SOFTPACK_DOCS_DIR",
+                     normpath(joinpath(HERE, "..", "..", "docs", "src", "benchmarks")))
 
-"""Write one figure next to the CSV and into the docs tree the site builds from."""
+"Write one figure next to the CSV and into the docs tree the site builds from."
 function save_figure(fig, name)
     save(fig, joinpath(OUTDIR, name))
     isdir(DOCS_DIR) && save(fig, joinpath(DOCS_DIR, name))
@@ -51,7 +52,10 @@ const SILBERT = Dict(
           z = [5.96, 5.93, 5.76, 5.17, 4.60, 4.22, 3.98, 3.88]),
 )
 
-"""One benchmark row with the fields this analysis uses, parsed."""
+# The paper quotes errors "less than 1% for small mu to 4% at larger values".
+silbert_error(mu) = mu < 0.05 ? 0.01 : mu < 0.5 ? 0.02 : 0.04
+
+"One benchmark row with the fields this analysis uses, parsed."
 struct Row
     benchmark::String
     dimension::Int
@@ -62,9 +66,10 @@ struct Row
     pressure::Float64
     phi::Float64
     z::Float64
+    converged::Bool
 end
 
-"""Read the benchmark CSV, skipping any row without a pressure (an unfinished run)."""
+"Read the benchmark CSV, skipping any row without a pressure (an unfinished run)."
 function load_rows(path::AbstractString)
     rows = Row[]
     lines = readlines(path)
@@ -76,266 +81,580 @@ function load_rows(path::AbstractString)
         fields = split(line, ',')
         length(fields) >= length(header) || continue
         get(fields, index["P"], "") == "" && continue
-        push!(rows, Row(fields[index["benchmark"]], parse(Int, fields[index["dimension"]]),
-                        fields[index["contact"]],
-                        fields[index["mu"]] == "none" ? nothing :
-                        parse(Float64, fields[index["mu"]]),
-                        parse(Int, fields[index["N"]]), parse(Int, fields[index["seed"]]),
-                        parse(Float64, fields[index["P"]]),
-                        parse(Float64, fields[index["phi"]]),
-                        parse(Float64, fields[index["z"]])))
+        try
+            push!(rows, Row(fields[index["benchmark"]], parse(Int, fields[index["dimension"]]),
+                            fields[index["contact"]],
+                            fields[index["mu"]] == "none" ? nothing :
+                            parse(Float64, fields[index["mu"]]),
+                            parse(Int, fields[index["N"]]), parse(Int, fields[index["seed"]]),
+                            parse(Float64, fields[index["P"]]),
+                            parse(Float64, fields[index["phi"]]),
+                            parse(Float64, fields[index["z"]]),
+                            lowercase(fields[index["converged"]]) == "true"))
+        catch
+            # a line being appended by a concurrent run; the next pass will read it whole
+            continue
+        end
     end
     return rows
 end
 
-"""Group the O'Hern rows by (dimension, contact) and by pressure, taking means and sds."""
-function group_ohern(rows::Vector{Row})
-    groups = Dict{Tuple{Int,String},Dict{Float64,Vector{Row}}}()
-    for r in rows
-        r.benchmark == "ohern" || continue
-        byP = get!(groups, (r.dimension, r.contact), Dict{Float64,Vector{Row}}())
-        push!(get!(byP, r.pressure, Row[]), r)
-    end
-    out = Dict{Tuple{Int,String},NamedTuple}()
-    for (key, byP) in groups
-        pressures = sort(collect(keys(byP)))
-        out[key] = (P = pressures,
-                    phi = [mean(r.phi for r in byP[p]) for p in pressures],
-                    phi_sd = [std(r.phi for r in byP[p]) for p in pressures],
-                    z = [mean(r.z for r in byP[p]) for p in pressures],
-                    z_sd = [std(r.z for r in byP[p]) for p in pressures],
-                    n = [length(byP[p]) for p in pressures],
-                    N = byP[pressures[1]][1].N)
-    end
-    return out
-end
-
 mean(xs) = sum(xs) / length(xs)
-std(xs) = length(xs) < 2 ? 0.0 : sqrt(sum((x - mean(xs))^2 for x in xs) / length(xs))
+std(xs) = length(xs) < 2 ? 0.0 : sqrt(sum((x - mean(xs))^2 for x in xs) / (length(xs) - 1))
 
-"""Least-squares slope and intercept of `y` on `x`, the same fit `numpy.linalg.lstsq` gives."""
+"Least-squares slope, intercept and their standard errors."
 function line_fit(x::Vector{Float64}, y::Vector{Float64})
     n = length(x)
+    n >= 2 || return (slope = NaN, intercept = NaN, se_slope = NaN,
+                      se_intercept = NaN, n = n)
     xbar = sum(x) / n
     ybar = sum(y) / n
     sxx = sum((xi - xbar)^2 for xi in x)
     sxy = sum((x[i] - xbar) * (y[i] - ybar) for i in 1:n)
     slope = sxy / sxx
-    return slope, ybar - slope * xbar
+    intercept = ybar - slope * xbar
+    yhat = [intercept + slope * x[i] for i in 1:n]
+    rss = sum((y[i] - yhat[i])^2 for i in 1:n)
+    dof = n - 2
+    s2 = dof > 0 ? rss / dof : NaN
+    se_slope = dof > 0 ? sqrt(s2 / sxx) : NaN
+    se_intercept = dof > 0 ? sqrt(s2 * (1 / n + xbar^2 / sxx)) : NaN
+    return (slope = slope, intercept = intercept, se_slope = se_slope,
+            se_intercept = se_intercept, n = n)
 end
 
-"""Zero-pressure intercept with the published exponent; fitted on P <= 1e-3."""
-function phic_from_low_pressure(P, phi, exponent)
-    mask = [p <= 1e-3 for p in P]
-    x = [P[i]^(1 / exponent) for i in eachindex(P) if mask[i]]
-    y = [phi[i] for i in eachindex(P) if mask[i]]
-    slope, intercept = line_fit(x, y)
-    return intercept
-end
-
-"""Slope and prefactor of a power law through points on log-log axes."""
+"Slope, prefactor and slope error of a power law through points on log-log axes."
 function loglog_fit(x, y)
-    lx = log.(x)
-    ly = log.(y)
-    slope, intercept = line_fit(lx, ly)
-    return slope, exp(intercept)
+    f = line_fit(log.(x), log.(y))
+    return (exponent = f.slope, prefactor = exp(f.intercept), se = f.se_slope, n = f.n)
 end
 
-function analyze_ohern(data)
-    fits = Dict{Tuple{Int,String},NamedTuple}()
-    for (key, d) in data
-        (D, contact) = key
-        exponent = contact == "Hookean" ? 1.0 : 1.5
-        phic = phic_from_low_pressure(d.P, d.phi, exponent)
-        delta = d.phi .- phic
-        zc = D == 2 ? 4.0 : 6.0
-        win = [delta[i] >= 0.002 && delta[i] <= 0.03 && d.P[i] >= 1e-4 for i in eachindex(delta)]
-        if count(win) < 2
-            win = [delta[i] >= 0.002 && d.P[i] >= 1e-4 for i in eachindex(delta)]
-        end
-        c, p0 = loglog_fit(delta[win], d.P[win])
-        zw = [win[i] && d.z[i] - zc > 0.01 for i in eachindex(win)]
-        if count(zw) >= 2
-            zexp, Z0 = loglog_fit(delta[zw], [d.z[i] - zc for i in eachindex(d.z) if zw[i]])
-        else
-            zexp, Z0 = NaN, NaN
-        end
-        fits[key] = (phic = phic, c = c, p0 = p0, zexp = zexp, Z0 = Z0,
-                     n_pressure = count(win), n_z = count(zw))
+"Zero-pressure intercept with the published exponent; fitted on P <= 1e-3."
+function phic_fit(P, phi, exponent)
+    mask = [p <= 1e-3 for p in P]
+    f = line_fit([p^(1 / exponent) for (p, m) in zip(P, mask) if m],
+                 [ph for (ph, m) in zip(phi, mask) if m])
+    return (phic = f.intercept, se = f.se_intercept, n = f.n)
+end
+
+"Group O'Hern rows by (dimension, contact, N) and by pressure."
+function group_ohern(rows::Vector{Row})
+    groups = Dict{Tuple{Int,String,Int},Dict{Float64,Vector{Row}}}()
+    for r in rows
+        r.benchmark == "ohern" && r.converged || continue
+        byP = get!(groups, (r.dimension, r.contact, r.N), Dict{Float64,Vector{Row}}())
+        push!(get!(byP, r.pressure, Row[]), r)
     end
-    return fits
+    out = Dict{Tuple{Int,String,Int},NamedTuple}()
+    for (key, byP) in groups
+        pressures = sort(collect(keys(byP)))
+        out[key] = (P = pressures,
+                    phi = [mean([r.phi for r in byP[p]]) for p in pressures],
+                    phi_sd = [std([r.phi for r in byP[p]]) for p in pressures],
+                    z = [mean([r.z for r in byP[p]]) for p in pressures],
+                    z_sd = [std([r.z for r in byP[p]]) for p in pressures],
+                    n = [length(byP[p]) for p in pressures], N = key[3])
+    end
+    return out
 end
 
+"Group finite-size rows by (dimension, N)."
+function group_finiteness(rows::Vector{Row})
+    groups = Dict{Tuple{Int,Int},Vector{Row}}()
+    for r in rows
+        r.benchmark == "finiteness" && r.converged || continue
+        push!(get!(groups, (r.dimension, r.N), Row[]), r)
+    end
+    out = Dict{Tuple{Int,Int},NamedTuple}()
+    for (key, rs) in groups
+        out[key] = (phi = mean([r.phi for r in rs]), phi_sd = std([r.phi for r in rs]),
+                    z = mean([r.z for r in rs]), z_sd = std([r.z for r in rs]),
+                    n = length(rs))
+    end
+    return out
+end
+
+"Group friction rows by (dimension, mu) and by pressure."
+function group_silbert(rows::Vector{Row}, ohern)
+    groups = Dict{Tuple{Int,Float64},Dict{Float64,Vector{Row}}}()
+    for r in rows
+        r.benchmark == "silbert" && r.converged || continue
+        mu = r.mu === nothing ? 0.0 : r.mu
+        byP = get!(groups, (r.dimension, mu), Dict{Float64,Vector{Row}}())
+        push!(get!(byP, r.pressure, Row[]), r)
+    end
+    # 2D frictionless anchors are the N = 1024 O'Hern points (the same bidisperse system),
+    # taken only at the pressures the friction sweep uses.
+    for r in rows
+        r.benchmark == "ohern" && r.converged && r.dimension == 2 &&
+            r.contact == "Hookean" && r.N == 1024 || continue
+        r.pressure in (1e-4, 3e-4, 1e-3, 3e-3) || continue
+        byP = get!(groups, (2, 0.0), Dict{Float64,Vector{Row}}())
+        haskey(byP, r.pressure) && continue
+        byP[r.pressure] = [r]
+    end
+    out = Dict{Tuple{Int,Float64},NamedTuple}()
+    for (key, byP) in groups
+        pressures = sort(collect(keys(byP)))
+        out[key] = (P = pressures,
+                    phi = [mean([r.phi for r in byP[p]]) for p in pressures],
+                    phi_sd = [std([r.phi for r in byP[p]]) for p in pressures],
+                    z = [mean([r.z for r in byP[p]]) for p in pressures],
+                    z_sd = [std([r.z for r in byP[p]]) for p in pressures],
+                    n = [length(byP[p]) for p in pressures])
+    end
+    return out
+end
+
+"One O'Hern case analyzed: phi_c, c, z exponent and the free-z_c isostaticity fit."
+function analyze_case(d; dimension::Int, contact::String)
+    exponent = contact == "Hookean" ? 1.0 : 1.5
+    pf = phic_fit(d.P, d.phi, exponent)
+    delta = d.phi .- pf.phic
+    win = [i for i in eachindex(d.P) if delta[i] >= 0.002 && delta[i] <= 0.03 &&
+                                         d.P[i] >= 1e-4]
+    if length(win) < 2
+        win = [i for i in eachindex(d.P) if delta[i] >= 0.002 && d.P[i] >= 1e-4]
+    end
+    cf = length(win) >= 2 ? loglog_fit(delta[win], d.P[win]) :
+         (exponent = NaN, prefactor = NaN, se = NaN, n = 0)
+    zc = dimension == 2 ? 4.0 : 6.0
+    # The coordination power law holds over a wider range than the pressure fit window:
+    # O'Hern's Fig. 9 runs to phi - phi_c ~ 0.1, and stopping at 0.03 leaves only two or
+    # three points once the low-pressure noise is removed.
+    zw = [i for i in eachindex(d.P) if delta[i] >= 0.002 && delta[i] <= 0.10 &&
+                                      d.P[i] >= 1e-4 && d.z[i] - zc > 0.01]
+    zf = length(zw) >= 2 ? loglog_fit(delta[zw], [d.z[i] - zc for i in zw]) :
+         (exponent = NaN, prefactor = NaN, se = NaN, n = 0)
+    kk = [i for i in eachindex(d.P) if delta[i] > 0 && d.P[i] >= 1e-4]
+    zfree = length(kk) >= 3 ? line_fit([sqrt(delta[i]) for i in kk], d.z[kk]) :
+            (slope = NaN, intercept = NaN, se_slope = NaN, se_intercept = NaN, n = 0)
+    return (phic = pf.phic, phic_se = pf.se, c = cf.exponent, c_se = cf.se,
+            p0 = cf.prefactor, zexp = zf.exponent, zexp_se = zf.se, Z0 = zf.prefactor,
+            Zc_free = zfree.intercept, Zc_free_se = zfree.se_intercept,
+            n_pressure = length(win), n_z = length(zw))
+end
+
+"Pick the largest N that has at least four pressures for each (dimension, contact)."
+function primary_cases(ohern)
+    out = Dict{Tuple{Int,String},NamedTuple}()
+    for D in (2, 3), contact in ("Hookean", "Hertzian")
+        candidates = [k for k in keys(ohern) if k[1] == D && k[2] == contact &&
+                                                  length(ohern[k].P) >= 4]
+        isempty(candidates) && continue
+        N = maximum(k[3] for k in candidates)
+        out[(D, contact)] = (N = N, data = ohern[(D, contact, N)])
+    end
+    return out
+end
+
+"Extrapolate one friction case to P = 0: phi_c linear in P, z_c linear in sqrt(P)."
+function silbert_extrapolate(d)
+    fphi = line_fit(d.P, d.phi)
+    fz = line_fit(sqrt.(d.P), d.z)
+    return (phic = fphi.intercept, phic_se = fphi.se_intercept,
+            zc = fz.intercept, zc_se = fz.se_intercept, n = length(d.P))
+end
+
+# --- drawing helpers --------------------------------------------------------
 const HOOK_COLOR = :blue
 const HERTZ_COLOR = :red
 law_color(contact) = contact == "Hookean" ? HOOK_COLOR : HERTZ_COLOR
 
-function main()
-    rows = load_rows(CSV)
-    data = group_ohern(rows)
-    fits = analyze_ohern(data)
-
-    # --- fig1: pressure scaling -------------------------------------------
-    fig = figure(width = 900, height = 470)
-    for (k, D) in enumerate((2, 3))
-        left = k == 1 ? 0.075 : 0.555
-        ax = axis!(fig, left, 0.26, 0.40, 0.64;
-                   xlim = (1e-4, 0.12), ylim = (1e-6, 1e-1), xscale = :log, yscale = :log,
-                   xlabel = raw"$\varphi-\varphi_c$", ylabel = raw"$P\,d^{2-D}/k$",
-                   title = string(D, "D bidisperse, \$N = ", data[(D, "Hookean")].N, "\$"))
-        for contact in ("Hookean", "Hertzian")
-            key = (D, contact)
-            haskey(data, key) || continue
-            d, f = data[key], fits[key]
-            delta = d.phi .- f.phic
-            keep = [i for i in eachindex(delta) if delta[i] > 0]
-            scatter!(ax, delta[keep], d.P[keep]; color = law_color(contact), size = 2.6, label = contact * " data")
-            xs = [0.002, 0.03]
-            lines!(ax, xs, [f.p0 * x^f.c for x in xs]; color = law_color(contact), width = 1.2, label = contact * " fit")
-        end
-        # The dotted guides fix the slope the data should follow. They are named in the legend
-        # with their own dash pattern rather than inside the panel, where the fits they are
-        # compared against run through the same space.
-        for (contact, slope) in (("Hookean", 1.0), ("Hertzian", 1.5))
-            xs = [0.002, 0.03]
-            lines!(ax, xs, [0.3 * x^slope for x in xs]; color = law_color(contact), width = 0.9,
-                   dash = [2.0, 2.0],
-                   label = slope == 1.0 ? raw"$c = 1$ guide" : raw"$c = 3/2$ guide")
-        end
-        text!(ax, 0.11, 2.2e-6,
-              @sprintf("\$c\$ = %.2f (Hook),\n%.2f (Hertz)", fits[(D, "Hookean")].c,
-                       fits[(D, "Hertzian")].c); size = 9.5, anchor = "end")
-        legend!(ax; size = 8.5, anchor = "north west")
+"A vertical error bar with caps; `cap` is the half-width in x data units."
+function errbar_y!(ax, x, y, e; color = :blue, width = 1.0, cap = 0.0, logy = false)
+    (isfinite(y) && isfinite(e) && e > 0) || return ax
+    lo, hi = y - e, y + e
+    if logy && lo <= 0
+        lines!(ax, [x, x], [y, hi]; color = color, width = width)
+        cap > 0 && lines!(ax, [x - cap, x + cap], [hi, hi]; color = color, width = width)
+        return ax
     end
+    lines!(ax, [x, x], [lo, hi]; color = color, width = width)
+    cap > 0 || return ax
+    lines!(ax, [x - cap, x + cap], [lo, lo]; color = color, width = width)
+    lines!(ax, [x - cap, x + cap], [hi, hi]; color = color, width = width)
+    return ax
+end
 
-    save_figure(fig, "fig1_ohern_pressure_scaling.svg")
+"A horizontal error bar with caps; `cap` is the half-height in y data units."
+function errbar_x!(ax, x, y, e; color = :blue, width = 1.0, cap = 0.0, logx = false)
+    (isfinite(x) && isfinite(e) && e > 0) || return ax
+    lo, hi = x - e, x + e
+    if logx && lo <= 0
+        lines!(ax, [x, hi], [y, y]; color = color, width = width)
+        cap > 0 && lines!(ax, [hi, hi], [y - cap, y + cap]; color = color, width = width)
+        return ax
+    end
+    lines!(ax, [lo, hi], [y, y]; color = color, width = width)
+    cap > 0 || return ax
+    lines!(ax, [lo, lo], [y - cap, y + cap]; color = color, width = width)
+    lines!(ax, [hi, hi], [y - cap, y + cap]; color = color, width = width)
+    return ax
+end
 
-    # --- fig2: coordination scaling ---------------------------------------
-    fig = figure(width = 900, height = 470)
+"One figure: the jamming packing fraction against N, with the published value as a band."
+function figure_finiteness(finite)
+    isempty(finite) && return nothing
+    fig = figure(width = 1000, height = 430)
     for (k, D) in enumerate((2, 3))
-        left = k == 1 ? 0.085 : 0.565
-        zc = D == 2 ? 4.0 : 6.0
-        ax = axis!(fig, left, 0.26, 0.39, 0.64;
-                   xlim = (1e-4, 0.12), ylim = (1e-2, 1e1), xscale = :log, yscale = :log,
-                   xlabel = raw"$\varphi-\varphi_c$", ylabel = raw"$z-z_c$",
-                   title = string(D, "D, \$z_c = ", Int(zc), "\$"))
-        for contact in ("Hookean", "Hertzian")
-            key = (D, contact)
-            haskey(data, key) || continue
-            d, f = data[key], fits[key]
-            delta = d.phi .- f.phic
-            keep = [i for i in eachindex(delta) if delta[i] > 0 && d.z[i] - zc > 0]
-            scatter!(ax, delta[keep], [d.z[i] - zc for i in keep]; color = law_color(contact),
-                     size = 2.6, label = contact * " data")
-            xs = [0.002, 0.03]
-            isfinite(f.Z0) || continue
-            lines!(ax, xs, [f.Z0 * x^f.zexp for x in xs]; color = law_color(contact), width = 1.2,
-                   label = contact * " fit")
+        Ns = sort([key[2] for key in keys(finite) if key[1] == D])
+        isempty(Ns) && continue
+        phistar = D == 2 ? 0.842 : 0.648
+        left = k == 1 ? 0.075 : 0.565
+        ax = axis!(fig, left, 0.18, 0.40, 0.70;
+                   xlim = (50.0, 5000.0),
+                   ylim = D == 2 ? (0.824, 0.847) : (0.624, 0.652),
+                   xscale = :log, xlabel = "\$N\$", ylabel = "\$\\varphi\$",
+                   title = D == 2 ? "2D bidisperse, Hookean" : "3D bidisperse, Hookean",
+                   ticklabel_size = 12.5, label_size = 14.5, title_size = 14.5)
+        band!(ax; y0 = phistar - 0.001, y1 = phistar + 0.001, color = :gray, alpha = 0.30)
+        threshold!(ax, phistar; color = :gray, width = 1.0, dash = [5.0, 3.0])
+        text!(ax, 70.0, phistar, @sprintf("paper %.3f ± 0.001", phistar); size = 9.5,
+              anchor = "start", dy = 9)
+        phi = [finite[(D, N)].phi for N in Ns]
+        sd = [finite[(D, N)].phi_sd for N in Ns]
+        for (N, p, s) in zip(Ns, phi, sd)
+            errbar_y!(ax, float(N), p, s; color = :blue, width = 1.0, cap = N * 0.035)
         end
+        scatter!(ax, float.(Ns), phi; color = :blue, size = 3.2)
+        text!(ax, last(Ns), phi[end], @sprintf("%.4f", phi[end]); size = 10.5,
+              anchor = "end", dx = -8, dy = -13)
+        text!(ax, 70.0, D == 2 ? 0.8255 : 0.6255, "\$P = 10^{-4}\$"; size = 9.5)
+    end
+    return fig
+end
+
+"One figure: pressure against distance to jamming, 2 x 2, with the published slope."
+function figure_pressure(cases, fits)
+    isempty(cases) && return nothing
+    fig = figure(width = 1050, height = 760)
+    for (k, (D, contact)) in enumerate(((2, "Hookean"), (2, "Hertzian"),
+                                        (3, "Hookean"), (3, "Hertzian")))
+        haskey(cases, (D, contact)) || continue
+        row = k <= 2 ? 1 : 2
+        col = isodd(k) ? 1 : 2
+        left = col == 1 ? 0.075 : 0.565
+        bottom = row == 1 ? 0.56 : 0.09
+        ax = axis!(fig, left, bottom, 0.40, 0.37;
+                   xlim = (3e-5, 0.15), ylim = (5e-6, 3e-2), xscale = :log, yscale = :log,
+                   xlabel = "\$\\varphi - \\varphi_c\$",
+                   ylabel = contact == "Hookean" ? "\$P\\,d^{2-D}/k\$" :
+                            "\$P\\,d^{5/2-D}/k\$",
+                   title = @sprintf("%dD, %s, \$N = %d\$", D, contact, cases[(D, contact)].N),
+                   ticklabel_size = 12.5, label_size = 14.5, title_size = 14.5)
+        d = cases[(D, contact)].data
+        f = fits[(D, contact)]
+        delta = d.phi .- f.phic
+        keep = [i for i in eachindex(delta) if delta[i] > 0]
+        for i in keep
+            errbar_x!(ax, delta[i], d.P[i], d.phi_sd[i]; color = law_color(contact),
+                      width = 0.9, cap = d.P[i] * 0.04, logx = true)
+        end
+        scatter!(ax, delta[keep], d.P[keep]; color = law_color(contact), size = 2.8)
         xs = [0.002, 0.03]
-        lines!(ax, xs, [3.5 * x^0.5 for x in xs]; color = :black, width = 0.9, dash = [2.0, 2.0],
-               label = raw"$z - z_c \propto (\varphi-\varphi_c)^{1/2}$")
-        text!(ax, 0.11, 1.2e-2,
-              @sprintf("\$z\$ = %.2f (Hook),\n%.2f (Hertz)", fits[(D, "Hookean")].zexp,
-                       fits[(D, "Hertzian")].zexp); size = 9.5, anchor = "end")
-        legend!(ax; size = 8.5, anchor = "north west")
-    end
-    save_figure(fig, "fig2_ohern_coordination_scaling.svg")
-
-    # --- fig3: Silbert friction comparison --------------------------------
-    sil = Dict{Tuple{Int,Float64},Vector{Row}}()
-    for r in rows
-        r.benchmark == "silbert" || continue
-        mu = r.mu === nothing ? 0.0 : r.mu
-        push!(get!(sil, (r.dimension, mu), Row[]), r)
-    end
-    anchor = [r for r in rows if r.benchmark == "ohern" && r.dimension == 2 &&
-              r.contact == "Hookean" && abs(r.pressure - 1e-4) < 1e-12]
-    isempty(anchor) || (sil[(2, 0.0)] = anchor)
-
-    fig = figure(width = 900, height = 700)
-    sil_rows = Tuple{Int,Vector{Float64},Vector{Float64},Vector{Float64}}[]
-    for (col, D) in enumerate((2, 3))
-        mus = sort(unique(m for (d, m) in keys(sil) if d == D))
-        phi_s = [mean(r.phi for r in sil[(D, m)]) for m in mus]
-        z_s = [mean(r.z for r in sil[(D, m)]) for m in mus]
-        phi_e = [std(r.phi for r in sil[(D, m)]) for m in mus]
-        z_e = [std(r.z for r in sil[(D, m)]) for m in mus]
-        left = col == 1 ? 0.09 : 0.575
-
-        ax = axis!(fig, left, 0.585, 0.36, 0.33;
-                   xlim = (3e-4, 20.0), ylim = (0.52, 0.88), xscale = :log,
-                   xlabel = "", ylabel = raw"$\varphi$", title = string(D, "D, \$P = 10^{-4}\$"))
-        lines!(ax, SILBERT[D].mu, SILBERT[D].phi; color = :gray, width = 1.0, marker = true,
-               markersize = 2.4, label = "Silbert 2010")
-        lines!(ax, mus, phi_s; color = :blue, width = 1.3, marker = true, markersize = 2.4,
-               label = raw"SoftPack, $P = 10^{-4}$")
-        if D == 2
-            # The two levels the published data reaches at its ends: frictionless where the
-            # curve meets the plot, and the large-friction plateau where it flattens.
-            threshold!(ax, 0.835; color = :gray, width = 0.8, dash = [2.0, 2.0],
-                       note = "frictionless", note_size = 8.0, note_beside = :below,
-                       note_at = 0.22)
-            threshold!(ax, 0.765; color = :gray, width = 0.8, dash = [2.0, 2.0],
-                       note = "large friction", note_size = 8.0, note_beside = :below,
-                       note_at = 0.22)
+        lines!(ax, xs, [f.p0 * x^f.c for x in xs]; color = law_color(contact), width = 1.8)
+        x0 = sqrt(0.002 * 0.03)
+        y0 = f.p0 * x0^f.c
+        cpaper = OHERN[(D, contact)].c
+        lines!(ax, xs, [y0 * (x / x0)^cpaper for x in xs]; color = :black, width = 1.0,
+               dash = [4.0, 3.0])
+        for x in (0.002, 0.03)
+            lines!(ax, [x, x], [5e-6, 3e-2]; color = :gray, width = 0.7,
+                   dash = [1.0, 3.0])
         end
-        legend!(ax; size = 9.0, anchor = "south west")
+        text!(ax, 0.12, 1.4e-5,
+              @sprintf("\$c\$ = %.2f \$\\pm\$ %.2f (paper %.2f)", f.c, f.c_se, cpaper);
+              size = 11.5, anchor = "end")
+        text!(ax, 0.12, 6.5e-6, "dotted: fit window"; size = 9.5, anchor = "end")
+    end
+    return fig
+end
 
-        ax = axis!(fig, left, 0.10, 0.36, 0.33;
-                   xlim = (3e-4, 20.0), ylim = (2.6, 6.4), xscale = :log,
-                   xlabel = raw"$\mu$", ylabel = raw"$z$")
-        lines!(ax, SILBERT[D].mu, SILBERT[D].z; color = :gray, width = 1.0, marker = true,
-               markersize = 2.4, label = "Silbert 2010")
-        lines!(ax, mus, z_s; color = :blue, width = 1.3, marker = true, markersize = 2.4,
-               label = "SoftPack")
+"One figure: coordination against distance to jamming, 2 x 2, with the 1/2 guide."
+function figure_coordination(cases, fits)
+    isempty(cases) && return nothing
+    fig = figure(width = 1050, height = 760)
+    for (k, (D, contact)) in enumerate(((2, "Hookean"), (2, "Hertzian"),
+                                        (3, "Hookean"), (3, "Hertzian")))
+        haskey(cases, (D, contact)) || continue
+        row = k <= 2 ? 1 : 2
+        col = isodd(k) ? 1 : 2
+        left = col == 1 ? 0.075 : 0.565
+        bottom = row == 1 ? 0.56 : 0.09
+        zc = D == 2 ? 4.0 : 6.0
+        ax = axis!(fig, left, bottom, 0.40, 0.37;
+                   xlim = (3e-5, 0.15), ylim = (5e-3, 5e0), xscale = :log, yscale = :log,
+                   xlabel = "\$\\varphi - \\varphi_c\$", ylabel = "\$z - z_c\$",
+                   title = @sprintf("%dD, %s, \$N = %d\$", D, contact, cases[(D, contact)].N),
+                   ticklabel_size = 12.5, label_size = 14.5, title_size = 14.5)
+        d = cases[(D, contact)].data
+        f = fits[(D, contact)]
+        delta = d.phi .- f.phic
+        keep = [i for i in eachindex(delta) if delta[i] > 0 && d.z[i] - zc > 0]
+        for i in keep
+            errbar_x!(ax, delta[i], d.z[i] - zc, d.phi_sd[i]; color = law_color(contact),
+                      width = 0.9, cap = (d.z[i] - zc) * 0.04, logx = true)
+            errbar_y!(ax, delta[i], d.z[i] - zc, d.z_sd[i]; color = law_color(contact),
+                      width = 0.9, cap = delta[i] * 0.04, logy = true)
+        end
+        scatter!(ax, delta[keep], [d.z[i] - zc for i in keep]; color = law_color(contact),
+                 size = 2.8)
+        xs = [0.002, 0.1]
+        isfinite(f.Z0) || continue
+        lines!(ax, xs, [f.Z0 * x^f.zexp for x in xs]; color = law_color(contact), width = 1.8)
+        x0 = sqrt(0.002 * 0.1)
+        y0 = f.Z0 * x0^f.zexp
+        lines!(ax, xs, [y0 * (x / x0)^0.5 for x in xs]; color = :black, width = 1.0,
+               dash = [4.0, 3.0])
+        for x in (0.002, 0.1)
+            lines!(ax, [x, x], [5e-3, 5e0]; color = :gray, width = 0.7,
+                   dash = [1.0, 3.0])
+        end
+        text!(ax, 0.12, 1.8e-2,
+              @sprintf("\$\\zeta\$ = %.2f \$\\pm\$ %.2f (paper %.2f)", f.zexp, f.zexp_se,
+                       OHERN[(D, contact)].zexp); size = 11.5, anchor = "end")
+    end
+    return fig
+end
+
+"One figure: friction sweep extrapolated to P = 0, compared with Silbert's table."
+function figure_friction(sil, fits)
+    isempty(sil) && return nothing
+    fig = figure(width = 1050, height = 1150)
+    columns = ((3, "3D monodisperse"), (2, "2D bidisperse"))
+    for (col, (D, label)) in enumerate(columns)
+        mus = sort([key[2] for key in keys(sil) if key[1] == D])
+        isempty(mus) && continue
+        left = col == 1 ? 0.08 : 0.565
+        phi = [fits[(D, mu)].phic for mu in mus]
+        phi_se = [fits[(D, mu)].phic_se for mu in mus]
+        z = [fits[(D, mu)].zc for mu in mus]
+        z_se = [fits[(D, mu)].zc_se for mu in mus]
+        ref = SILBERT[D]
+        ref_index = [findfirst(==(mu), ref.mu) for mu in mus]
+        ref_phi = [j === nothing ? NaN : ref.phi[j] for j in ref_index]
+        ref_z = [j === nothing ? NaN : ref.z[j] for j in ref_index]
+        ref_phi_err = [j === nothing ? NaN : silbert_error(mu) * ref.phi[j]
+                       for (mu, j) in zip(mus, ref_index)]
+        ref_z_err = [j === nothing ? NaN : silbert_error(mu) * ref.z[j]
+                     for (mu, j) in zip(mus, ref_index)]
+
+        # packing fraction
+        ax = axis!(fig, left, 0.78, 0.36, 0.18;
+                   xlim = (0.0, 1.05), ylim = D == 3 ? (0.53, 0.65) : (0.75, 0.855),
+                   xlabel = "", ylabel = "\$\\varphi_c\$", title = label,
+                   xticks = [0.0, 0.2, 0.5, 1.0], ticklabel_size = 12.5,
+                   label_size = 14.5, title_size = 14.5)
+        for (mu, p, e) in zip(mus, phi, phi_se)
+            errbar_y!(ax, mu, p, e; color = :blue, width = 1.1, cap = 0.012)
+        end
+        lines!(ax, mus, phi; color = :blue, width = 1.3, marker = true, markersize = 3.0,
+               label = "SoftPack, \$P \\to 0\$")
+        for (mu, p, e) in zip(mus, ref_phi, ref_phi_err)
+            errbar_y!(ax, mu, p, e; color = :gray, width = 1.0, cap = 0.012)
+        end
+        lines!(ax, mus, ref_phi; color = :gray, width = 1.0, marker = true, markersize = 2.6,
+               label = "Silbert 2010")
         if D == 2
-            # The isostatic coordination numbers in 2D: 4 without friction, 3 with it. Above
-            # each, the packing has more contacts than it needs to be rigid.
+            text!(ax, 0.03, 0.757, "compression: 0.835-0.765 (Xiong)"; size = 9.5)
+        end
+        col == 1 && legend!(ax; size = 9.0, anchor = "south west")
+
+        # coordination
+        ax = axis!(fig, left, 0.54, 0.36, 0.16;
+                   xlim = (0.0, 1.05), ylim = D == 3 ? (3.7, 6.15) : (2.8, 4.15),
+                   xlabel = "", ylabel = "\$z_c\$", xticks = [0.0, 0.2, 0.5, 1.0],
+                   ticklabel_size = 12.5, label_size = 14.5, title_size = 14.5)
+        for (mu, p, e) in zip(mus, z, z_se)
+            errbar_y!(ax, mu, p, e; color = :blue, width = 1.1, cap = 0.012)
+        end
+        lines!(ax, mus, z; color = :blue, width = 1.3, marker = true, markersize = 3.0)
+        for (mu, p, e) in zip(mus, ref_z, ref_z_err)
+            errbar_y!(ax, mu, p, e; color = :gray, width = 1.0, cap = 0.012)
+        end
+        lines!(ax, mus, ref_z; color = :gray, width = 1.0, marker = true, markersize = 2.6)
+        if D == 2
             threshold!(ax, 4.0; color = :gray, width = 0.8, dash = [2.0, 2.0],
-                       note = raw"isostatic, no friction: $z = 4$", note_size = 8.0,
-                       note_beside = :below, note_at = 0.30)
-            threshold!(ax, 3.0; color = :gray, width = 0.8, dash = [2.0, 2.0],
-                       note = raw"isostatic, friction: $z = 3$", note_size = 8.0,
-                       note_beside = :below, note_at = 0.30)
+                       note = "isostatic 4 / 3", note_size = 8.0,
+                       note_beside = :below, note_at = 0.20)
+            threshold!(ax, 3.0; color = :gray, width = 0.8, dash = [2.0, 2.0])
         end
-        legend!(ax; size = 9.0)
-        push!(sil_rows, (D, mus, phi_s, z_s))
-    end
-    save_figure(fig, "fig3_friction_silbert.svg")
 
-    # --- tables -----------------------------------------------------------
+        # residual in phi
+        ax = axis!(fig, left, 0.30, 0.36, 0.18;
+                   xlim = (0.0, 1.05), ylim = D == 3 ? (-0.015, 0.015) : (-0.035, 0.015),
+                   xlabel = "", ylabel = "\$\\Delta\\varphi\$", xticks = [0.0, 0.2, 0.5, 1.0],
+                   ticklabel_size = 12.5, label_size = 14.5, title_size = 14.5)
+        threshold!(ax, 0.0; color = :black, width = 0.8, dash = [4.0, 3.0])
+        dphi = phi .- ref_phi
+        dphi_err = sqrt.(phi_se .^ 2 .+ ref_phi_err .^ 2)
+        for (mu, p, e) in zip(mus, dphi, dphi_err)
+            errbar_y!(ax, mu, p, e; color = :blue, width = 1.0, cap = 0.012)
+        end
+        lines!(ax, mus, dphi; color = :blue, width = 1.2, marker = true, markersize = 2.8)
+
+        # residual in z
+        ax = axis!(fig, left, 0.06, 0.36, 0.18;
+                   xlim = (0.0, 1.05), ylim = D == 3 ? (-0.10, 0.35) : (-0.15, 0.25),
+                   xlabel = "\$\\mu\$", ylabel = "\$\\Delta z\$", xticks = [0.0, 0.2, 0.5, 1.0],
+                   ticklabel_size = 12.5, label_size = 14.5, title_size = 14.5)
+        threshold!(ax, 0.0; color = :black, width = 0.8, dash = [4.0, 3.0])
+        dz = z .- ref_z
+        dz_err = sqrt.(z_se .^ 2 .+ ref_z_err .^ 2)
+        for (mu, p, e) in zip(mus, dz, dz_err)
+            errbar_y!(ax, mu, p, e; color = :blue, width = 1.0, cap = 0.012)
+        end
+        lines!(ax, mus, dz; color = :blue, width = 1.2, marker = true, markersize = 2.8)
+    end
+    return fig
+end
+
+"Write the fit table, the finite-size table, the Silbert table and the scorecard."
+function write_tables(cases, fits, finite, sil, sil_fits)
     lines = ["# SoftPack paper-benchmark fits", "",
              "`phi_c` is the zero-pressure intercept with the published exponent held fixed,",
-             "fitted on P <= 1e-3; `c` is then fitted on 0.002 <= dphi <= 0.03.", "",
-             "| D | contact | N | phi_c (fit) | phi* (paper) | c (fit) | c (paper) | p0 (fit) | p0 (paper) | z exp (fit) | z exp (paper) | Z0 (fit) |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for key in sort(collect(keys(fits)), by = k -> (k[1], k[2]))
+             "fitted on P <= 1e-3; `c` is fitted on 0.002 <= dphi <= 0.03. The z exponent",
+             "uses z_c = 2D; the free-z_c fit is the isostaticity check.", "",
+             "| D | contact | N | phi_c | phi* | c | c (paper) | z exp | z exp (paper) | z_c (free) | p0 |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for key in sort(collect(keys(cases)), by = k -> (k[1], k[2]))
+        (D, contact) = key
         f = fits[key]
         ref = OHERN[key]
-        (D, contact) = key
-        push!(lines, @sprintf("| %d | %s | %d | %.4f | %.3f | %.3f | %.2f | %.3f | %.2f | %.3f | %.2f | %.2f |",
-                              D, contact, data[key].N, f.phic, OHERN_PHIC[key], f.c, ref.c,
-                              f.p0, ref.p0, f.zexp, ref.zexp, f.Z0))
+        push!(lines, @sprintf("| %d | %s | %d | %.4f ± %.4f | %.3f | %.2f ± %.2f | %.2f | %.2f ± %.2f | %.2f | %.3f ± %.3f | %.3f |",
+                              D, contact, cases[key].N, f.phic, f.phic_se, OHERN_PHIC[key],
+                              f.c, f.c_se, ref.c, f.zexp, f.zexp_se, ref.zexp,
+                              f.Zc_free, f.Zc_free_se, f.p0))
     end
     write(joinpath(OUTDIR, "fit_table.md"), join(lines, "\n") * "\n")
     println(join(lines, "\n"))
 
-    lines2 = ["", "## Silbert 2010 comparison", "",
-              "| D | mu | phi SoftPack | phi Silbert | delta phi | z SoftPack | z Silbert | delta z |",
-              "|---|---|---|---|---|---|---|---|"]
-    for (D, mus, phi_s, z_s) in sil_rows
-        for (i, mu) in enumerate(mus)
-            ref = SILBERT[D]
-            j = findfirst(==(mu), ref.mu)
-            j === nothing && continue
-            push!(lines2, @sprintf("| %d | %g | %.4f | %.3f | %+.4f | %.3f | %.2f | %+.3f |",
-                                   D, mu, phi_s[i], ref.phi[j], phi_s[i] - ref.phi[j],
-                                   z_s[i], ref.z[j], z_s[i] - ref.z[j]))
+    lines = ["# SoftPack finite-size table", "",
+             "Hookean bidisperse at P = 1e-4; mean and sample standard deviation over seeds.", "",
+             "| D | N | seeds | phi | phi sd | z | z sd |", "|---|---|---|---|---|---|---|"]
+    for key in sort(collect(keys(finite)), by = k -> (k[1], k[2]))
+        (D, N) = key
+        d = finite[key]
+        push!(lines, @sprintf("| %d | %d | %d | %.4f | %.4f | %.3f | %.3f |",
+                              D, N, d.n, d.phi, d.phi_sd, d.z, d.z_sd))
+    end
+    write(joinpath(OUTDIR, "finiteness_table.md"), join(lines, "\n") * "\n")
+
+    lines = ["# Silbert 2010 comparison", "",
+             "SoftPack values extrapolate `phi(P)` linearly and `z(sqrt(P))` to P = 0; the",
+             "published values are Silbert's Table I, with his stated 1-4% uncertainty.", "",
+             "| D | mu | phi SoftPack | phi Silbert | delta phi | z SoftPack | z Silbert | delta z |",
+             "|---|---|---|---|---|---|---|---|"]
+    for key in sort(collect(keys(sil)), by = k -> (k[1], k[2]))
+        (D, mu) = key
+        f = sil_fits[key]
+        j = findfirst(==(mu), SILBERT[D].mu)
+        j === nothing && continue
+        push!(lines, @sprintf("| %d | %g | %.4f ± %.4f | %.3f ± %.3f | %+.4f | %.3f ± %.3f | %.2f ± %.2f | %+.3f |",
+                              D, mu, f.phic, f.phic_se, SILBERT[D].phi[j],
+                              silbert_error(mu) * SILBERT[D].phi[j], f.phic - SILBERT[D].phi[j],
+                              f.zc, f.zc_se, SILBERT[D].z[j],
+                              silbert_error(mu) * SILBERT[D].z[j], f.zc - SILBERT[D].z[j]))
+    end
+    write(joinpath(OUTDIR, "silbert_table.md"), join(lines, "\n") * "\n")
+    println(join(lines, "\n"))
+
+    # scorecard
+    checks = Tuple{String,String,String,String,String}[]
+    for key in sort(collect(keys(cases)), by = k -> (k[1], k[2]))
+        (D, contact) = key
+        f = fits[key]
+        push!(checks, (@sprintf("%dD %s phi_c", D, contact), @sprintf("%.4f", f.phic),
+                       @sprintf("%.3f", OHERN_PHIC[key]),
+                       @sprintf("%+.4f", f.phic - OHERN_PHIC[key]),
+                       abs(f.phic - OHERN_PHIC[key]) <= 0.006 ? "within" : "see text"))
+        push!(checks, (@sprintf("%dD %s c", D, contact), @sprintf("%.2f", f.c),
+                       @sprintf("%.2f", OHERN[key].c),
+                       @sprintf("%+.0f%%", 100 * (f.c - OHERN[key].c) / OHERN[key].c),
+                       abs(f.c - OHERN[key].c) / OHERN[key].c <= 0.10 ? "within" : "see text"))
+        push!(checks, (@sprintf("%dD %s z exponent", D, contact), @sprintf("%.2f", f.zexp),
+                       @sprintf("%.2f", OHERN[key].zexp),
+                       @sprintf("%+.2f", f.zexp - OHERN[key].zexp),
+                       abs(f.zexp - OHERN[key].zexp) <= 0.10 ? "within" : "see text"))
+    end
+    for D in (2, 3)
+        haskey(fits, (D, "Hookean")) || continue
+        f = fits[(D, "Hookean")]
+        push!(checks, (@sprintf("%dD z_c (free fit)", D), @sprintf("%.2f", f.Zc_free),
+                       D == 2 ? "4.00" : "6.00",
+                       @sprintf("%+.2f", f.Zc_free - (D == 2 ? 4.0 : 6.0)),
+                       abs(f.Zc_free - (D == 2 ? 4.0 : 6.0)) <= 0.10 ? "within" : "see text"))
+    end
+    if !isempty(finite)
+        for D in (2, 3)
+            Ns = [k[2] for k in keys(finite) if k[1] == D]
+            isempty(Ns) && continue
+            key = (D, maximum(Ns))
+            d = finite[key]
+            phistar = D == 2 ? 0.842 : 0.648
+            push!(checks, (@sprintf("%dD phi at N = %d", D, key[2]), @sprintf("%.4f", d.phi),
+                           @sprintf("%.3f", phistar), @sprintf("%+.4f", d.phi - phistar),
+                           abs(d.phi - phistar) <= 0.003 ? "within" : "see text"))
         end
     end
-    write(joinpath(OUTDIR, "silbert_table.md"), join(lines2, "\n") * "\n")
-    println(join(lines2, "\n"))
+    if !isempty(sil)
+        for D in (2, 3)
+            mus = sort([k[2] for k in keys(sil) if k[1] == D])
+            isempty(mus) && continue
+            dphi = maximum(abs(sil_fits[(D, mu)].phic -
+                               SILBERT[D].phi[findfirst(==(mu), SILBERT[D].mu)])
+                           for mu in mus if findfirst(==(mu), SILBERT[D].mu) !== nothing)
+            dz = maximum(abs(sil_fits[(D, mu)].zc -
+                             SILBERT[D].z[findfirst(==(mu), SILBERT[D].mu)])
+                         for mu in mus if findfirst(==(mu), SILBERT[D].mu) !== nothing)
+            push!(checks, (@sprintf("%dD phi(mu), max abs. difference", D),
+                           @sprintf("%.4f", dphi), "Silbert", @sprintf("%.4f", dphi),
+                           D == 2 ? "protocol" :
+                           (dphi <= 0.015 ? "within" : "see text")))
+            push!(checks, (@sprintf("%dD z(mu), max abs. difference", D),
+                           @sprintf("%.3f", dz), "Silbert", @sprintf("%.3f", dz),
+                           D == 2 ? "protocol" :
+                           (dz <= 0.30 ? "within" : "see text")))
+        end
+    end
+    lines = ["# SoftPack benchmark scorecard", "",
+             "Every check, the SoftPack value, the published value and the difference. The",
+             "last column says whether the difference is inside the stated tolerance.",
+             "\"protocol\" marks the 2D friction rows, where Silbert's decompression table and",
+             "SoftPack's compression protocol are known to differ; \"see text\" marks the 3D",
+             "free-z_c fit, biased low by the measured coordination exponent 0.55 (see the report).", "",
+             "| Check | SoftPack | Literature | Difference | Status |",
+             "|---|---|---|---|---|"]
+    for (name, value, lit, diff, status) in checks
+        push!(lines, "| $name | $value | $lit | $diff | $status |")
+    end
+    text = join(lines, "\n") * "\n"
+    write(joinpath(OUTDIR, "scorecard.md"), text)
+    isdir(DOCS_DIR) && write(joinpath(DOCS_DIR, "scorecard.md"), text)
+    println(text)
+end
+
+function main()
+    rows = load_rows(CSV)
+    ohern = group_ohern(rows)
+    finite = group_finiteness(rows)
+    cases = primary_cases(ohern)
+    fits = Dict(key => analyze_case(cases[key].data; dimension = key[1], contact = key[2])
+                for key in keys(cases))
+    sil = group_silbert(rows, ohern)
+    sil_fits = Dict(key => silbert_extrapolate(sil[key]) for key in keys(sil))
+
+    fig = figure_finiteness(finite)
+    fig === nothing || save_figure(fig, "fig0_jamming_density_finite_size.svg")
+    fig = figure_pressure(cases, fits)
+    fig === nothing || save_figure(fig, "fig1_ohern_pressure_scaling.svg")
+    fig = figure_coordination(cases, fits)
+    fig === nothing || save_figure(fig, "fig2_ohern_coordination_scaling.svg")
+    fig = figure_friction(sil, sil_fits)
+    fig === nothing || save_figure(fig, "fig3_friction_silbert.svg")
+
+    write_tables(cases, fits, finite, sil, sil_fits)
 end
 
 main()

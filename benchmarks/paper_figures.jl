@@ -73,7 +73,7 @@ function run_one(; benchmark::String, dimension::Int, contact, mu, N::Int, seed:
 end
 
 # --- O'Hern 2003: pressure sweeps, 2D/3D, Hookean/Hertzian -----------------
-const PRESSURES = [1e-2, 1e-3, 3e-4, 1e-4, 3e-5, 1e-5]
+const PRESSURES = [1e-2, 3e-3, 1e-3, 3e-4, 1e-4, 3e-5, 1e-5]
 
 for dimension in (2, 3), contact in (Hookean(), Hertzian())
     N = dimension == 2 ? 1024 : 512
@@ -102,6 +102,53 @@ end
 for seed in (1, 2)
     run_one(; benchmark = "silbert", dimension = 3, contact = Hookean(),
               mu = nothing, N = 512, seed, P = 1e-4)
+end
+
+# --- finite size: phi(N) at P = 1e-4, Hookean bidisperse -------------------
+# The headline check: the jamming packing fraction against N, with the published
+# infinite-size value as the target. Eight seeds where the runs are cheap, fewer at
+# N = 2048 and 4096 where the run time grows steeply with N.
+const FINITE_SIZES = [64, 128, 256, 512, 1024, 2048, 4096]
+for D in (2, 3), N in FINITE_SIZES
+    seeds = N <= 1024 ? (1:8) : N == 2048 ? (1:4) : (1:2)
+    for seed in seeds
+        run_one(; benchmark = "finiteness", dimension = D, contact = Hookean(),
+                  mu = nothing, N, seed, P = 1e-4)
+    end
+end
+
+# --- extra O'Hern seeds: 2D at the fit window, 3D at N = 1024 --------------
+# The 3D N = 512 packing fraction scatters by 0.002-0.004 between seeds; the N = 1024
+# repeats are the finite-size check on the 3D exponents, especially the Hertzian one.
+for contact in (Hookean(), Hertzian()), seed in 3:4, P in PRESSURES
+    run_one(; benchmark = "ohern", dimension = 2, contact, mu = nothing,
+              N = 1024, seed, P)
+end
+for contact in (Hookean(), Hertzian()), seed in 1:3, P in PRESSURES
+    run_one(; benchmark = "ohern", dimension = 3, contact, mu = nothing,
+              N = 1024, seed, P)
+end
+# The 3D Hertzian N = 1024 packing fraction at P = 1e-4 scatters by 0.002 between seeds;
+# eight seeds at the three fit-window pressures settle the exponent.
+for seed in 4:8, P in (1e-4, 3e-4, 1e-3)
+    run_one(; benchmark = "ohern", dimension = 3, contact = Hertzian(), mu = nothing,
+              N = 1024, seed, P)
+end
+
+# --- Silbert 2010: pressure sweeps at each mu ------------------------------
+# The paper extrapolates phi_c and z_c to P = 0; a single run at P = 1e-4 is not
+# like for like. Three additional pressures per mu (four with the existing P = 1e-4)
+# give the linear phi(P) and the sqrt(P) z fit.
+const SILBERT_PRESSURES = [3e-4, 1e-3, 3e-3]
+for D in (2, 3), mu in (0.01, 0.1, 0.2, 0.5, 1.0), seed in (1, 2), P in SILBERT_PRESSURES
+    N = D == 2 ? 1024 : 512
+    run_one(; benchmark = "silbert", dimension = D, contact = Hookean(),
+              mu, N, seed, P)
+end
+# 3D monodisperse frictionless anchors at the same pressures (2D uses the O'Hern runs)
+for seed in (1, 2), P in SILBERT_PRESSURES
+    run_one(; benchmark = "silbert", dimension = 3, contact = Hookean(),
+              mu = nothing, N = 512, seed, P)
 end
 
 println("done: ", OUT)

@@ -8,38 +8,58 @@ paper fits
 
 $$\frac{P\,d^{2-D}}{k} = p_0\,(\varphi-\varphi_c)^{c}, \qquad z-z_c = Z_0\,(\varphi-\varphi_c)^{1/2},$$
 
-with $c = 1.01$ for harmonic and $c = 1.50$ for Hertzian contacts, and $Z_c = 4$ in 2D and
-$6$ in 3D (their Table I). The packing fraction at jamming is $\varphi_J \approx 0.842$ in
-2D and $0.648$ in 3D for the bidisperse mixture [OHern2003].
+for Hookean contacts, and the same pressure law with the Hertzian pressure unit
+$P\,d^{5/2-D}/k$ for Hertzian ones. Their Table I gives $c = 1.01$ for harmonic and
+$c = 1.50$ for Hertzian contacts, and $Z_c = 4$ in 2D and $6$ in 3D. The packing fraction
+at jamming is $\varphi_J \approx 0.842$ in 2D and $0.648$ in 3D for the bidisperse mixture
+[OHern2003].
 
 ## Pressure
 
 ![Pressure versus distance to jamming](fig1_ohern_pressure_scaling.svg)
 
-*Pressure against $\varphi-\varphi_c$ for 2D (left) and 3D (right) bidisperse packings.
-Points are SoftPack runs; solid lines are fits on the asymptotic window; dotted lines have
-the published slopes 1.0 and 1.5.*
+*Pressure against $\varphi-\varphi_c$, for 2D and 3D bidisperse packings. Points are the
+seed mean with one standard deviation (horizontal, in $\varphi$); the solid line is the fit
+on $0.002 \le \varphi-\varphi_c \le 0.03$, the dotted vertical lines mark that window, and
+the black dashed line has the published slope anchored at the middle of the window. The 3D
+runs are $N = 1024$; the 2D runs are $N = 1024$.*
 
 ## Coordination
 
 ![Coordination versus distance to jamming](fig2_ohern_coordination_scaling.svg)
 
-*Excess contact number against $\varphi-\varphi_c$. The dotted line has the published slope
-0.5.*
+*Excess contact number against $\varphi-\varphi_c$. The fit window is $0.002 \le
+\varphi-\varphi_c \le 0.10$, the range O'Hern's Fig. 9 covers; the black dashed line has
+the published slope $1/2$.*
 
 ## Numbers
 
-| $D$ | contact | $N$ | $\varphi_c$ (SoftPack) | $\varphi_J$ (paper) | $c$ (SoftPack) | $c$ (paper) | $z$ exponent (SoftPack) | $z$ exponent (paper) |
-|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| 2 | Hookean | 1024 | 0.8408 | 0.842 | 1.04 | 1.01 | 0.51 | 0.49 |
-| 2 | Hertzian | 1024 | 0.8415 | 0.842 | 1.52 | 1.50 | 0.56 | 0.48 |
-| 3 | Hookean | 512 | 0.6434 | 0.648 | 0.97 | 1.03 | 0.49 | 0.47 |
-| 3 | Hertzian | 512 | 0.6443 | 0.648 | 1.32 | 1.51 | 0.45 | 0.49 |
+| $D$ | contact | $N$ | $\varphi_c$ | $\varphi_J$ (paper) | $c$ | $c$ (paper) | $z$ exponent | $z$ exponent (paper) | $z_c$ (free) |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+| 2 | Hertzian | 1024 | 0.8418 ± 0.0002 | 0.842 | 1.58 ± 0.01 | 1.50 | 0.57 ± 0.01 | 0.48 | 3.938 ± 0.007 |
+| 2 | Hookean | 1024 | 0.8408 ± 0.0001 | 0.842 | 1.01 ± 0.01 | 1.01 | 0.52 ± 0.01 | 0.49 | 3.982 ± 0.004 |
+| 3 | Hertzian | 1024 | 0.6456 ± 0.0002 | 0.648 | 1.57 ± 0.01 | 1.51 | 0.57 ± 0.00 | 0.49 | 5.835 ± 0.027 |
+| 3 | Hookean | 1024 | 0.6439 ± 0.0004 | 0.648 | 1.09 ± 0.09 | 1.03 | 0.55 ± 0.04 | 0.47 | 5.882 ± 0.026 |
 
-The 2D exponents reproduce the paper to a few percent. The 3D Hertzian pressure exponent
-is the noisiest number: the $N = 512$ packing fraction scatters by $0.002$ to $0.004$
-between seeds, and the fit window then contains only three points. It is quoted as
-$1.3 \pm 0.2$, not as a precise value.
+The pressure exponent is the main test. All four cases are within 6 percent of the paper.
+The 3D Hertzian case used to be the weak point: at $N = 512$ the three-point fit gave
+$1.32$, because the packing fraction at $P = 10^{-4}$ scatters by $0.002$ between seeds and
+the fit window then had only three pressures. The table now uses $N = 1024$ with eight
+seeds at each of $P = 10^{-4}$, $3 \times 10^{-4}$ and $10^{-3}$, which gives
+$1.57 \pm 0.01$. The $N = 512$ value was small-sample scatter, not a defect in the force
+law.
+
+The coordination exponent is $0.52$ to $0.57$ against $0.47$ to $0.49$. The excess is the
+same sign in every case, about $0.08$. The figure shows the data running parallel to the
+$1/2$ guide over three decades; the number is inside the stated $0.10$ tolerance, but it is
+a real systematic, not noise.
+
+The last column is the free intercept of $z = z_c + Z_0(\varphi-\varphi_c)^{1/2}$, the fit
+O'Hern use to extract the isostatic values. It gives $3.98$ in 2D, against the exact $4$,
+and $5.88$ in 3D, $0.12$ below $6$. The 3D number is biased low by the measured exponent
+$0.55$: forcing $\zeta = 1/2$ on data that prefer $0.55$ lowers the intercept. The direct
+check at the lowest pressure, $z = 6.03$ at $P = 10^{-5}$ (3D Hookean), is within $0.03$ of
+$6$.
 
 The pressure coefficient $p_0$ is not compared directly: SoftPack uses one stiffness for
 every pair, while [OHern2003] scale the pair stiffness by $1/\sigma_{ij}^{\alpha}$. That

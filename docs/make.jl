@@ -137,8 +137,10 @@ makedocs(;
         "Interoperability" => "interoperability.md",
         "Benchmarks" => [
             "Overview" => "benchmarks/index.md",
+            "Jamming density" => "benchmarks/jamming-density.md",
             "Jamming scaling" => "benchmarks/jamming-scaling.md",
             "Friction (Silbert 2010)" => "benchmarks/friction.md",
+            "Scorecard" => "benchmarks/scorecard.md",
         ],
         "Reference" => [
             "Naming rules" => "reference/naming.md",
