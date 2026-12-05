@@ -3,7 +3,7 @@
 *Up:* [Benchmarks](index.md)
 
 The most basic number in the field is the jamming packing fraction: $\varphi_J \approx
-0.842$ for bidisperse disks and $0.648$ for bidisperse spheres [OHern2003]. It is an
+0.842$ for bidisperse disks and $0.648$ for bidisperse spheres [OHern2002]. It is an
 infinite-size value. The check is therefore not one run at one size but the trend with
 $N$: does SoftPack's $\varphi(N)$ converge to the published number?
 
@@ -12,7 +12,7 @@ $N$: does SoftPack's $\varphi(N)$ converge to the published number?
 ![Jamming density versus system size](fig0_jamming_density_finite_size.svg)
 
 *Hookean bidisperse packings at $P = 10^{-4}$. Points are the mean over seeds with one
-sample standard deviation; the gray band is $\varphi_J \pm 0.001$ from [OHern2003].*
+sample standard deviation; the dashed line is the published value $\varphi_J$ from [OHern2002], which prints no error for these two values.*
 
 ## Numbers
 
@@ -53,8 +53,8 @@ sample standard deviation; the gray band is $\varphi_J \pm 0.001$ from [OHern200
 
 Eight seeds at $N \le 1024$, four at $N = 2048$ and two at $N = 4096$; the default
 `FIRE()` and `RelativeForce(1e-8)`, one thread. The error bar is the sample standard
-deviation over seeds. The published band is $\pm 0.001$, the precision O'Hern quote for the
-bidisperse values.
+deviation over seeds. The published values carry no error: the $\pm 0.001$ in the 2003 paper belongs to the 3D
+monodisperse value $0.639$. The dashed line is drawn at the value alone.
 
 ## What it does not claim
 
@@ -74,4 +74,7 @@ The finite-size rows are the `finiteness` block of `benchmarks/paper_figures.jl`
 
 ## References
 
+- **[OHern2002]** Corey S. O'Hern, Stephen A. Langer, Andrea J. Liu, Sidney R. Nagel (2002).
+  *Random packings of frictionless particles*. Physical Review Letters **88**, 075507. The
+  bidisperse values 0.842 (2D) and 0.648 (3D) are printed on p. 3.
 - **[OHern2003]** Corey S. O’Hern, Leonardo E. Silbert, Andrea J. Liu, Sidney R. Nagel (2003). *Jamming at zero temperature and zero applied stress: The epitome of disorder*. Physical Review E **68**, 011306. [doi:10.1103/physreve.68.011306](https://doi.org/10.1103/physreve.68.011306).

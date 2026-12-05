@@ -92,7 +92,7 @@ versions. The headline check is the jamming density itself:
 
 Hookean bidisperse packings at $P = 10^{-4}$ against system size. At $N = 4096$ SoftPack
 gives $\varphi = 0.8415$ in 2D and $0.6459$ in 3D, against the published $0.842$ and
-$0.648$; the gray bands are the published values.
+$0.648$; the dashed lines are the published values.
 
 SoftPack is not a flow or shear solver and has no shapes beyond disks and spheres. It makes the packing; a simulator takes it from there — `write_lammps` writes
 the LAMMPS data file, and `benchmarks/cross_code.jl` checks that LAMMPS computes the same

@@ -7,30 +7,24 @@ section collects the comparisons, the figures and the numbers behind them.
 
 ![Jamming density versus system size](fig0_jamming_density_finite_size.svg)
 
-*Hookean bidisperse packings at $P = 10^{-4}$, with 8 seeds up to $N = 1024$, 4 at
-$N = 2048$ and 2 at $N = 4096$. The gray band is the published infinite-size value,
-$\varphi_J = 0.842$ in 2D and $0.648$ in 3D [OHern2003]. At $N = 4096$ SoftPack gives
-$0.8415$ in 2D and $0.6459$ in 3D, $0.0005$ and $0.0021$ below the band.*
+*Hookean bidisperse packings at $P = 10^{-4}$, with 8 seeds up to $N = 1024$, 4 at $N = 2048$ and 2 at $N = 4096$. The dashed line is the published value, $\varphi_J = 0.842$ in 2D and $0.648$ in 3D [OHern2002]; that paper gives no error for these two numbers. At $N = 4096$ SoftPack gives $0.8415$ in 2D and $0.6459$ in 3D, $0.0005$ and $0.0021$ below the line.*
 
-The figure is the shortest answer to "does it reach the published packing fraction?" The
-approach is from below and slow, as O'Hern's own finite-size scaling is (their Fig. 8); the
-largest size is the number to quote. The full table, method and caveats are on the
-[Jamming density](jamming-density.md) page.
+The figure is the shortest answer to "does it reach the published packing fraction?" The approach is from below and slow, as O'Hern's own finite-size scaling is (their Fig. 8); the largest size is the number to quote. The full table, method and caveats are on the [Jamming density](jamming-density.md) page.
 
 ## Scorecard
 
 | Check | SoftPack | Paper | Result |
-|:---|:---|:---|:---|
-| $\varphi_J$, 2D, $N = 4096$ | 0.8415 | 0.842 [OHern2003] | within 0.0005 |
-| $\varphi_J$, 3D, $N = 4096$ | 0.6459 | 0.648 [OHern2003] | within 0.0021 |
-| Pressure exponent $c$ (2D / 3D, Hookean / Hertzian) | 1.01 / 1.58 / 1.09 / 1.57 | 1.01 / 1.50 / 1.03 / 1.51 | within 6 percent |
-| Coordination exponent $\zeta$ (2D / 3D) | 0.52–0.57 | 0.47–0.49 | within 0.10 |
-| Friction, 3D, max difference | 0.013 in $\varphi_c$, 0.18 in $z_c$ | [Silbert2010] Table I | within his 1–4 percent |
-| Friction, 2D, max difference | 0.024 in $\varphi_c$ | [Silbert2010] Table I | protocol, see the friction page |
+| --- | --- | --- | --- |
+| $\varphi_J$, 2D, $N = 4096$ | 0.8415 | 0.842 [OHern2002] | within 0.0005 |
+| $\varphi_J$, 3D, $N = 4096$ | 0.6459 | 0.648 [OHern2002] | within 0.0021 |
+| Pressure exponent $c$ (Hookean / Hertzian; 2D, 3D) | 1.01 / 1.58; 1.09 / 1.57 | 1.01 / 1.50; 1.03 / 1.51 (Table I, bidisperse) | within 6 percent |
+| Coordination exponent $\zeta$ (2D / 3D) | 0.52–0.57 | 0.47–0.49 (bidisperse rows) | within 0.10 |
+| Friction, 2D, $\lambda = 1$, resolved $\mu$ | max 2.2 percent in $\varphi_c$, 3.8 percent in $z_c$ | [Silbert2010] Table I | within 4 percent |
+| Friction, 3D, $\lambda = 1$, resolved $\mu$ | max 2.1 percent in $\varphi_c$; 5.1 percent in $z_c$ at $\mu = 0.2$ | [Silbert2010] Table I | $z_c$ outside 4 percent at $\mu = 0.2$ |
+| 3D free $z_c$, $N = 1024$ | 5.84 (Hertzian), 5.88 (Hookean) | 5.98 | Hertzian outside 0.10; Hookean within |
 
-The full twenty-check table, with every SoftPack value and every published value, is on the
-[Scorecard](scorecard.md) page. The method, the raw rows and the analysis scripts are in
-[`benchmarks/paper_figures`](https://github.com/ColtonKawamura/SoftPack/tree/main/benchmarks/paper_figures).
+Every check, its tolerance and the friction rows are on the [Scorecard](scorecard.md) page. The three
+unresolved friction points (2D $\mu = 1$, 3D $\mu = 0.5$ and $\mu = 1$) are not reported.
 
 ## What is compared
 
@@ -43,8 +37,7 @@ Three questions a reader should ask before trusting a packing:
   $\Delta\varphi^{3/2}$ for Hertzian ones; the excess coordination should grow as
   $\Delta\varphi^{1/2}$. See [Jamming scaling (O'Hern 2003)](jamming-scaling.md).
 - Does friction move the packing to the same loose states, and does it produce the same
-  contact network? The reference is [Silbert2010], with the compression-protocol values of
-  [Xiong2019] for the 2D comparison. See [Friction (Silbert 2010)](friction.md).
+  contact network? The reference is [Silbert2010], with [Xiong2019] as context for the 2D values. See [Friction (Silbert 2010)](friction.md).
 
 ## The default packing
 
@@ -63,7 +56,7 @@ one frame every 250 steps. The packing takes under a second; rendering the 351 f
 encoding them adds about seven seconds.*
 
 The run ends at $\varphi = 0.8387$ and $z = 4.016$ after 12 rattlers are removed, against
-the literature values $\varphi_J \approx 0.84$ and $z_J = 4$ [OHern2003].
+the literature values $\varphi_J \approx 0.84$ [OHern2002] and $z_J = 4$ [OHern2003].
 
 ## What the checks do not claim
 
@@ -76,6 +69,9 @@ uncertainties, not that every run reproduces a published seed.
 
 ## References
 
+- **[OHern2002]** Corey S. O'Hern, Stephen A. Langer, Andrea J. Liu, Sidney R. Nagel (2002).
+  *Random packings of frictionless particles*. Physical Review Letters **88**, 075507. The
+  bidisperse values 0.842 (2D) and 0.648 (3D) are printed on p. 3.
 - **[OHern2003]** Corey S. O’Hern, Leonardo E. Silbert, Andrea J. Liu, Sidney R. Nagel (2003). *Jamming at zero temperature and zero applied stress: The epitome of disorder*. Physical Review E **68**, 011306. [doi:10.1103/physreve.68.011306](https://doi.org/10.1103/physreve.68.011306).
 - **[Silbert2010]** Leonardo E. Silbert (2010). *Jamming of frictional spheres and random loose packing*. Soft Matter **6**, 2918–2924. [doi:10.1039/c001973a](https://doi.org/10.1039/c001973a).
 - **[Xiong2019]** Fansheng Xiong, Philip Wang, Abram H. Clark, Thibault Bertrand, Nicholas T. Ouellette, Mark D. Shattuck, Corey S. O’Hern (2019). *Comparison of shear and compression jammed packings of frictional disks*. Granular Matter **21**, 109. [doi:10.1007/s10035-019-0964-9](https://doi.org/10.1007/s10035-019-0964-9).

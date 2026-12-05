@@ -51,7 +51,7 @@ pack(                     # run the packing
 ## Why it is the default
 
 The default $P = 10^{-4}$ sits where the backbone is almost isostatic and the packing is
-still cheap to reach: the default run takes 0.7 s.
+still cheap to reach: the default run takes 0.8 s on the Mac this audit ran on (one timing).
 
 ## Options
 

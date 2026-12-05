@@ -35,9 +35,8 @@
 <text x="275.0" y="385.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:14.5px" fill="rgb(30,30,30)" text-anchor="middle"><tspan font-style="italic">N</tspan></text>
 <text x="29.0" y="202.1" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:14.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 29.0 202.1)"><tspan font-style="italic">&#x3C6;</tspan></text>
 <text x="275.0" y="43.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:14.5px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>2D bidisperse, Hookean</tspan></text>
-<rect clip-path="url(#clip1)" x="75.0" y="103.95" width="400.0" height="26.17" fill="rgb(120,120,120)" fill-opacity="0.3"/>
 <polyline clip-path="url(#clip1)" points="75.0 117.03 475.0 117.03" fill="none" stroke="rgb(120,120,120)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5.0,3.0"/>
-<text x="104.23" y="126.03" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:9.5px" fill="rgb(30,30,30)" text-anchor="start"><tspan>paper 0.842 &#xB1; 0.001</tspan></text>
+<text x="104.23" y="126.03" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:9.5px" fill="rgb(30,30,30)" text-anchor="start"><tspan>published 0.842</tspan></text>
 <polyline clip-path="url(#clip1)" points="96.44 353.52 96.44 203.18" fill="none" stroke="rgb(70,130,180)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline clip-path="url(#clip1)" points="93.35 353.52 99.43 353.52" fill="none" stroke="rgb(70,130,180)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline clip-path="url(#clip1)" points="93.35 203.18 99.43 203.18" fill="none" stroke="rgb(70,130,180)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
@@ -101,9 +100,8 @@
 <text x="765.0" y="385.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:14.5px" fill="rgb(30,30,30)" text-anchor="middle"><tspan font-style="italic">N</tspan></text>
 <text x="519.0" y="202.1" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:14.5px" fill="rgb(30,30,30)" text-anchor="middle" transform="rotate(-90 519.0 202.1)"><tspan font-style="italic">&#x3C6;</tspan></text>
 <text x="765.0" y="43.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:14.5px" fill="rgb(30,30,30)" text-anchor="middle"><tspan>3D bidisperse, Hookean</tspan></text>
-<rect clip-path="url(#clip2)" x="565.0" y="83.85" width="400.0" height="21.5" fill="rgb(120,120,120)" fill-opacity="0.3"/>
 <polyline clip-path="url(#clip2)" points="565.0 94.6 965.0 94.6" fill="none" stroke="rgb(120,120,120)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5.0,3.0"/>
-<text x="594.23" y="103.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:9.5px" fill="rgb(30,30,30)" text-anchor="start"><tspan>paper 0.648 &#xB1; 0.001</tspan></text>
+<text x="594.23" y="103.6" style="font-family:'STIX Two Text, Nimbus Roman, Times New Roman, Times, serif';font-weight:normal;font-style:normal;font-size:9.5px" fill="rgb(30,30,30)" text-anchor="start"><tspan>published 0.648</tspan></text>
 <polyline clip-path="url(#clip2)" points="586.44 308.52 586.44 189.88" fill="none" stroke="rgb(70,130,180)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline clip-path="url(#clip2)" points="583.35 308.52 589.43 308.52" fill="none" stroke="rgb(70,130,180)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline clip-path="url(#clip2)" points="583.35 189.88 589.43 189.88" fill="none" stroke="rgb(70,130,180)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round"/>

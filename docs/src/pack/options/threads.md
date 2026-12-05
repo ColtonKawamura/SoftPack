@@ -151,6 +151,9 @@ pack(            # run the packing
 
 - `threads = 4` — the pair loop is split over four workers, so a large pair list is cheaper per step.
 - The reduction order changes with the split, so the packing is not bit for bit the single-threaded one.
+  It can also settle in a different jammed state, not just a rounding-level variant: for 3D
+  with $N = 512$, seed 1 and $P = 10^{-4}$, the packing fraction moved from 0.6404 at one thread
+  to 0.6464 at two. A threaded run still reproduces itself at a fixed thread count.
 
 ## Example
 

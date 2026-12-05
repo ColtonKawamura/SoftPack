@@ -289,7 +289,9 @@ $$P = \frac{1}{D\,\Omega}\left(\sum_{\text{pairs}} f_n^{c}\,\ell^{c} + \sum_{\te
   forms agree to $4\times10^{-10}$ relative, and the pair sum alone is 6.4% too low
   (the 50 wall contacts carry a share of the pressure).
 - Not designed yet for `Walls`: whether a wall contact counts toward the contact number
-  of the rattler rules (§9). The tangential effective mass at a wall is in §8.
+  of the rattler rules (§9). The tangential effective mass at a wall is in §8. Decided in
+  December 2026 (§16): a wall contact counts once, so the contact number is
+  (2 × pair contacts + wall contacts) / remaining particles.
 
 ```julia
 pack(initial_state = Dilute(packing_fraction = 0.25))
@@ -2032,3 +2034,15 @@ Open for any shape other than a disk or a sphere: the contact test and the neigh
 search for non-round shapes, how a shape sets the length unit and the packing fraction
 (§3), the contact laws (the Hertz law depends on the curvatures at the contact), and
 the rattler counts (§9).
+
+## 16. Benchmark audit (December 2026)
+
+- **Decision.** The bidisperse jamming densities 0.842 (2D) and 0.648 (3D) are cited to O'Hern, Langer, Liu, Nagel, PRL 88, 075507 (2002), p. 3 ([OHern2002], new bib entry). The 2003 PRE is cited for its own values only (0.639 with ±0.001 for 3D monodisperse spheres, and the exponents and Z_c = 2d). **Why.** The 2003 PRE does not print 0.842 or 0.648, and the ±0.001 belongs to 0.639. **Source.** PRL 88, 075507 p. 3; PRE 68, 011306 Eq. 5 and Table I (checked in the published copy and arXiv cond-mat/0304421, Dec 2026).
+- **Decision.** Friction is compared at Silbert's stiffness ratio λ = k_t/k_n = 1, five seeds, four pressures. The default `:matched` ratio (1/3 in 2D, 2/7 in 3D) stays the default and is reported as a sensitivity check (`silbert_lambda_sensitivity.md`). **Why.** Silbert's arXiv v1 p. 2 says "λ ≡ k_t/k_n = 1, for this study". The matched ratio moves 2D φ_c by at most 0.006. **Source.** arXiv:1108.0012 v1 p. 2.
+- **Decision.** Scorecard tolerances are fixed in `analyze.jl` before the comparison: φ_c 0.006; φ at N = 4096 0.003; c 10 percent relative; ζ and free z_c 0.10 absolute; friction φ_c and z_c 4 percent relative (Silbert's stated upper bound). The labels `protocol` and `see text` are removed; every check is `within` or `outside`. **Why.** Those labels were not tolerance-based and hid two checks outside tolerance. **Source.** This audit; `analyze.jl`.
+- **Decision.** A friction point is reported only when its P → 0 slope in φ is positive at three standard errors. Three points (2D μ = 1, 3D μ = 0.5, 3D μ = 1) are listed as unresolved. **Why.** The old extrapolation reported intercepts from slopes that are zero or negative within errors. **Source.** `silbert_table.md`.
+- **Decision.** `contact_number` counts a wall contact once: z = (2 × pair contacts + wall contacts) / N_remaining. Before, every contact counted twice. **Why.** A pair contact touches two particles; a wall contact touches one. **Source.** `src/contacts.jl` (a wall contact has `second == 0`); test `contact number counts a wall contact once (§9)`. The paper benchmarks are periodic (`Periodic()` is the default), so their numbers do not change. The Walls rows in `benchmarks/coverage.csv` and `benchmarks/factorial.csv` used the old rule and were not regenerated (UNVERIFIED impact).
+- **Decision.** The default run is 256 disks (`pack(seed = 1)`). Every figure comparison that starts from the default run (FIRE, DampedDynamics, drag, pressure tolerance, criteria) uses it. The 128-disk runs stay only for `steps_max`, the timestep figure and the walls movie, and their captions say 128. **Why.** The docs described a 256-disk default, the data script ran 128 disks, and some figures mixed the two sizes. **Source.** `docs/figures/runs/default_run.jl` and the `docs/figures/runs/*.jl` scripts.
+- **Decision.** The claim that O'Hern scale the pair stiffness as 1/σ_ij^α is removed from the benchmark pages. **Why.** The search of both O'Hern papers did not find it. **Source.** Literature check, Dec 2026 (UNVERIFIED against the full published text; the extracted text was searched).
+- **Decision (not changed).** The 12 PROVISIONAL markers in `src/` stay. FIRE's exact-zero cutoff for a vanishing force or torque term is a SoftPack choice; LAMMPS uses 1e-20. Changing it would change benchmark numbers, so it needs Colton's decision (`src/fire.jl`).
+- **Decision (not changed).** Threaded runs can settle into a different jammed state from the one-thread run: 3D, N = 512, seed 1 gives φ = 0.6404 at one thread and 0.6464 at two. `threads.md` says so; the thread-count dependence is not characterized beyond this case (UNVERIFIED).

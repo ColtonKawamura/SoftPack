@@ -10,9 +10,9 @@ $$\frac{P\,d^{2-D}}{k} = p_0\,(\varphi-\varphi_c)^{c}, \qquad z-z_c = Z_0\,(\var
 
 for Hookean contacts, and the same pressure law with the Hertzian pressure unit
 $P\,d^{5/2-D}/k$ for Hertzian ones. Their Table I gives $c = 1.01$ for harmonic and
-$c = 1.50$ for Hertzian contacts, and $Z_c = 4$ in 2D and $6$ in 3D. The packing fraction
+$c = 1.50$ for Hertzian contacts (2D bidisperse; the same values also hold for 3D monodisperse), and $Z_c = 4$ in 2D and $6$ in 3D. For 3D bidisperse Table I gives $c = 1.03$ and $1.51$. The packing fraction
 at jamming is $\varphi_J \approx 0.842$ in 2D and $0.648$ in 3D for the bidisperse mixture
-[OHern2003].
+[OHern2002].
 
 ## Pressure
 
@@ -58,13 +58,10 @@ The last column is the free intercept of $z = z_c + Z_0(\varphi-\varphi_c)^{1/2}
 O'Hern use to extract the isostatic values. It gives $3.98$ in 2D, against the exact $4$,
 and $5.88$ in 3D, $0.12$ below $6$. The 3D number is biased low by the measured exponent
 $0.55$: forcing $\zeta = 1/2$ on data that prefer $0.55$ lowers the intercept. The direct
-check at the lowest pressure, $z = 6.03$ at $P = 10^{-5}$ (3D Hookean), is within $0.03$ of
-$6$.
+check at the lowest pressure, $z = 6.03$ at $P = 10^{-5}$ (3D Hookean), is $0.034$ above
+$6$ (mean of three seeds; individual seeds $6.030$ to $6.039$).
 
-The pressure coefficient $p_0$ is not compared directly: SoftPack uses one stiffness for
-every pair, while [OHern2003] scale the pair stiffness by $1/\sigma_{ij}^{\alpha}$. That
-changes $p_0$ at fixed $\Delta\varphi$ but not the exponent, and it does not change the
-jamming packing fraction.
+The pressure coefficient $p_0$ is not compared directly. SoftPack uses one stiffness for every pair. A pair stiffness that scales as $1/\sigma_{ij}^{\alpha}$ was searched for in both O'Hern papers and not found, so the effect on $p_0$ is not quantified here (UNVERIFIED). The exponent is the transportable comparison.
 
 ## Reproduce
 
@@ -73,4 +70,7 @@ The run script, the raw CSV and the analysis script are in
 
 ## References
 
+- **[OHern2002]** Corey S. O'Hern, Stephen A. Langer, Andrea J. Liu, Sidney R. Nagel (2002).
+  *Random packings of frictionless particles*. Physical Review Letters **88**, 075507. The
+  bidisperse values 0.842 (2D) and 0.648 (3D) are printed on p. 3.
 - **[OHern2003]** Corey S. O’Hern, Leonardo E. Silbert, Andrea J. Liu, Sidney R. Nagel (2003). *Jamming at zero temperature and zero applied stress: The epitome of disorder*. Physical Review E **68**, 011306. [doi:10.1103/physreve.68.011306](https://doi.org/10.1103/physreve.68.011306).

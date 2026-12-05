@@ -7,57 +7,53 @@ and extrapolated the jamming packing fraction $\varphi_c^{\mu}$ and coordination
 $z_c^{\mu}$ at $P \to 0$. The packing fraction falls from random close packing,
 $\varphi_{\text{rcp}} \approx 0.64$, to random loose packing,
 $\varphi_{\text{rlp}} \approx 0.55$, as friction grows; the coordination falls from about
-6 to 4. The 2D bidisperse row of the same table runs from $0.843$ to $0.767$, with $z$
+6 to 4. The 2D bidisperse row of the same table runs from $0.843$ at $\mu = 0$ to $0.767$ at $\mu = 10$, with $z$
 from $3.96$ to $2.97$.
 
 ## Figure
 
 ![Friction sweep against Silbert 2010](fig3_friction_silbert.svg)
 
-*Top: packing fraction; middle: coordination; bottom two rows: the differences. SoftPack
-is extrapolated to $P \to 0$ at each $\mu$ (four pressures, two seeds), the same procedure
-Silbert uses; the gray points are his Table I with his stated 1–4 percent uncertainty.
-3D monodisperse is on the left, 2D bidisperse on the right. The dotted lines in the 2D
-coordination panel are the isostatic values $4$ and $3$.*
+*Top: packing fraction; middle: coordination; bottom two rows: the differences. SoftPack is extrapolated to $P \to 0$ at each $\mu$ (four pressures, five seeds, the stiffness ratio $\lambda = k_t/k_n = 1$ that Silbert uses). The gray points are his Table I with the 1, 2 or 4 percent uncertainty assumed by $\mu$; his caption gives only the range "less than 1% for small $\mu$ to 4% at larger values". 3D monodisperse is on the left, 2D bidisperse on the right. The dotted lines in the 2D coordination panel are the isostatic values $4$ and $3$.*
+
+The default `stiffness_ratio = :matched` is $1/3$ in 2D and $2/7$ in 3D. The matched sweep (two seeds) is a sensitivity check: it moves 2D $\varphi_c$ by at most $0.006$ (at $\mu = 0.2$), by $0.004$ or less at the other $\mu$, and 2D $z_c$ by at most $0.020$ (`silbert_lambda_sensitivity.md`).
 
 ## Numbers
 
 | $D$ | $\mu$ | $\varphi_c$ SoftPack | $\varphi_c$ Silbert | $\Delta\varphi$ | $z_c$ SoftPack | $z_c$ Silbert | $\Delta z$ |
 |:---|:---|:---|:---|:---|:---|:---|:---|
-| 2 | 0 | 0.8409 ± 0.0001 | 0.843 ± 0.008 | -0.0021 | 3.978 ± 0.009 | 3.96 ± 0.04 | +0.018 |
-| 2 | 0.01 | 0.8361 ± 0.0001 | 0.842 ± 0.008 | -0.0059 | 3.928 ± 0.009 | 3.85 ± 0.04 | +0.078 |
-| 2 | 0.1 | 0.8229 ± 0.0003 | 0.836 ± 0.017 | -0.0131 | 3.649 ± 0.013 | 3.73 ± 0.07 | -0.081 |
-| 2 | 0.2 | 0.8030 ± 0.0001 | 0.827 ± 0.017 | -0.0240 | 3.434 ± 0.005 | 3.59 ± 0.07 | -0.156 |
-| 2 | 0.5 | 0.7926 ± 0.0002 | 0.801 ± 0.032 | -0.0084 | 3.148 ± 0.009 | 3.15 ± 0.13 | -0.002 |
-| 2 | 1 | 0.7777 ± 0.0018 | 0.779 ± 0.031 | -0.0013 | 3.056 ± 0.003 | 2.91 ± 0.12 | +0.146 |
-| 3 | 0 | 0.6366 ± 0.0001 | 0.639 ± 0.006 | -0.0024 | 5.973 ± 0.014 | 5.96 ± 0.06 | +0.013 |
-| 3 | 0.01 | 0.6281 ± 0.0001 | 0.634 ± 0.006 | -0.0059 | 5.784 ± 0.021 | 5.76 ± 0.06 | +0.024 |
-| 3 | 0.1 | 0.6012 ± 0.0001 | 0.614 ± 0.012 | -0.0128 | 5.233 ± 0.014 | 5.17 ± 0.10 | +0.063 |
-| 3 | 0.2 | 0.5878 ± 0.0001 | 0.595 ± 0.012 | -0.0072 | 4.779 ± 0.017 | 4.60 ± 0.09 | +0.179 |
-| 3 | 0.5 | 0.5715 ± 0.0002 | 0.574 ± 0.023 | -0.0025 | 4.289 ± 0.025 | 4.22 ± 0.17 | +0.069 |
-| 3 | 1 | 0.5607 ± 0.0026 | 0.556 ± 0.022 | +0.0047 | 4.132 ± 0.023 | 3.98 ± 0.16 | +0.152 |
+| 2 | 0 | 0.8408 ± 0.0001 | 0.843 ± 0.008 | -0.0022 | 3.983 ± 0.005 | 3.96 ± 0.04 | +0.023 |
+| 2 | 0.01 | 0.8379 ± 0.0003 | 0.842 ± 0.008 | -0.0041 | 3.926 ± 0.005 | 3.85 ± 0.04 | +0.076 |
+| 2 | 0.1 | 0.8227 ± 0.0001 | 0.836 ± 0.017 | -0.0133 | 3.651 ± 0.012 | 3.73 ± 0.07 | -0.079 |
+| 2 | 0.2 | 0.8092 ± 0.0001 | 0.827 ± 0.017 | -0.0178 | 3.455 ± 0.007 | 3.59 ± 0.07 | -0.135 |
+| 2 | 0.5 | 0.7924 ± 0.0003 | 0.801 ± 0.032 | -0.0086 | 3.152 ± 0.021 | 3.15 ± 0.13 | +0.002 |
+| 2 | 1 | unresolved | 0.779 ± 0.031 | - | - | - | - | - |
+| 3 | 0 | 0.6364 ± 0.0001 | 0.639 ± 0.006 | -0.0026 | 5.990 ± 0.002 | 5.96 ± 0.06 | +0.030 |
+| 3 | 0.01 | 0.6301 ± 0.0003 | 0.634 ± 0.006 | -0.0039 | 5.802 ± 0.007 | 5.76 ± 0.06 | +0.042 |
+| 3 | 0.1 | 0.6010 ± 0.0000 | 0.614 ± 0.012 | -0.0130 | 5.261 ± 0.009 | 5.17 ± 0.10 | +0.091 |
+| 3 | 0.2 | 0.5852 ± 0.0001 | 0.595 ± 0.012 | -0.0098 | 4.837 ± 0.008 | 4.60 ± 0.09 | +0.237 |
+| 3 | 0.5 | unresolved | 0.574 ± 0.023 | - | - | - | - | - |
+| 3 | 1 | unresolved | 0.556 ± 0.022 | - | - | - | - | - |
+
+Unresolved: D = 2, mu = 1. The P -> 0 slope of phi is -0.27 +/- 0.36, not clearly positive, so this phi_c and z_c are not reported as a result.
+
+Unresolved: D = 3, mu = 0.5. The P -> 0 slope of phi is 0.88 +/- 0.63, not clearly positive, so this phi_c and z_c are not reported as a result.
+
+Unresolved: D = 3, mu = 1. The P -> 0 slope of phi is -2.33 +/- 1.00, not clearly positive, so this phi_c and z_c are not reported as a result.
 
 ## What agrees and what does not
 
-The 3D monodisperse row, the closest match to Silbert's system, is within $0.013$ in
-$\varphi$ and $0.18$ in $z$ over the full range. The shape is the reported one: a plateau
-below $\mu \approx 0.1$, a steep drop through $\mu = 0.1$–$0.5$, and a slow approach to the
-random-loose end. The endpoints of the 2D row agree: $0.8409$ against $0.843$, and
-$0.7777$ against $0.779$.
+**What agrees.**
 
-The extrapolation matters. At $\mu = 1$ in 3D the finite-pressure run at $P = 10^{-4}$
-gives $z = 4.21$; the $P \to 0$ value is $4.13$, which is the number comparable to
-Silbert's $3.98$. Comparing the single finite-pressure run would have overstated the offset
-by $0.08$.
+- 2D bidisperse: at every resolved $\mu$, $|\Delta\varphi_c| \le 0.018$ (2.2 percent) and $|\Delta z_c| \le 0.135$ (3.8 percent). Both are inside the 4 percent tolerance.
+- 3D monodisperse: $|\Delta\varphi_c| \le 0.013$ (2.1 percent) at every resolved $\mu$. $|\Delta z_c|$ is inside 4 percent everywhere except $\mu = 0.2$, where it is $0.237$ (5.1 percent).
+- The shape is the reported one: a plateau below $\mu \approx 0.1$, a drop between $\mu = 0.1$ and $\mu = 0.5$, and a slow approach to the random-loose end.
 
-In 2D at $\mu = 0.1$ to $0.5$ SoftPack sits up to $0.024$ below Silbert's extrapolated
-values. Silbert approaches jamming by *decreasing* the packing fraction from a dense state;
-SoftPack compresses from a dilute start. [Xiong2019], who use isotropic compression, report
-$\varphi_J$ from about $0.835$ to $0.765$ and $z_J$ from $4$ to $3$, with a crossover near
-$\mu_c = 0.1$; SoftPack's 2D curve lies inside those limits. This is a protocol difference,
-not a failed check. The 2D coordination at $\mu = 1$ is $3.06$ against Silbert's $2.91$,
-and the frictionless anchors show the same small positive offset, so it is not a
-friction-model error.
+**What does not agree, and why.**
+
+- The 3D coordination at $\mu = 0.2$ is $0.24$ above Silbert's table. At $\mu \le 0.1$ the 3D coordination is $0.03$ to $0.09$ above his table, with the same sign as the frictionless anchors ($+0.02$ in 2D, $+0.03$ in 3D). The cause is not identified here (UNVERIFIED).
+- Three points do not resolve: 2D $\mu = 1$ (slope $-0.27 \pm 0.36$), 3D $\mu = 0.5$ (slope $0.88 \pm 0.63$) and 3D $\mu = 1$ (slope $-2.33 \pm 1.00$). A $P \to 0$ intercept needs a positive $\varphi$ slope at three standard errors, so these are listed as unresolved. The finite-pressure run at $P = 10^{-4}$ is not a substitute for them.
+- Xiong et al. (2019) use isotropic compression and report $\varphi_J$ from about $0.835$ at small $\mu$ to $0.765$ in the large-$\mu$ limit (their Sec. 3.1; their conclusion rounds the large-$\mu$ value to $0.76$). SoftPack's 2D values sit inside that range except at $\mu = 0$ and $0.01$, which are $0.006$ and $0.003$ above $0.835$. This is context for the protocol dependence, not a test.
 
 ## Force networks
 
