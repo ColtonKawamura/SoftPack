@@ -55,7 +55,7 @@ pack(                       # run the packing
 ```
 
 - `particles_count = 1024` — four times as many particles, so sample-to-sample scatter falls by about a factor of two.
-- The wall clock grows faster than the count, because the neighbour loop and the sparse solve both grow with the packing.
+- The wall clock grows faster than the count, because the neighbor loop and the sparse solve both grow with the packing.
 
 ## Example
 

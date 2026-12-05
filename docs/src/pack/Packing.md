@@ -43,6 +43,8 @@ Each field has one entry per particle, in particle order, and the index is the p
 `mass_reference`, `settings`, `seed`, `random_number_generator`, `softpack_version`,
 `softpack_commit`, `julia_version`.
 
+`design_revision()` is the git hash of `DECISIONS.md` (the bytes of the document, as `git hash-object` reports them), so a packing file records the revision of the design it was made under. It returns `"unknown"` outside a git checkout.
+
 ## The state
 
 `system` and `control` hold everything the run would need to continue: velocities,

@@ -85,9 +85,11 @@ rotation this reduces to the unweighted rule, bit for bit.
 
 FIRE validates its own parameters at the call: `timestep_min` must not
 exceed `timestep_max`, `timestep_grow` must be at least 1, `timestep_shrink` must lie in
-$(0, 1]$, and `delay` and `uphill_max` must be positive. With `damping` set, the step
-ceiling is clamped to the damped stability limit measured from the packing's stiffest
-contact. FIRE with friction runs but warns that the combination is
+$(0, 1]$, `delay` must be non-negative, `uphill_max` must be at least 1, and `displacement_max` must be positive. With `damping` set, the step
+ceiling is clamped to the stable step measured from the packing's stiffest contact. That limit
+includes the damping ratio only for `DampedDynamics` with `ContactDamping`; viscous and
+relative-velocity dashpots are not in it. At the default `timestep_max = 10` the clamp did not
+engage in the 32-disk tests. FIRE with friction runs but warns that the combination is
 non-standard; the rotational mixing is provisional.
 
 ## Stopping

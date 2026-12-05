@@ -73,8 +73,7 @@ bidisperse. The coordination exponents are the bidisperse rows of the same table
   Fig. 8, and $N = 1024$ is not the thermodynamic limit. The headline figure is the same
   check at larger $N$.
 - `p0` is not used as a pass/fail number: it depends on the stiffness convention and on the choice
-  of $\varphi_c$. O'Hern's papers were searched for a pair stiffness that scales as
-  $1/\sigma_{ij}^{\alpha}$ and none was found, so that difference is not quantified here
+  of $\varphi_c$. O'Hern's Eq. 1 gives an effective pair stiffness $\epsilon/\sigma_{ij}^{\alpha}$, so a pair of large particles is softer than a pair of small ones; that difference is not quantified here
   (UNVERIFIED). The exponent is the transportable comparison.
 
 ## Friction (Silbert 2010, Table I and Fig. 1)

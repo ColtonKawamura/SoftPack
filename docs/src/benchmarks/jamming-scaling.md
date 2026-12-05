@@ -61,7 +61,7 @@ $0.55$: forcing $\zeta = 1/2$ on data that prefer $0.55$ lowers the intercept. T
 check at the lowest pressure, $z = 6.03$ at $P = 10^{-5}$ (3D Hookean), is $0.034$ above
 $6$ (mean of three seeds; individual seeds $6.030$ to $6.039$).
 
-The pressure coefficient $p_0$ is not compared directly. SoftPack uses one stiffness for every pair. A pair stiffness that scales as $1/\sigma_{ij}^{\alpha}$ was searched for in both O'Hern papers and not found, so the effect on $p_0$ is not quantified here (UNVERIFIED). The exponent is the transportable comparison.
+The pressure coefficient $p_0$ is not compared directly. SoftPack uses one stiffness for every pair. O'Hern's Eq. 1 writes the pair potential with the overlap divided by $\sigma_{ij}$, so the effective pair stiffness is $\epsilon/\sigma_{ij}^{\alpha}$: a pair of large particles is softer than a pair of small ones. The effect of that on $p_0$ is not quantified here. The exponent is the transportable comparison.
 
 ## Reproduce
 
