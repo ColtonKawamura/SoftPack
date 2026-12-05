@@ -37,7 +37,7 @@ when it should not have).
 | `restart` | 48 | mid-run restart files and final HDF5 files, x dimension x boundary x friction x FIRE/DD |
 | `determinism` | 10 | every representative setting run twice and compared bit for bit |
 
-The last full run made **2730 attempts: 1433 `ok`, 1279 `nonconverged`, 18 `refused`,
+The last full run made **2730 attempts: 1431 `ok`, 1281 `nonconverged`, 18 `refused`,
 and no `invalid` or `error` rows**. The nonconverged rows are settings the sweep
 deliberately drives past a short step budget: `DampedDynamics` at a 1e-2 force tolerance,
 the strict convergence tests, fixed steps that are too large or too small, and the
