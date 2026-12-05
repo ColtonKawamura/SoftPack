@@ -5,7 +5,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, scatter!, text!, arrow!, legend!, save
 curve = read_table(joinpath(DATA_ROOT, "mass.csv"))
 dots = read_table(joinpath(DATA_ROOT, "mass_mixture.csv"))
 

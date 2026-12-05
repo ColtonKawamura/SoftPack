@@ -6,7 +6,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, text!, arrow!, legend!, save
 const INTEGRATORS = [
     ("centered_velocity_verlet", :blue, raw"$\mathtt{centered}$ $\mathtt{velocity}$ $\mathtt{Verlet}$"),
     ("lagged_velocity_verlet", :orange, raw"$\mathtt{lagged}$ $\mathtt{velocity}$ $\mathtt{Verlet}$"),

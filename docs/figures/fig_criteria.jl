@@ -6,7 +6,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, text!, arrow!, threshold!, legend!, save
 kinetic = read_trace(joinpath(DATA_ROOT, "criterion_kinetic.csv"))
 leiden = read_trace(joinpath(DATA_ROOT, "criterion_leiden.csv"))
 

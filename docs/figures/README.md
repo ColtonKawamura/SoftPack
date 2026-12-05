@@ -21,7 +21,7 @@ julia --project=. docs/figures/fig_steps_max.jl
 Remeasure every figure's data:
 
 ```bash
-julia --project=. docs/figures/run_all.jl      # every pack() run, about 30 minutes
+julia --project=. docs/figures/run_all.jl      # every run that writes a data CSV, about 30 minutes
 ```
 
 ## The figures

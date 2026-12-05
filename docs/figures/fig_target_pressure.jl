@@ -5,7 +5,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, scatter!, band!, text!, arrow!, save
 data = read_trace(joinpath(DATA_ROOT, "default_run.csv"))
 
 fig = figure(width = 780, height = 430)

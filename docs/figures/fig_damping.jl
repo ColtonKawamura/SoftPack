@@ -6,7 +6,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, text!, arrow!, legend!, save
 const MODELS = [
     ("contact", "damping_contact_damping.csv", :blue, raw"$\mathtt{ContactDamping}()$",
      raw"restitution $0.98$"),

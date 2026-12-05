@@ -7,6 +7,7 @@
 #     julia --project=. benchmarks/paper_figures/force_network.jl
 
 using SoftPack
+import SoftPack: figure, axis!, lines!, text!, save
 using Printf: @sprintf, @printf
 
 const HERE = @__DIR__

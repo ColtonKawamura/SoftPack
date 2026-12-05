@@ -6,7 +6,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, text!, arrow!, legend!, save
 none = read_trace(joinpath(DATA_ROOT, "default_run.csv"))
 always = read_trace(joinpath(DATA_ROOT, "drag_always.csv"))
 compression = read_trace(joinpath(DATA_ROOT, "drag_compression.csv"))

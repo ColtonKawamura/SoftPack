@@ -5,7 +5,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, text!, threshold!, legend!, save
 data = read_trace(joinpath(DATA_ROOT, "steps_max.csv"))
 step = data.step
 last_step = maximum(step)

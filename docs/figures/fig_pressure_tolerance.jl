@@ -6,7 +6,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, text!, arrow!, threshold!, legend!, save
 const TARGET = 1e-4
 
 loose = read_trace(joinpath(DATA_ROOT, "pressure_tolerance_1e-2.csv"))

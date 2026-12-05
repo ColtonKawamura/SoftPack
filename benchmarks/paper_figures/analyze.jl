@@ -17,6 +17,7 @@
 # scorecard next to the CSV, and copies the figures and scorecard into docs/src/benchmarks.
 
 using SoftPack
+import SoftPack: figure, axis!, lines!, scatter!, text!, threshold!, legend!, save
 using Printf: @sprintf
 
 const HERE = @__DIR__
@@ -729,14 +730,14 @@ function window_scan_table(ohern)
         zc = D == 2 ? 4.0 : 6.0
         for lo in (0.001, 0.002, 0.005), hi in (0.01, 0.02, 0.03, 0.05, 0.10)
             win = [i for i in eachindex(d.P) if lo <= delta[i] <= hi && d.P[i] >= 1e-4]
-            if length(win) >= 2
+            if length(win) >= 3
                 f = loglog_fit(delta[win], d.P[win])
                 push!(lines, @sprintf("| %d | %s | c | [%g, %g] | %d | %.3f |",
                                       D, contact, lo, hi, length(win), f.exponent))
             end
             zwin = [i for i in eachindex(d.P) if lo <= delta[i] <= hi && d.P[i] >= 1e-4 &&
                                                  d.z[i] - zc > 0.01]
-            if length(zwin) >= 2
+            if length(zwin) >= 3
                 f = loglog_fit(delta[zwin], [d.z[i] - zc for i in zwin])
                 push!(lines, @sprintf("| %d | %s | zeta | [%g, %g] | %d | %.3f |",
                                       D, contact, lo, hi, length(zwin), f.exponent))

@@ -8,7 +8,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, text!, arrow!, legend!, save
 data = read_table(joinpath(DATA_ROOT, "contact_laws.csv"))
 
 function contact_figure(order, name)

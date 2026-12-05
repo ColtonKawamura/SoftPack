@@ -7,7 +7,7 @@
 
 include(joinpath(@__DIR__, "common.jl"))
 using SoftPack
-
+import SoftPack: figure, axis!, lines!, text!, arrow!, legend!, save
 fire = read_trace(joinpath(DATA_ROOT, "default_run.csv"))
 damped = read_trace(joinpath(DATA_ROOT, "damped_default.csv"))
 

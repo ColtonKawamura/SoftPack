@@ -5,6 +5,8 @@
 # This is the reproduction command in docs/figures/README.md: after it finishes, every CSV
 # under docs/figures/data/ was written by a real `pack()` run on this build.
 
+# Every run script that writes a CSV under data/. movies.jl and renders.jl write pictures and
+# movies instead, and are run by their own commands (see README.md).
 const SCRIPTS = [
     "steps_max.jl",
     "default_run.jl",
@@ -15,6 +17,8 @@ const SCRIPTS = [
     "drag.jl",
     "timestep.jl",
     "criteria.jl",
+    "contact_laws.jl",
+    "mass.jl",
 ]
 
 const ROOT = normpath(joinpath(@__DIR__, "..", ".."))
