@@ -22,6 +22,25 @@ SoftPack has two functions you call. Each page opens with every default written 
 - [`pack()`](pack/index.md): create a packing. It starts from the call with every default, then lists every option, then each option's choices, then each choice's own settings.
 - [`write_packing()`](write_packing/index.md): save a packing to disk. It starts from the call with every default, then each option.
 
+## Packing studio
+
+An in-development, invite-only app runs `pack()` on the server and draws the packing in the
+browser: choose the particle count, dimension, friction, diameter ratio and seed, and it
+returns the packing, its diagnostics and a CSV file. Nothing to install, and every result
+records its seed and the commit that made it.
+
+[Open the packing studio](https://softpack-874ien.console.engicloud.ai) — access is by
+invitation while the app is in development.
+
+![The packing studio showing a 256-disk packing, its form and its diagnostics](assets/engicloud/packing-studio-2d.png)
+
+*The 2D view: the default 256 disks at $\varphi = 0.8387$ and $z = 4.016$, with the run
+trace and a CSV download.*
+
+![The packing studio showing 256 spheres in a rotatable 3D view](assets/engicloud/packing-studio-3d.png)
+
+*The 3D view: 256 Hookean spheres drawn as a rotatable projection.*
+
 ## Benchmarks
 
 - [Benchmarks](benchmarks/index.md): how SoftPack compares with the jamming and friction literature, with figures, tables and a packing movie.

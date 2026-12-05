@@ -33,6 +33,25 @@ A run that hits its step budget returns with `converged = false` instead of thro
 an ensemble can count failures. Every option is on the
 [docs site](https://coltonkawamura.github.io/SoftPack/pack/).
 
+## Try it in the browser
+
+An in-development, invite-only app runs `pack()` on SoftPack's side and draws the result in
+the browser: choose the particle count, dimension, friction, diameter ratio and seed, and it
+returns the packing, its diagnostics and a CSV file. Nothing to install, and every result
+records its seed and the commit that made it.
+
+[Open the packing studio](https://softpack-874ien.console.engicloud.ai) — access is by
+invitation while the app is in development.
+
+![The packing studio showing a 256-disk packing, its form and its diagnostics](assets/engicloud/packing-studio-2d.png)
+
+*The 2D view: the default 256 disks at $\varphi = 0.8387$ and $z = 4.016$, with the run
+trace and a CSV download.*
+
+![The packing studio showing 256 spheres in a rotatable 3D view](assets/engicloud/packing-studio-3d.png)
+
+*The 3D view: 256 Hookean spheres drawn as a rotatable projection.*
+
 ## What it gives you that an input script does not
 
 A packing is the start of most granular studies, and it is usually made as the end state
