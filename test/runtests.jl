@@ -1249,6 +1249,25 @@ end
     @test sprint(showerror, PackingError("bad packing", packing)) == "bad packing"
 end
 
+@testset "every plot primitive draws and saves an SVG (reference/figures)" begin
+    fig = figure(width = 400, height = 300)
+    ax = axis!(fig, 0.15, 0.15, 0.8, 0.7; xlim = (0.0, 10.0), ylim = (1e-6, 1e2), yscale = :log,
+               xlabel = raw"step", ylabel = raw"$\mathrm{max}\,|F_i|$", title = raw"$P\,d^{2-D}/k$")
+    lines!(ax, 1.0:10.0, 10.0 .^ (-(1.0:10.0)); color = :blue, width = 1.3, label = "decay")
+    scatter!(ax, [2.0, 4.0], [1e-3, 1e-1]; color = :orange, size = 3.0, label = "points")
+    band!(ax; y0 = 1e-7, y1 = 1e-5)
+    text!(ax, 5.0, 1e-2, raw"$\varphi$")
+    arrow!(ax, (2.0, 1e-1), (4.0, 1e-3))
+    threshold!(ax, 1e-4)
+    legend!(ax)
+    path = joinpath(mktempdir(), "figure.svg")
+    save(fig, path)
+    svg = read(path, String)
+    @test occursin("<svg", svg)
+    @test occursin("decay", svg) && occursin("points", svg)
+    @test text_width("abc") > 0
+end
+
 @testset "package hygiene (Aqua)" begin
     # method ambiguities, unbound type parameters, undefined exports, stale or unpacked
     # dependencies, and a compat bound for every dependency and extra
