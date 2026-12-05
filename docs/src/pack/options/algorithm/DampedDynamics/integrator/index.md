@@ -25,7 +25,7 @@ steps the explicit forms need.
 
 ![The three integrators on the same run](integrators.svg)
 
-*The same 128-disk relaxation with the three integrators, at the same step. The centered velocity Verlet (blue) is the most robust and the default; the lagged form (orange) and semi-implicit Euler (purple) are cheaper per step and lose accuracy in the same window.*
+*The same 256-disk relaxation with the three integrators, at the same step. The centered velocity Verlet (blue) is the most robust and the default; the lagged form (orange) and semi-implicit Euler (purple) are cheaper per step and lose accuracy in the same window. None of the three reached the convergence test within the 600,000-step cap of this figure.*
 
 ## Call
 

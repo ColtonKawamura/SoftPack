@@ -1,4 +1,4 @@
-# docs/src/pack/options/algorithm/fire.svg — FIRE on the default 128-disk run.
+# docs/src/pack/options/algorithm/fire.svg — FIRE on the default 256-disk run.
 #
 #   julia --project=. docs/figures/runs/default_run.jl
 #   julia --project=. docs/figures/fig_fire.jl

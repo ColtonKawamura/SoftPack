@@ -16,7 +16,7 @@ reset.
 
 ![FIRE on the default run](fire.svg)
 
-*The mean kinetic energy through the default 128-disk run with FIRE. The step grows while the power $F \cdot v$ stays positive and shrinks on an uphill step, which is why the curve keeps dropping in the same trial instead of settling on a floor.*
+*The mean kinetic energy through the default 256-disk run with FIRE. The step grows while the power $F \cdot v$ stays positive and shrinks on an uphill step, which is why the curve keeps dropping in the same trial instead of settling on a floor.*
 
 ## Call
 

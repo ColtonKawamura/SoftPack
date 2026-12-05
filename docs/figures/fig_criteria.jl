@@ -1,5 +1,5 @@
 # docs/src/pack/options/convergence/criterion-kinetic.svg and criterion-leiden.svg — the two
-# alternative criteria through the same 128-disk run, against their thresholds.
+# alternative criteria through the default 256-disk run, against their thresholds.
 #
 #   julia --project=. docs/figures/runs/criteria.jl
 #   julia --project=. docs/figures/fig_criteria.jl

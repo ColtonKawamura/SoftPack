@@ -8,11 +8,11 @@ relaxation with contact dashpots and optional Stokes drag.
 
 ![FIRE and damped dynamics on the same run](algorithm.svg)
 
-*The mean kinetic energy through the same 128-disk relaxation, FIRE (blue) and `DampedDynamics()` (green). FIRE's adaptive step drives the energy to machine level; the contact dashpots of damped dynamics at their default restitution leave a finite kinetic energy and need many more steps to reach the same force tolerance. Both curves restart at every compression trial.*
+*The mean kinetic energy through the same 256-disk default run, FIRE (blue) and `DampedDynamics()` (green). FIRE's adaptive step drives the energy to machine level; the contact dashpots of damped dynamics at their default restitution leave a finite kinetic energy and need many more steps to reach the same force tolerance. Both curves restart at every compression trial.*
 
 FIRE is the default because it reaches a tight force tolerance fastest on soft packings:
-in the benchmarks it converges the default run in 87,000 steps, while damped dynamics does
-not reach the same tolerance in five times as many. Damped dynamics is the choice when the
+in the benchmarks it converges the default run in 87,000 steps, while damped dynamics had not reached
+the same tolerance after 2,000,000 steps, 23 times as many (this run, 256 disks, seed 1). Damped dynamics is the choice when the
 path matters, not just the endpoint: it is a real trajectory, so its damping models,
 integrators and drag can be compared with a physical experiment, and its velocity field
 can be read at any step.

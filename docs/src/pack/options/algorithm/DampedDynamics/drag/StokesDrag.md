@@ -19,7 +19,7 @@ why the benchmark runs use `:always` for a tight tolerance.
 
 ![Drag on, off, and always on](drag.svg)
 
-*Packing fraction against step for three drag settings on the same 128-disk run, at `velocity = 2.0`. With no drag (gray) the box compresses. With drag at this rate the particles are held nearly still, the pressure never reaches the band, and the run stalls at $\varphi = 0.255$ until `steps_max`: both `during = :always` (red) and `during = :compression` (blue, hidden under the red) do, because `:compression` only switches the drag off once the pressure first lies in the band, which this rate never reaches. A drag run needs a rate weak enough that the compression can still move the particles.*
+*Packing fraction against step for three drag settings on the same 256-disk run, at `velocity = 2.0`. With no drag (gray) the box compresses. With drag at this rate the particles are held nearly still, the pressure never reaches the band, and the run stalls at $\varphi = 0.255$ until `steps_max`: both `during = :always` (red) and `during = :compression` (blue, hidden under the red) do, because `:compression` only switches the drag off once the pressure first lies in the band, which this rate never reaches. A drag run needs a rate weak enough that the compression can still move the particles.*
 
 ## Call
 

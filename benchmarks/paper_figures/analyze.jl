@@ -463,27 +463,38 @@ function figure_coordination(cases, fits)
     return fig
 end
 
+"Draw an x at (x, y) from two segments: half widths in data units."
+function cross_mark!(ax, x, y, half_x, half_y; color = :gray, width = 1.4)
+    lines!(ax, [x - half_x, x + half_x], [y - half_y, y + half_y]; color = color, width = width)
+    lines!(ax, [x - half_x, x + half_x], [y + half_y, y - half_y]; color = color, width = width)
+end
+
 "One figure: friction sweep extrapolated to P = 0, compared with Silbert's table."
 function figure_friction(sil, fits)
     isempty(sil) && return nothing
     fig = figure(width = 1050, height = 1150)
     columns = ((3, "3D monodisperse"), (2, "2D bidisperse"))
     for (col, (D, label)) in enumerate(columns)
-        mus = sort([key[2] for key in keys(sil) if key[1] == D])
-        isempty(mus) && continue
+        all_mus = sort([key[2] for key in keys(sil) if key[1] == D])
+        isempty(all_mus) && continue
+        # SoftPack points only where the P -> 0 slope resolves; the others are marked with x
+        mus = [mu for mu in all_mus if fits[(D, mu)].resolved]
+        open_mus = [mu for mu in all_mus if !fits[(D, mu)].resolved]
         left = col == 1 ? 0.08 : 0.565
         phi = [fits[(D, mu)].phic for mu in mus]
         phi_se = [fits[(D, mu)].phic_se for mu in mus]
         z = [fits[(D, mu)].zc for mu in mus]
         z_se = [fits[(D, mu)].zc_se for mu in mus]
+        # Silbert's full table up to mu = 1, so the published curve is shown in full
         ref = SILBERT[D]
-        ref_index = [findfirst(==(mu), ref.mu) for mu in mus]
-        ref_phi = [j === nothing ? NaN : ref.phi[j] for j in ref_index]
-        ref_z = [j === nothing ? NaN : ref.z[j] for j in ref_index]
-        ref_phi_err = [j === nothing ? NaN : silbert_error(mu) * ref.phi[j]
-                       for (mu, j) in zip(mus, ref_index)]
-        ref_z_err = [j === nothing ? NaN : silbert_error(mu) * ref.z[j]
-                     for (mu, j) in zip(mus, ref_index)]
+        keep = [i for i in eachindex(ref.mu) if ref.mu[i] <= 1.0]
+        ref_mus = ref.mu[keep]
+        ref_phi = ref.phi[keep]
+        ref_z = ref.z[keep]
+        ref_phi_err = [silbert_error(mu) * v for (mu, v) in zip(ref_mus, ref_phi)]
+        ref_z_err = [silbert_error(mu) * v for (mu, v) in zip(ref_mus, ref_z)]
+        open_phi = [ref.phi[findfirst(==(mu), ref.mu)] for mu in open_mus]
+        open_z = [ref.z[findfirst(==(mu), ref.mu)] for mu in open_mus]
 
         # packing fraction
         ax = axis!(fig, left, 0.78, 0.36, 0.18;
@@ -496,15 +507,17 @@ function figure_friction(sil, fits)
         end
         lines!(ax, mus, phi; color = :blue, width = 1.3, marker = true, markersize = 3.0,
                label = "SoftPack, \$P \\to 0\$")
-        for (mu, p, e) in zip(mus, ref_phi, ref_phi_err)
+        for (mu, p, e) in zip(ref_mus, ref_phi, ref_phi_err)
             errbar_y!(ax, mu, p, e; color = :gray, width = 1.0, cap = 0.012)
         end
-        lines!(ax, mus, ref_phi; color = :gray, width = 1.0, marker = true, markersize = 2.6,
+        lines!(ax, ref_mus, ref_phi; color = :gray, width = 1.0, marker = true, markersize = 2.6,
                label = "Silbert 2010")
-        if D == 2
-            text!(ax, 0.03, 0.757, "compression: 0.835-0.765 (Xiong)"; size = 9.5)
+        span_phi = D == 3 ? 0.12 : 0.105
+        for (mu, v) in zip(open_mus, open_phi)
+            cross_mark!(ax, mu, v, 0.018, 0.035 * span_phi)
         end
         col == 1 && legend!(ax; size = 9.0, anchor = "south west")
+        col == 1 && text!(ax, 0.55, 0.585, "x: unresolved, not reported"; size = 9.0, color = :gray)
 
         # coordination
         ax = axis!(fig, left, 0.54, 0.36, 0.16;
@@ -515,10 +528,14 @@ function figure_friction(sil, fits)
             errbar_y!(ax, mu, p, e; color = :blue, width = 1.1, cap = 0.012)
         end
         lines!(ax, mus, z; color = :blue, width = 1.3, marker = true, markersize = 3.0)
-        for (mu, p, e) in zip(mus, ref_z, ref_z_err)
+        for (mu, p, e) in zip(ref_mus, ref_z, ref_z_err)
             errbar_y!(ax, mu, p, e; color = :gray, width = 1.0, cap = 0.012)
         end
-        lines!(ax, mus, ref_z; color = :gray, width = 1.0, marker = true, markersize = 2.6)
+        lines!(ax, ref_mus, ref_z; color = :gray, width = 1.0, marker = true, markersize = 2.6)
+        span_z = D == 3 ? 2.45 : 1.35
+        for (mu, v) in zip(open_mus, open_z)
+            cross_mark!(ax, mu, v, 0.018, 0.035 * span_z)
+        end
         if D == 2
             threshold!(ax, 4.0; color = :gray, width = 0.8, dash = [2.0, 2.0],
                        note = "isostatic 4 / 3", note_size = 8.0,
@@ -526,27 +543,31 @@ function figure_friction(sil, fits)
             threshold!(ax, 3.0; color = :gray, width = 0.8, dash = [2.0, 2.0])
         end
 
-        # residual in phi
+        # residual in phi (resolved mu only)
         ax = axis!(fig, left, 0.30, 0.36, 0.18;
-                   xlim = (0.0, 1.05), ylim = D == 3 ? (-0.015, 0.015) : (-0.035, 0.015),
+                   xlim = (0.0, 1.05), ylim = D == 3 ? (-0.015, 0.015) : (-0.05, 0.05),
                    xlabel = "", ylabel = "\$\\Delta\\varphi\$", xticks = [0.0, 0.2, 0.5, 1.0],
                    ticklabel_size = 12.5, label_size = 14.5, title_size = 14.5)
         threshold!(ax, 0.0; color = :black, width = 0.8, dash = [4.0, 3.0])
-        dphi = phi .- ref_phi
-        dphi_err = sqrt.(phi_se .^ 2 .+ ref_phi_err .^ 2)
+        ref_at = [ref_phi[findfirst(==(mu), ref_mus)] for mu in mus]
+        ref_at_err = [ref_phi_err[findfirst(==(mu), ref_mus)] for mu in mus]
+        dphi = phi .- ref_at
+        dphi_err = sqrt.(phi_se .^ 2 .+ ref_at_err .^ 2)
         for (mu, p, e) in zip(mus, dphi, dphi_err)
             errbar_y!(ax, mu, p, e; color = :blue, width = 1.0, cap = 0.012)
         end
         lines!(ax, mus, dphi; color = :blue, width = 1.2, marker = true, markersize = 2.8)
 
-        # residual in z
+        # residual in z (resolved mu only)
         ax = axis!(fig, left, 0.06, 0.36, 0.18;
                    xlim = (0.0, 1.05), ylim = D == 3 ? (-0.10, 0.35) : (-0.15, 0.25),
                    xlabel = "\$\\mu\$", ylabel = "\$\\Delta z\$", xticks = [0.0, 0.2, 0.5, 1.0],
                    ticklabel_size = 12.5, label_size = 14.5, title_size = 14.5)
         threshold!(ax, 0.0; color = :black, width = 0.8, dash = [4.0, 3.0])
-        dz = z .- ref_z
-        dz_err = sqrt.(z_se .^ 2 .+ ref_z_err .^ 2)
+        ref_z_at = [ref_z[findfirst(==(mu), ref_mus)] for mu in mus]
+        ref_z_at_err = [ref_z_err[findfirst(==(mu), ref_mus)] for mu in mus]
+        dz = z .- ref_z_at
+        dz_err = sqrt.(z_se .^ 2 .+ ref_z_at_err .^ 2)
         for (mu, p, e) in zip(mus, dz, dz_err)
             errbar_y!(ax, mu, p, e; color = :blue, width = 1.0, cap = 0.012)
         end
@@ -766,7 +787,7 @@ function main()
     fig === nothing || save_figure(fig, "fig1_ohern_pressure_scaling.svg")
     fig = figure_coordination(cases, fits)
     fig === nothing || save_figure(fig, "fig2_ohern_coordination_scaling.svg")
-    fig = figure_friction(sil_plot, sil_fits)
+    fig = figure_friction(sil, sil_fits)
     fig === nothing || save_figure(fig, "fig3_friction_silbert.svg")
 
     write_tables(cases, fits, finite, sil, sil_fits)

@@ -25,7 +25,7 @@ so with FIRE the plain force test is the natural one.
 
 ![The kinetic-energy criterion during a run](criterion-kinetic.svg)
 
-*The mean kinetic energy in units of $P_\text{target} d_\text{ref}^D$ during a 128-disk run with `KineticEnergy(1e-8)`. The curve comes down through the threshold in the last trials, and the run stops where it first stays below it with the force test also met.*
+*The mean kinetic energy in units of $P_\text{target} d_\text{ref}^D$ during a 256-disk run with `KineticEnergy(1e-8)`. The curve comes down through the threshold in the last trials, and the run stops where it first stays below it with the force test also met.*
 
 ## Call
 

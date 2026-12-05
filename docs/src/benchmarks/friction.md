@@ -14,7 +14,7 @@ from $3.96$ to $2.97$.
 
 ![Friction sweep against Silbert 2010](fig3_friction_silbert.svg)
 
-*Top: packing fraction; middle: coordination; bottom two rows: the differences. SoftPack is extrapolated to $P \to 0$ at each $\mu$ (four pressures, five seeds, the stiffness ratio $\lambda = k_t/k_n = 1$ that Silbert uses). The gray points are his Table I with the 1, 2 or 4 percent uncertainty assumed by $\mu$; his caption gives only the range "less than 1% for small $\mu$ to 4% at larger values". 3D monodisperse is on the left, 2D bidisperse on the right. The dotted lines in the 2D coordination panel are the isostatic values $4$ and $3$.*
+*Top: packing fraction; middle: coordination; bottom two rows: the differences. SoftPack is extrapolated to $P \to 0$ at each $\mu$ (four pressures, five seeds, the stiffness ratio $\lambda = k_t/k_n = 1$ that Silbert uses). The gray points are his Table I with the 1, 2 or 4 percent uncertainty assumed by $\mu$; his caption gives only the range "less than 1% for small $\mu$ to 4% at larger values". A gray $\times$ marks a $\mu$ where SoftPack's $P \to 0$ extrapolation does not resolve: it shows Silbert's value only, and no SoftPack value is reported there. 3D monodisperse is on the left, 2D bidisperse on the right. The dotted lines in the 2D coordination panel are the isostatic values $4$ and $3$.*
 
 The default `stiffness_ratio = :matched` is $1/3$ in 2D and $2/7$ in 3D. The matched sweep (two seeds) is a sensitivity check: it moves 2D $\varphi_c$ by at most $0.006$ (at $\mu = 0.2$), by $0.004$ or less at the other $\mu$, and 2D $z_c$ by at most $0.020$ (`silbert_lambda_sensitivity.md`).
 

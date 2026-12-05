@@ -81,6 +81,8 @@ bidisperse. The coordination exponents are the bidisperse rows of the same table
 
 ![Friction sweep](fig3_friction_silbert.svg)
 
+Top two rows: packing fraction and coordination, SoftPack against Silbert's Table I with his stated uncertainty (1, 2 or 4 percent by $\mu$, assumed). A gray $\times$ marks a $\mu$ where SoftPack's $P \to 0$ extrapolation does not resolve: it shows Silbert's value only, and no SoftPack value is reported there. Bottom two rows: the differences for the resolved $\mu$.
+
 The comparison is like for like. Silbert's table extrapolates $\varphi_c$ and $z_c$ to $P \to 0$; a
 single SoftPack run at $P = 10^{-4}$ would not. SoftPack therefore runs four pressures at each $\mu$
 ($10^{-4}$, $3 \times 10^{-4}$, $10^{-3}$, $3 \times 10^{-3}$), fits $\varphi(P)$ linearly and

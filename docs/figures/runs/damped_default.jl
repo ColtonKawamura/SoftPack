@@ -1,4 +1,4 @@
-# Data for the same 128-disk run under `DampedDynamics()` at its defaults.
+# Data for the default run (256 disks) under `DampedDynamics()` at its defaults.
 #
 #   julia --project=. docs/figures/runs/damped_default.jl
 #
@@ -7,7 +7,7 @@
 include(joinpath(@__DIR__, "..", "common.jl"))
 using SoftPack
 
-packing = pack(particles_count = 128, seed = 1, algorithm = DampedDynamics(),
+packing = pack(seed = 1, algorithm = DampedDynamics(),
                steps_max = 2_000_000, failure_action = :warn)
 path = write_trace(joinpath(DATA_ROOT, "damped_default.csv"), packing)
 

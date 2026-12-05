@@ -1,6 +1,7 @@
-# Data for the default 128-disk run: the pressure, packing-fraction, residual and kinetic
-# energy histories the pages about FIRE, the force criterion, the target and the tolerance
-# all show.
+# Data for the default run (256 disks, seed 1, every setting at its default): the pressure,
+# packing-fraction, residual and kinetic energy histories the pages about FIRE, the force
+# criterion, the target and the tolerance all show. The packing fraction it ends at is the
+# 0.8387 the pages quote.
 #
 #   julia --project=. docs/figures/runs/default_run.jl
 #
@@ -9,7 +10,7 @@
 include(joinpath(@__DIR__, "..", "common.jl"))
 using SoftPack
 
-packing = pack(particles_count = 128, seed = 1)
+packing = pack(seed = 1)  # every setting at its default: 256 disks
 path = write_trace(joinpath(DATA_ROOT, "default_run.csv"), packing)
 
 println("converged        = ", packing.converged)

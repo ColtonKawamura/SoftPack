@@ -21,7 +21,7 @@ pressure band is asked separately, as for every test.
 
 ![The Leiden acceleration criterion during a run](criterion-leiden.svg)
 
-*The same 128-disk run with `LeidenAcceleration(1e-10)`: the largest reduced acceleration $\max_i |F_i| / m_i$ in units of $k d_\text{ref} / m_\text{ref}$, against its $10^{-10}$ threshold. The sawtooth is the compression protocol: every trial restarts the particles from rest, and the test is met inside a trial well before the pressure reaches its band.*
+*The same 256-disk run with `LeidenAcceleration(1e-10)`: the largest reduced acceleration $\max_i |F_i| / m_i$ in units of $k d_\text{ref} / m_\text{ref}$, against its $10^{-10}$ threshold. The sawtooth is the compression protocol: every trial restarts the particles from rest, and the test is met inside a trial well before the pressure reaches its band.*
 
 ## Call
 
