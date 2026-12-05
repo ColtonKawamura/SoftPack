@@ -139,7 +139,7 @@ function Base.show(io::IO, ::MIME"text/plain", p::Packing{D}) where {D}
     println(io, "  contact number   ", @sprintf("%.4f", p.contact_number),
             " (", length(p.contacts), " contacts)")
     println(io, "  force residual   ", @sprintf("%.2e", p.force_residual),
-            " (max |F_i| / <f_n>)")
+            " (max |F_i| / max(<f_n>, floor))")
     println(io, "  box side         ", @sprintf("%.6g", p.box_side))
     print(io, "  steps            ", p.steps, " steps, ",
           p.compression_steps_accepted, " accepted + ", p.compression_steps_rejected,

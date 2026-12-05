@@ -1234,6 +1234,21 @@ end
     @test lagged.steps == 300
 end
 
+@testset "packing display and accessors (§9)" begin
+    packing = pack(particles_count = 16, steps_max = 2000, seed = 2)
+    @test ndims(packing) == 2
+    @test SoftPack.rotation_ndims(packing) == 1
+    @test is_converged(packing) == packing.converged
+    @test run_state(packing) isa RunState
+    @test mean_normal_force(packing) >= 0
+    compact = sprint(show, packing)
+    @test startswith(compact, "Packing{2}(16 particles")
+    text = sprint(show, MIME"text/plain"(), packing)
+    @test occursin("force residual", text) && occursin("contact number", text)
+    @test occursin("max(<f_n>, floor)", text)
+    @test sprint(showerror, PackingError("bad packing", packing)) == "bad packing"
+end
+
 @testset "package hygiene (Aqua)" begin
     # method ambiguities, unbound type parameters, undefined exports, stale or unpacked
     # dependencies, and a compat bound for every dependency and extra
