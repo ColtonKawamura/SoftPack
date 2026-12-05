@@ -244,6 +244,28 @@ end
     @test isempty(s.table.first)
 end
 
+@testset "relative-velocity dashpots: explicit force equals -Gamma v, walls included (§8)" begin
+    # a disk on a wall and a disk on the first: the explicit dashpot force must equal the
+    # implicit damping matrix applied to the velocities, with the non-attraction clamp inactive
+    s = SoftPack.System([SVector(0.4, 5.0), SVector(1.3, 5.0)], [1.0, 1.0], [1.0, 1.0],
+                        10.0, Hookean(), nothing, Walls())
+    SoftPack.evaluate_forces!(s)
+    @test length(s.table) == 2
+    damping = RelativeVelocityDamping(rate = 0.5)
+    v = [SVector(1e-3, -2e-3), SVector(-5e-4, 3e-3)]
+    w = zero.(s.spins)
+    forces = [zero(SVector{2,Float64}) for _ in 1:2]
+    torques = zero.(s.spins)
+    SoftPack.add_relative_velocity_dashpots!(forces, torques, s, damping, v, w)
+    Gamma = SoftPack.damping_matrix(s, damping, nothing, false)
+    x = reduce(vcat, [vcat(Vector(v[i]), Vector(w[i])) for i in 1:2])
+    y = Gamma * x
+    @test y[1:2] ≈ -Vector(forces[1]) atol = 1e-12
+    @test y[4:5] ≈ -Vector(forces[2]) atol = 1e-12
+    @test norm(forces[1]) > 0                     # the wall dashpot is present
+    @test all(abs.(y[[3, 6]]) .< 1e-12)           # no torque from this model
+end
+
 @testset "walls (§2)" begin
     s = SoftPack.System([SVector(0.4, 5.0)], [1.0], [1.0], 10.0, Hookean(), nothing,
                         Walls())

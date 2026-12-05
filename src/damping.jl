@@ -114,9 +114,10 @@ function add_relative_velocity_dashpots!(forces, torques, s::System{D}, damping:
     @inbounds for c in eachindex(table.first)
         i = table.first[c]
         j = table.second[c]
-        j == 0 && continue                       # the wall does not move; handled as a pair
-        relative = velocities[i] - velocities[j]
-        mass_normal = 1 / (1 / s.masses[i] + 1 / s.masses[j])
+        # A wall is at rest, so a wall contact damps the particle's own velocity, as the other
+        # models and the implicit damping matrix do (DECISIONS, December 2026).
+        relative = j == 0 ? velocities[i] : velocities[i] - velocities[j]
+        mass_normal = j == 0 ? s.masses[i] : 1 / (1 / s.masses[i] + 1 / s.masses[j])
         increment = -mass_normal * damping.rate * relative
         if !damping.attractive
             n = table.normals[c]
@@ -126,7 +127,7 @@ function add_relative_velocity_dashpots!(forces, torques, s::System{D}, damping:
             end
         end
         forces[i] += increment
-        forces[j] -= increment
+        j != 0 && (forces[j] -= increment)
     end
     return nothing
 end
