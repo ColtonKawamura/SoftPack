@@ -192,6 +192,12 @@ default and the only setting under which a packing is bit for bit what a single-
 run produced.
 """
 function evaluate_forces!(s::System{D,NR}) where {D,NR}
+    # A position that is not finite means the integrator has gone unstable: the step is above
+    # the stable step of some contact (design §12). The neighbor grid cannot place such a
+    # particle, so stop here with the cause instead of an InexactError inside the grid.
+    all(x -> all(isfinite, x), s.positions) ||
+        error("the run became unstable: a particle position is not finite. The time step is " *
+              "above the stable step of a contact (design §12); use a smaller timestep or less damping")
     is_periodic = periodic(s)
     needs_rebuild(s.neighbors, s.positions, s.side) &&
         build!(s.neighbors, s.positions, s.diameters, s.side, is_periodic)

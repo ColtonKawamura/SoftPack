@@ -1212,6 +1212,28 @@ end
     @test relative.packing_fraction > 0.5
 end
 
+@testset "the force residual, the Walls argument and the damped stable step (§5, §8, §11, §12)" begin
+    # force_residual divides by the scale the convergence test uses, as the trace does (§11).
+    dilute = @test_logs (:warn, r"did not converge") match_mode = :any pack(
+        particles_count = 16, initial_state = Dilute(packing_fraction = 0.2), steps_max = 20, seed = 1)
+    @test isfinite(dilute.force_residual)
+    short = @test_logs (:warn, r"did not converge") match_mode = :any pack(
+        particles_count = 32, steps_max = 2000, seed = 3)
+    @test short.force_residual == last(short.trace.residual)
+
+    @test_throws ArgumentError Walls(friction = "yes")
+    @test Walls().friction && !Walls(friction = false).friction
+
+    # The lagged integrator's stable step shrinks with a large viscous rate, so the time step is
+    # above it and the run-time check warns. (The centered form does not shrink with damping.)
+    lagged = @test_logs (:warn, r"exceeds the stable step") match_mode = :any pack(
+        particles_count = 16,
+        algorithm = DampedDynamics(integrator = :lagged_velocity_verlet,
+                                   damping = ViscousRate(normal = 1.0e3, tangential = 1.0e3)),
+        steps_max = 300, seed = 3)
+    @test lagged.steps == 300
+end
+
 @testset "package hygiene (Aqua)" begin
     # method ambiguities, unbound type parameters, undefined exports, stale or unpacked
     # dependencies, and a compat bound for every dependency and extra

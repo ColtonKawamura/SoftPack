@@ -103,32 +103,56 @@ end
 """
     check_timestep(system, timestep, algorithm) -> (omega_max, stable)
 
-The highest contact frequency in the packing against the chosen step. Returns the largest
-`omega` found and the stable step of the algorithm's integrator at the default damping
-ratio. The caller warns when `timestep` exceeds it; the step itself is never changed
-(design §12).
+The highest contact frequency in the packing and the smallest stable step over its contacts
+against the chosen step. Each contact's step is the algorithm's integrator step at that
+contact's own damping ratio, `zeta = gamma / (2 M omega)`, with `gamma` the dashpot
+coefficient the force model uses (`contact_dashpots`). The caller warns when `timestep`
+exceeds it; the step itself is never changed (design §8, §12).
 """
 function check_timestep(s::System{D}, timestep::Float64, algorithm) where {D}
+    integrator = algorithm isa DampedDynamics ? algorithm.integrator : :semi_implicit_euler
+    damping = hasproperty(algorithm, :damping) ? algorithm.damping : nothing
     omega = 0.0
+    stable = Inf
     @inbounds for c in eachindex(s.table.normal_forces)
         i = s.table.first[c]
         j = s.table.second[c]
-        mass_normal = j == 0 ? s.masses[i] :
-            1 / (1 / s.masses[i] + 1 / s.masses[j])
-        omega = max(omega, sqrt(s.table.normal_stiffnesses[c] / mass_normal))
+        mass_normal = j == 0 ? s.masses[i] : 1 / (1 / s.masses[i] + 1 / s.masses[j])
+        omega_n = sqrt(s.table.normal_stiffnesses[c] / mass_normal)
+        omega = max(omega, omega_n)
+        gamma_n, gamma_t = contact_dashpots(damping, s, c, D)
+        zeta_n = gamma_n / (2 * sqrt(s.table.normal_stiffnesses[c] * mass_normal))
+        stable = min(stable, stable_step(integrator, omega_n, zeta_n))
         if s.table.tangential_stiffnesses[c] > 0
-            if j == 0
-                inverse = 1 / s.masses[i] + s.table.levers_first[c]^2 / s.moments[i]
-            else
-                inverse = 1 / s.masses[i] + 1 / s.masses[j] +
-                          s.table.levers_first[c]^2 / s.moments[i] +
-                          s.table.levers_second[c]^2 / s.moments[j]
-            end
-            omega = max(omega, sqrt(s.table.tangential_stiffnesses[c] * inverse))
+            inverse = j == 0 ?
+                1 / s.masses[i] + s.table.levers_first[c]^2 / s.moments[i] :
+                1 / s.masses[i] + 1 / s.masses[j] + s.table.levers_first[c]^2 / s.moments[i] +
+                s.table.levers_second[c]^2 / s.moments[j]
+            omega_t = sqrt(s.table.tangential_stiffnesses[c] * inverse)
+            omega = max(omega, omega_t)
+            mass_tangential = damping isa ContactDamping && damping.tangential_mass === :pair ?
+                mass_normal : 1 / inverse
+            zeta_t = gamma_t / (2 * sqrt(s.table.tangential_stiffnesses[c] * mass_tangential))
+            stable = min(stable, stable_step(integrator, omega_t, zeta_t))
         end
     end
-    zeta = algorithm isa DampedDynamics && algorithm.damping isa ContactDamping ?
-        algorithm.damping.normal : 0.0
-    integrator = algorithm isa DampedDynamics ? algorithm.integrator : :semi_implicit_euler
-    return omega, stable_step(integrator, omega, zeta)
+    return omega, stable
+end
+
+"""
+    contact_dashpots(damping, system, c, dimension) -> (gamma_n, gamma_t)
+
+The dashpot coefficients of contact `c` for the damping setting, or zeros with no damping.
+`RelativeVelocityDamping` applies `gamma = M_n * rate` in both directions (design §8).
+"""
+function contact_dashpots(damping, s::System, c::Int, dimension::Int)
+    damping === nothing && return (0.0, 0.0)
+    if damping isa RelativeVelocityDamping
+        i = s.table.first[c]
+        j = s.table.second[c]
+        mass_normal = j == 0 ? s.masses[i] : 1 / (1 / s.masses[i] + 1 / s.masses[j])
+        gamma = mass_normal * damping.rate
+        return gamma, (s.table.tangential_stiffnesses[c] > 0 ? gamma : 0.0)
+    end
+    return dashpot_coefficients(damping, s.table, c, s.masses, s.moments, dimension)
 end

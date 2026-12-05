@@ -174,8 +174,8 @@ function finish_packing(s::System{D,NR}, params::PackParams, control::RunControl
         diameter_ref
     mass_ref = mass_ref === nothing ? mass_mean(s.masses) : mass_ref
     volume = total_volume(s.diameters, D)
-    force_mean = mean_normal_force(table)
-    residual = force_mean > 0 ? largest_force(s.forces) / force_mean : Inf
+    force_floor = force_floor_for(params.target.value, diameter_ref, D)
+    residual = largest_force(s.forces) / force_scale(table, force_floor)
     converged = outcome.status === :converged
     packing = Packing{D,NR,typeof(s),typeof(control),typeof(control.trace)}(
         positions_matrix(s.positions), copy(s.diameters), copy(s.masses),

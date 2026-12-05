@@ -154,9 +154,16 @@ and stiffness. With `friction = true` and a `friction` model set, a wall contact
 the same model and its own tangential spring; `friction = false` keeps wall contacts
 normal-only. Without a friction model the walls are frictionless either way.
 """
-Base.@kwdef struct Walls <: Boundary
-    friction::Bool = true
+struct Walls <: Boundary
+    friction::Bool
+    function Walls(friction)
+        friction isa Bool ||
+            throw(ArgumentError("Walls friction must be true or false, got $(repr(friction))"))
+        return new(friction)
+    end
 end
+
+Walls(; friction = true) = Walls(friction)
 
 abstract type InitialState end
 

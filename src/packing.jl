@@ -16,7 +16,7 @@ Contacts: `contacts`, the contact table of the final state (see `ContactTable`).
 
 Results: `box_side`, `pressure` (elastic virial pressure), `packing_fraction` (all
 particles), `contact_number` (mean contacts per particle after rattler removal: a pair contact
-between two remaining particles adds 2, a wall contact adds 1), `force_residual` (`max_i |F_i| / <f_n>`).
+between two remaining particles adds 2, a wall contact adds 1), `force_residual` (`max_i |F_i|` over `max(<f_n>, f_floor)`, the scale the convergence test uses; design §5).
 
 Run: `converged`, `stop_reason` (`:converged`, `:steps_max`, `:uphill_max`,
 `:strain_step_min`, `:pressure_left_band`, `:restart_test` or `:packing_fraction_max`),
