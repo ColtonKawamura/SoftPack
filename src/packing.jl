@@ -15,8 +15,8 @@ Per particle (index = particle id): `positions` (`D` x `N`, inside `[0, box_side
 Contacts: `contacts`, the contact table of the final state (see `ContactTable`).
 
 Results: `box_side`, `pressure` (elastic virial pressure), `packing_fraction` (all
-particles), `contact_number` (mean contacts per particle after rattler removal, counting
-only contacts between remaining particles), `force_residual` (`max_i |F_i| / <f_n>`).
+particles), `contact_number` (mean contacts per particle after rattler removal: a pair contact
+between two remaining particles adds 2, a wall contact adds 1), `force_residual` (`max_i |F_i| / <f_n>`).
 
 Run: `converged`, `stop_reason` (`:converged`, `:steps_max`, `:uphill_max`,
 `:strain_step_min`, `:pressure_left_band`, `:restart_test` or `:packing_fraction_max`),

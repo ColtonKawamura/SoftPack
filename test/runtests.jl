@@ -428,6 +428,27 @@ end
     @test find_rattlers(ContactCount(), parallel, 4, frictional)[1]
 end
 
+@testset "contact number counts a wall contact once (§9)" begin
+    # One pair contact between particles 1 and 2 and one wall contact on particle 1.
+    # Each pair contact adds 2 to the sum of the coordinations, each wall contact adds 1:
+    # (2 * 1 + 1) / 2 = 1.5. Counting the wall as a pair would give 2.0.
+    table = SoftPack.ContactTable{2}()
+    push!(table.first, 1); push!(table.second, 2); push!(table.wall_id, 0)
+    push!(table.first, 1); push!(table.second, 0); push!(table.wall_id, 1)
+    for _ in 1:2
+        push!(table.normals, SVector(1.0, 0.0)); push!(table.branches, SVector(0.5, 0.0))
+        push!(table.overlaps, 0.01); push!(table.normal_stiffnesses, 1.0)
+        push!(table.tangential_stiffnesses, 0.0); push!(table.normal_forces, 1.0)
+        push!(table.tangential_forces, SVector(0.0, 0.0))
+        push!(table.levers_first, 0.5); push!(table.levers_second, 0.5)
+        push!(table.sliding, false)
+    end
+    @test SoftPack.contact_number(table, falses(2)) == 1.5
+    # A contact with a rattler is not counted: particle 2 is a rattler, so the pair drops
+    # out and only the wall on particle 1 remains: 1 / 1 = 1.0.
+    @test SoftPack.contact_number(table, BitVector([false, true])) == 1.0
+end
+
 @testset "pack() with every default (regression)" begin
     p = pack()
     @test p.converged && p.stop_reason === :converged

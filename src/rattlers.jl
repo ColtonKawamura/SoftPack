@@ -116,15 +116,22 @@ convergence_tolerance(settings) =
 """
     contact_number(table, rattlers) -> Float64
 
-Mean number of contacts per remaining particle, counting only contacts between two
-remaining particles. A wall contact counts like a pair contact (PROVISIONAL: design §2
-leaves this open for `Walls`).
+Mean number of contacts per remaining particle. A contact between two remaining particles adds
+2 to the sum of the coordinations, one to each particle. A contact of a remaining particle with a
+wall adds 1, because the wall is not a particle. Contacts with a rattler are not counted.
+(PROVISIONAL: design §2 leaves the wall rule open for `Walls`; this build counts each wall contact once.)
 """
 function contact_number(table::ContactTable, rattlers::BitVector)
     remaining = count(!, rattlers)
     remaining == 0 && return 0.0
-    kept = count(c -> !rattlers[table.first[c]] &&
-                       (table.second[c] == 0 || !rattlers[table.second[c]]),
-                 eachindex(table.first))
-    return 2 * kept / remaining
+    total = 0
+    for c in eachindex(table.first)
+        rattlers[table.first[c]] && continue
+        if table.second[c] == 0
+            total += 1
+        elseif !rattlers[table.second[c]]
+            total += 2
+        end
+    end
+    return total / remaining
 end

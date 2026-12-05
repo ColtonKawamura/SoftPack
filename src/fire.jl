@@ -153,7 +153,7 @@ function minimize!(s::System{D,NR}, fire::FIRE, timestep_start::Float64, test,
             spins[i] += (dt / s.moments[i]) * total_torque[i]
         end
         if mix
-            # mass-weighted force norm, sqrt(2 * F^2 / m): |F/sqrt(m)|^2 + |tau/sqrt(I)|^2
+            # mass-weighted force norm squared: sum_i |F_i|^2 / m_i + |tau_i|^2 / I_i
             force_squared = 0.0
             @inbounds for i in eachindex(s.forces)
                 force_squared += dot_in_order(s.forces[i], s.forces[i]) / s.masses[i]
