@@ -1298,6 +1298,27 @@ end
     @test all(isfinite, rebuilt.positions)
 end
 
+@testset "wall friction, a movie with no frame and the damping cap run (§7, §12)" begin
+    # wall friction: a frictional wall is a contact like any other, so the run converges and
+    # the packing has contacts
+    walls = pack(particles_count = 32, threads = 1, seed = 4, boundary = Walls(true),
+                 friction = CundallStrack(friction_coefficient = 0.3), steps_max = 60_000)
+    @test walls.converged
+    @test walls.contact_number > 0
+    @test all(isfinite, walls.positions)
+    # a movie that is asked for but never sampled says so, and the run still returns
+    logs, movie_run = Test.collect_test_logs(() -> pack(particles_count = 32, threads = 1,
+        seed = 4, movie = Movie(joinpath(mktempdir(), "m.mp4"); every = 10^7), steps_max = 500))
+    @test movie_run.steps == 500
+    @test any(l -> occursin("movie: no frame was recorded", string(l.message)), logs)
+    # with a strong dashpot the FIRE step is capped by the stable step of the packing, and the cap
+    # is reported
+    logs, capped = Test.collect_test_logs(() -> pack(particles_count = 32, threads = 1, seed = 3,
+        algorithm = FIRE(damping = ViscousRate(normal = 10.0, tangential = 10.0)), steps_max = 500))
+    @test any(l -> occursin("FIRE: with damping the step is capped at", string(l.message)), logs)
+    @test all(isfinite, capped.positions)
+end
+
 @testset "package hygiene (Aqua)" begin
     # method ambiguities, unbound type parameters, undefined exports, stale or unpacked
     # dependencies, and a compat bound for every dependency and extra
