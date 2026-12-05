@@ -1,6 +1,7 @@
 using Aqua
 using SoftPack
 using SoftPack: SVector, StableRNG, RunControl, ConvergenceContext, run_state
+import SoftPack: figure, axis!, lines!, legend!, save
 using LinearAlgebra: dot, norm
 using Test
 using HDF5
@@ -1169,6 +1170,46 @@ end
           length(t.energy) == length(t.fraction)
     # the sample interval halves the buffer in place, so the steps stay increasing
     @test t.every >= 1
+end
+
+@testset "the trace ends at the stop step, on the sampling interval or not (§11)" begin
+    # 601 and 1003 are not multiples of the 20-step interval: before the fix the last sample was
+    # 600 and 1000, so the trace did not show the state the run returned.
+    for steps_max in (601, 1003)
+        packing = pack(particles_count = 32, steps_max = steps_max, seed = 1)
+        @test packing.steps == steps_max
+        @test last(packing.trace.steps) == packing.steps
+        @test issorted(packing.trace.steps)
+        @test allunique(packing.trace.steps)
+    end
+end
+
+@testset "walls with friction, and the damped FIRE paths (§7, §9)" begin
+    # Wall friction runs only when the walls and the particles are both frictional; no other test
+    # combines them, so the wall tangential spring was never executed.
+    walls_frictional = pack(particles_count = 32, boundary = Walls(),
+                            friction = CundallStrack(friction_coefficient = 0.3),
+                            steps_max = 100_000, seed = 3)
+    walls_smooth = pack(particles_count = 32, boundary = Walls(friction = false),
+                        steps_max = 100_000, seed = 3)
+    @test isfinite(walls_frictional.packing_fraction)
+    @test walls_frictional.packing_fraction > 0.5
+    @test walls_frictional.packing_fraction != walls_smooth.packing_fraction
+
+    # Damped FIRE clamps its step to the stable step of the stiffest contact and records that in a
+    # warning. The default timestep_max = 10 never reaches the limit, so the ceiling is raised here.
+    capped = @test_logs (:warn, r"with damping the step is capped") match_mode = :any pack(
+        particles_count = 32,
+        algorithm = FIRE(timestep_max = 1000.0, damping = ViscousRate(normal = 0.3, tangential = 0.4)),
+        steps_max = 3_000, seed = 3)
+    @test isfinite(capped.packing_fraction)
+
+    # RelativeVelocityDamping (one dashpot on the centers' relative velocity) runs end to end.
+    relative = pack(particles_count = 32,
+                    algorithm = FIRE(damping = RelativeVelocityDamping(rate = 0.5)),
+                    steps_max = 50_000, seed = 3)
+    @test isfinite(relative.packing_fraction)
+    @test relative.packing_fraction > 0.5
 end
 
 @testset "package hygiene (Aqua)" begin

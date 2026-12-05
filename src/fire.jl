@@ -92,14 +92,15 @@ function minimize!(s::System{D,NR}, fire::FIRE, timestep_start::Float64, test,
     fill!(velocities, zero(SVector{D,Float64}))
     fill!(spins, zero(SVector{NR,Float64}))
     evaluate_forces!(s)
-    # With dashpots the stable step is shorter than the undamped
-    # one, so FIRE's step ceiling is clamped to the damped stability limit of the packing.
+    # The step ceiling is clamped to the stable step of the packing's stiffest contact (timestep.jl).
+    # That limit includes the damping ratio only for DampedDynamics with ContactDamping; FIRE's
+    # dashpots are not in it (DECISIONS §12).
     if fire.damping !== nothing
         omega, stable = check_timestep(s, timestep_start, fire)
         if omega > 0 && stable < st.timestep_max
             st.timestep_max = stable
             message = "FIRE: with damping the step is capped at $(@sprintf("%.4g", stable)) " *
-                      "s (the damped limit of the packing)"
+                      "s (the stable step of the stiffest contact; dashpot rates are not included)"
             message in control.warnings || push!(control.warnings, message)
         end
     end

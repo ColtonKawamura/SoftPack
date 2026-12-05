@@ -175,10 +175,16 @@ function trace_acceleration(s::System{D}) where {D}
     return sqrt(largest)
 end
 
-"""Sample the run when its step is due; keep at most `cap` samples by thinning in half."""
-function sample_trace!(control::RunControl{D}, s::System{D}) where {D}
+"""
+    sample_trace!(control, system; force = false)
+
+Sample the run when its step is due, or at once when `force` is set; keep at most `cap` samples
+by thinning in half. A forced sample at a step that is already in the trace is not repeated.
+"""
+function sample_trace!(control::RunControl{D}, s::System{D}; force::Bool = false) where {D}
     t = control.trace
-    control.step % t.every == 0 || return nothing
+    force || control.step % t.every == 0 || return nothing
+    force && !isempty(t.steps) && last(t.steps) == control.step && return nothing
     floor = force_floor_for(control.params.target.value,
                             diameter_reference(control.params, s.diameters), D)
     forces = s.table.normal_forces
@@ -201,6 +207,14 @@ function sample_trace!(control::RunControl{D}, s::System{D}) where {D}
     end
     return nothing
 end
+
+"""
+    finish_trace!(control, system)
+
+Record the state the run returns, at the step where it stopped, even when that step is not on the
+sampling interval, so the last sample of the trace is the packing that `pack()` returns (§11).
+"""
+finish_trace!(control::RunControl, s::System) = sample_trace!(control, s; force = true)
 
 """
     checkpoint!(control, system)

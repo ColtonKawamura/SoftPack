@@ -167,6 +167,7 @@ function finish_packing(s::System{D,NR}, params::PackParams, control::RunControl
                         started::Float64;
                         diameter_ref::Union{Nothing,Float64} = nothing,
                         mass_ref::Union{Nothing,Float64} = nothing) where {D,NR}
+    finish_trace!(control, s)
     table = copy(s.table)
     count = length(s.diameters)
     diameter_ref = diameter_ref === nothing ? diameter_reference(params, s.diameters) :
