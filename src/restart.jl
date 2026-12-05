@@ -374,15 +374,7 @@ function write_state(path::AbstractString, s::System{D,NR}, control::RunControl{
             attributes(f)["compression_rejected"] = compression.rejected
             attributes(f)["compression_drag_on"] = compression.drag_on
             attributes(f)["compression_mid_trial"] = compression.mid_trial
-            fire_state = compression.fire_state
-            attributes(f)["fire_present"] = fire_state !== nothing
-            attributes(f)["fire_timestep"] = fire_state === nothing ? 0.0 :
-                                             fire_state.timestep
-            attributes(f)["fire_mixing"] = fire_state === nothing ? 0.0 : fire_state.mixing
-            attributes(f)["fire_downhill"] = fire_state === nothing ? 0 :
-                                             fire_state.downhill_count
-            attributes(f)["fire_uphill"] = fire_state === nothing ? 0 :
-                                           fire_state.uphill_count
+            attributes(f)["trial_step"] = compression.trial_step
             f["state/compression/accepted_positions"] =
                 positions_matrix(compression.accepted_positions)
             if snapshots && !isempty(control.snapshot_frames)
@@ -533,8 +525,13 @@ function read_state(path::AbstractString)
         end
         copyto!(system.last_positions, system.positions)
         copyto!(system.last_rotations, system.rotations)
-        control = RunControl(positions, side, params; step = Int(attrs["step"]),
+        # A file written in the middle of a trial counts from the trial's start step: the trial
+        # is repeated from there, so the steps it took before the checkpoint are not counted twice.
+        start_step = resume_trial && haskey(attrs, "trial_step") ?
+            Int(attrs["trial_step"]) : Int(attrs["step"])
+        control = RunControl(positions, side, params; step = start_step,
                              timestep = attrs["time_step"])
+        control.compression.trial_step = start_step
         control.compression.accepted_side = attrs["compression_accepted_side"]
         control.compression.strain = attrs["compression_strain"]
         control.compression.accepted = Int(attrs["compression_accepted"])
@@ -545,14 +542,6 @@ function read_state(path::AbstractString)
         accepted = read(f["state/compression/accepted_positions"])
         control.compression.accepted_positions =
             [SVector{D,Float64}(accepted[:, i]) for i in 1:size(accepted, 2)]
-        if attrs["fire_present"]
-            start = attrs["time_step"]
-            fire = params.algorithm isa FIRE ? params.algorithm : FIRE()
-            control.compression.fire_state = FireState(attrs["fire_timestep"],
-                fire.timestep_max * start, fire.timestep_min * start,
-                attrs["fire_mixing"], Int(attrs["fire_downhill"]),
-                Int(attrs["fire_uphill"]))
-        end
         results = RunResults(attrs["pressure"], attrs["packing_fraction"],
                              attrs["contact_number"], attrs["force_residual"],
                              attrs["converged"], Symbol(attrs["stop_reason"]),

@@ -73,8 +73,9 @@ A run that stops short (step budget, strain step too small, target out of reach)
   additions, and a last-bit change sends FIRE down another path, so a seed would stop
   giving the same packing across Julia versions.
 - **A restart continues the same trajectory** (§6). The file holds the state the current
-  compression trial started from, the contact history and the FIRE state, so any new piece
-  of run state has to go into `write_state` and `read_state` too.
+  compression trial started from, the step at which that trial began, and the contact
+  history. Each trial's FIRE minimizer starts fresh, so no FIRE state is stored. Any new
+  piece of run state has to go into `write_state` and `read_state` too.
 - **A threaded run is reproducible at its own thread count**, not across counts, so a run
   keeps the count it resolved (§7).
 - **Open choices are marked `PROVISIONAL` in the source.** `grep -rn PROVISIONAL src`

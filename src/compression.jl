@@ -103,6 +103,7 @@ function compress!(s::System{D}, params::PackParams, control::RunControl{D},
         # the reset above moves the positions but not the rotation angles, and the pair
         # order and reference positions of the neighbor list are part of the state a
         # chaotic trajectory needs.
+        compression.trial_step = control.step
         compression.trial_positions = copy(s.positions)
         compression.trial_rotations = copy(s.rotations)
         compression.trial_side = s.side

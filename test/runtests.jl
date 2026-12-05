@@ -587,6 +587,7 @@ end
             # a 10 000-step checkpoint needs more than that to reach the converged packing
             resumed = pack(restart_packing = checkpoint, steps_max = 2_000_000)
             @test resumed.converged == fresh.converged
+            @test resumed.steps == fresh.steps
             @test resumed.positions == fresh.positions
             @test resumed.diameters == fresh.diameters
             @test resumed.masses == fresh.masses
@@ -1266,6 +1267,35 @@ end
     @test occursin("<svg", svg)
     @test occursin("decay", svg) && occursin("points", svg)
     @test text_width("abc") > 0
+end
+
+@testset "a checkpoint in the middle of a compression trial resumes the same run (§6, §10)" begin
+    # The trial is repeated from its start, and the step count starts there too, so the resumed
+    # run reports the same steps, acceptances and rejections as the uninterrupted one.
+    fresh = pack(particles_count = 64, seed = 5, threads = 1, steps_max = 2_000_000)
+    checkpoint = joinpath(mktempdir(), "midtrial.h5")
+    pack(particles_count = 64, seed = 5, threads = 1, steps_max = 4000,
+         restart_file = RestartFile(checkpoint; every = 4000))
+    @test h5open(checkpoint, "r") do f
+        read(attributes(f)["compression_mid_trial"])
+    end
+    resumed = pack(restart_packing = checkpoint, steps_max = 2_000_000)
+    @test resumed.steps == fresh.steps
+    @test resumed.positions == fresh.positions
+    @test resumed.compression_steps_accepted == fresh.compression_steps_accepted
+    @test resumed.compression_steps_rejected == fresh.compression_steps_rejected
+    # a file without the neighbor lists (written before they were stored) is rebuilt from the
+    # positions and still runs to convergence
+    legacy = joinpath(mktempdir(), "legacy.h5")
+    cp(checkpoint, legacy)
+    h5open(legacy, "r+") do f
+        for group in ("state/neighbors", "state/compression/trial_neighbors")
+            haskey(f, group) && delete_object(f, group)
+        end
+    end
+    rebuilt = pack(restart_packing = legacy, steps_max = 2_000_000)
+    @test rebuilt.converged
+    @test all(isfinite, rebuilt.positions)
 end
 
 @testset "package hygiene (Aqua)" begin

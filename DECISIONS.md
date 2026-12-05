@@ -1545,6 +1545,7 @@ Nothing after that is random.
 - [JuliaRandom] "a minor release of Julia (e.g. 1.3 to 1.4) *may change* the
   sequence of pseudorandom numbers generated from a specific seed."
 - [StableRNGs] the package the Julia manual points to for stable streams.
+- **Decision (December 2026).** A checkpoint written in the middle of a compression trial holds the state the trial started from, and the resumed run repeats that trial from its start step. The reported step count is the same as the uninterrupted run's. The FIRE state is not stored: each trial's minimizer starts fresh, so the file carries none. **Why.** The resume restored the step counter at the checkpoint, so the steps repeated since the trial began were counted twice (211 extra steps in the 64-disk check, seed 5). **Source.** Audit round 3, Dec 2026; `checkpoint!`, `compress!`, `read_state`.
 
 ## 11. Outputs
 

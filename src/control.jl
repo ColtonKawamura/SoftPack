@@ -18,7 +18,7 @@ mutable struct CompressionState{D}
     accepted::Int
     rejected::Int
     drag_on::Bool
-    fire_state::Union{Nothing,Any}
+    trial_step::Int
     mid_trial::Bool
     trial_rotations::Union{Nothing,Any}
     trial_positions::Union{Nothing,Any}
@@ -29,7 +29,7 @@ end
 
 CompressionState(positions::Vector{SVector{D,Float64}}, side::Float64,
                  strain::Float64) where {D} =
-    CompressionState{D}(copy(positions), side, strain, 0, 0, false, nothing, false,
+    CompressionState{D}(copy(positions), side, strain, 0, 0, false, 0, false,
                         nothing, nothing, 0.0, nothing, false)
 
 """
