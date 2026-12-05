@@ -212,8 +212,7 @@ seed 1 to draw the contacts and adds no table rows.
   fixed ($c = 1$ for Hookean, $3/2$ for Hertzian), fitted on $P \le 10^{-3}$.
 - The pressure exponent is fitted freely on $0.002 \le \varphi - \varphi_c \le 0.03$.
 - The coordination exponent uses $z_c = 2D$ and the wider window $0.002 \le \varphi - \varphi_c \le 0.10$;
-  the free-$z_c$ intercept uses $\zeta = 1/2$, as O'Hern do. The windows are ours: the range that
-  O'Hern's Fig. 9 covers was not checked (UNVERIFIED).
+  the free-$z_c$ intercept uses $\zeta = 1/2$, as O'Hern do. The windows are ours. O'Hern's Fig. 9 plots only about $10^{-6}$ to $10^{-2}$ in $\varphi-\varphi_c$ (read off the figure), so the top of this window goes beyond it.
 - The friction values extrapolate $\varphi(P)$ linearly and $z(\sqrt{P})$ linearly to $P = 0$. A value
   is reported only when the $\varphi$ slope is positive at three standard errors; otherwise it is
   listed as unresolved.

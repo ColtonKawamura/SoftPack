@@ -17,7 +17,7 @@ The figure is the shortest answer to "does it reach the published packing fracti
 | --- | --- | --- | --- |
 | $\varphi_J$, 2D, $N = 4096$ | 0.8415 | 0.842 [OHern2002] | within 0.0005 |
 | $\varphi_J$, 3D, $N = 4096$ | 0.6459 | 0.648 [OHern2002] | within 0.0021 |
-| Pressure exponent $c$ (Hookean / Hertzian; 2D, 3D) | 1.01 / 1.58; 1.09 / 1.57 | 1.01 / 1.50; 1.03 / 1.51 (Table I, bidisperse) | within 6 percent |
+| Pressure exponent $c$ (Hookean / Hertzian; 2D, 3D) | 1.01 / 1.58; 1.09 / 1.57 | 1.01 / 1.50 (2D bidisperse and 3D monodisperse), 1.03 / 1.51 (3D bidisperse), Table I | within 6 percent at the reported window; 3D Hookean reaches 1.21 for windows that start at 0.001 (`window_scan.md`) |
 | Coordination exponent $\zeta$ (2D / 3D) | 0.52–0.57 | 0.47–0.49 (bidisperse rows) | within 0.10 |
 | Friction, 2D, $\lambda = 1$, resolved $\mu$ | max 2.2 percent in $\varphi_c$, 3.8 percent in $z_c$ | [Silbert2010] Table I | within 4 percent |
 | Friction, 3D, $\lambda = 1$, resolved $\mu$ | max 2.1 percent in $\varphi_c$; 5.1 percent in $z_c$ at $\mu = 0.2$ | [Silbert2010] Table I | $z_c$ outside 4 percent at $\mu = 0.2$ |

@@ -12,7 +12,7 @@ relaxation with contact dashpots and optional Stokes drag.
 
 FIRE is the default because it reaches a tight force tolerance fastest on soft packings:
 in the benchmarks it converges the default run in 87,757 steps, while damped dynamics had not reached
-the same tolerance after 2,000,000 steps, 23 times as many (this run, 256 disks, seed 1). Damped dynamics is the choice when the
+the same tolerance after 2,000,000 steps, about 23 times as many (this run, 256 disks, seed 1). Damped dynamics is the choice when the
 path matters, not just the endpoint: it is a real trajectory, so its damping models,
 integrators and drag can be compared with a physical experiment, and its velocity field
 can be read at any step.

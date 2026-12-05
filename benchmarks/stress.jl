@@ -55,8 +55,7 @@ function sanity(p, options)
     isfinite(p.pressure) || push!(issues, "non-finite pressure")
     isfinite(p.packing_fraction) || push!(issues, "non-finite packing fraction")
     isfinite(p.contact_number) || push!(issues, "non-finite contact number")
-    # Inf is the honest residual when there is no contact to divide by; it is only a
-    # problem when contacts exist.
+    # The residual divides by the scale the convergence test uses, so it is finite for every run.
     (isfinite(p.force_residual) || isempty(p.contacts.first)) ||
         push!(issues, "non-finite force residual")
     if isfinite(p.packing_fraction) && !(0 < p.packing_fraction < 1.5)

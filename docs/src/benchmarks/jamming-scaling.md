@@ -29,7 +29,7 @@ runs are $N = 1024$; the 2D runs are $N = 1024$.*
 ![Coordination versus distance to jamming](fig2_ohern_coordination_scaling.svg)
 
 *Excess contact number against $\varphi-\varphi_c$. The fit window is $0.002 \le
-\varphi-\varphi_c \le 0.10$, the range O'Hern's Fig. 9 covers; the black dashed line has
+\varphi-\varphi_c \le 0.10$, O'Hern's Fig. 9 plots only about $10^{-6}$ to $10^{-2}$ (read off the figure, log axes), so the top of this window goes beyond it. The black dashed line has
 the published slope $1/2$.*
 
 ## Numbers
@@ -40,6 +40,8 @@ the published slope $1/2$.*
 | 2 | Hookean | 1024 | 0.8408 ± 0.0001 | 0.842 | 1.01 ± 0.01 | 1.01 | 0.52 ± 0.01 | 0.49 | 3.982 ± 0.004 |
 | 3 | Hertzian | 1024 | 0.6456 ± 0.0002 | 0.648 | 1.57 ± 0.01 | 1.51 | 0.57 ± 0.00 | 0.49 | 5.835 ± 0.027 |
 | 3 | Hookean | 1024 | 0.6439 ± 0.0004 | 0.648 | 1.09 ± 0.09 | 1.03 | 0.55 ± 0.04 | 0.47 | 5.882 ± 0.026 |
+
+The 3D Hookean $c$ depends on the fit window: 1.09 at the reported window, and 1.21 for windows that start at $\varphi-\varphi_c = 0.001$ (`benchmarks/paper_figures/window_scan.md`).
 
 The pressure exponent is the main test. All four cases are within 6 percent of the paper.
 The 3D Hertzian case used to be the weak point: at $N = 512$ the three-point fit gave

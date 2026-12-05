@@ -263,7 +263,7 @@ function analyze_case(d; dimension::Int, contact::String)
          (exponent = NaN, prefactor = NaN, se = NaN, n = 0)
     zc = dimension == 2 ? 4.0 : 6.0
     # The coordination power law holds over a wider range than the pressure fit window:
-    # O'Hern's Fig. 9 runs to phi - phi_c ~ 0.1, and stopping at 0.03 leaves only two or
+    # The fit window is chosen for its point count, not by O'Hern's Fig. 9 (which plots about 1e-6 to 1e-2); stopping at 0.03 leaves only two or
     # three points once the low-pressure noise is removed.
     zw = [i for i in eachindex(d.P) if delta[i] >= 0.002 && delta[i] <= 0.10 &&
                                       d.P[i] >= 1e-4 && d.z[i] - zc > 0.01]

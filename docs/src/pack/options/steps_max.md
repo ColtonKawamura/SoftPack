@@ -14,7 +14,7 @@ in the file, which is still a fresh budget counted from the step the restart res
 
 The cap exists so a run that cannot converge ends instead of running forever. It is not a
 target: a run that converges uses whatever it needs, and the default $10^7$ is high enough
-that a normal run never reaches it. The default packing needs 87,000 steps.
+that a normal run never reaches it. The default packing needs 87,757 steps (seed 1).
 
 If a run does reach the cap, the useful next steps are to look at the pressure and the
 residual in the result, loosen the tolerance, or continue from a restart file with a higher

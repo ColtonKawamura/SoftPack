@@ -18,7 +18,7 @@ would produce, so the same $\varepsilon$ means the same thing for translation an
 
 ![The force residual during the default run](criterion-relative-force.svg)
 
-*The residual $\max_i |F_i| / \langle f_n \rangle$ of the default run, sampled every 40 steps near the end, on a logarithmic axis, against the $10^{-8}$ threshold. Each drop is one compression trial coming to rest; the run ends only when a trial is at rest and its pressure is inside the target band. That happens at step 87,757, where the residual is $9.7\times10^{-9}$, below the threshold. The trace ends at the stop step, so the last point is the state the run returns (DECISIONS §11).*
+*The residual $\max_i |F_i| / \max(\langle f_n \rangle, f_\text{floor})$ of the default run (at the target pressure the floor does not act), sampled every 40 steps near the end, on a logarithmic axis, against the $10^{-8}$ threshold. Each drop is one compression trial coming to rest; the run ends only when a trial is at rest and its pressure is inside the target band. That happens at step 87,757, where the residual is $9.7\times10^{-9}$, below the threshold. The trace ends at the stop step, so the last point is the state the run returns (DECISIONS §11).*
 
 ## Call
 

@@ -33,7 +33,7 @@ Each field has one entry per particle, in particle order, and the index is the p
 | `pressure` | the elastic virial pressure |
 | `packing_fraction` | $\sum_i \pi d_i^D / (2^D V)$, all particles |
 | `contact_number` | $z$ after the rattler removal |
-| `force_residual` | $\max_i \lVert F_i \rVert / \langle f_n \rangle$ |
+| `force_residual` | $\max_i \lVert F_i \rVert / \max(\langle f_n \rangle, f_\text{floor})$, the scale of the convergence test (§5) |
 
 ## Run and provenance
 

@@ -34,7 +34,7 @@ trajectory (see `DECISIONS.md` §11).
 | `steps` | the absolute step count of the sample |
 | `pressure` | the contact pressure, $P\,d^{2-D}/k$ |
 | `fraction` | the packing fraction $\varphi$ |
-| `residual` | $\max_i \lvert F_i\rvert / \langle f_n\rangle$, the force criterion's quantity |
+| `residual` | $\max_i \lvert F_i\rvert / \max(\langle f_n\rangle, f_\text{floor})$, the scale of the force criterion (§5) |
 | `acceleration` | $\max_i \lvert F_i\rvert / m_i$, the Leiden test's quantity |
 | `energy` | the mean kinetic energy per particle |
 
