@@ -2,73 +2,87 @@
 
 *Up:* [Benchmarks](index.md)
 
-[OHern2003] measured how the pressure and the coordination number approach the jamming
-point for frictionless disks and spheres, with both harmonic and Hertzian contacts. The
-paper fits
+[OHern2003] measured how the pressure and the coordination number approach the jamming point for
+frictionless disks and spheres, with harmonic and Hertzian contacts. The paper's fits are
 
-$$\frac{P\,d^{2-D}}{k} = p_0\,(\varphi-\varphi_c)^{c}, \qquad z-z_c = Z_0\,(\varphi-\varphi_c)^{1/2},$$
+$$P = p_0\,(\varphi-\varphi_c)^{c}, \qquad z-z_c = Z_0\,(\varphi-\varphi_c)^{1/2},$$
 
-for Hookean contacts, and the same pressure law with the Hertzian pressure unit
-$P\,d^{5/2-D}/k$ for Hertzian ones. Their Table I gives $c = 1.01$ for harmonic and
-$c = 1.50$ for Hertzian contacts (2D bidisperse; the same values also hold for 3D monodisperse), and $Z_c = 4$ in 2D and $6$ in 3D. For 3D bidisperse Table I gives $c = 1.03$ and $1.51$. The packing fraction
-at jamming is $\varphi_J \approx 0.842$ in 2D and $0.648$ in 3D for the bidisperse mixture
-[OHern2002].
+with $c = \alpha - 1$ (their Eq. 10). Their Table I gives $c = 1.01$ for harmonic and $c = 1.50$ for
+Hertzian contacts in 2D bidisperse and 3D monodisperse packings, $c = 1.03$ and $1.51$ in 3D bidisperse,
+and $Z_c = 2d$ ($3.98$ in 2D and $5.98$ in 3D). Table I also gives the bidisperse coordination exponents
+$0.49$ and $0.48$ (2D) and $0.47$ and $0.49$ (3D), and the errors $\pm 0.03$ on $c$, $\pm 0.04$ on the
+coordination exponent and $\pm 0.03$ on $Z_c$. The jamming packing fraction for the bidisperse mixture is
+$\varphi_J \approx 0.842$ in 2D and $0.648$ in 3D [OHern2002].
+
+The paper does not print the pressure normalization used on the figures. The figures plot
+$P\,d^{2-D}/k$ for Hookean contacts and $P\,d^{5/2-D}/k$ for Hertzian ones; that is SoftPack's choice of
+units, and the exponents do not depend on it.
 
 ## Pressure
 
 ![Pressure versus distance to jamming](fig1_ohern_pressure_scaling.svg)
 
-*Pressure against $\varphi-\varphi_c$, for 2D and 3D bidisperse packings. Points are the
-seed mean with one standard deviation (horizontal, in $\varphi$); the solid line is the fit
-on $0.002 \le \varphi-\varphi_c \le 0.03$, the dotted vertical lines mark that window, and
-the black dashed line has the published slope anchored at the middle of the window. The 3D
-runs are $N = 1024$; the 2D runs are $N = 1024$.*
+*Pressure against $\varphi-\varphi_c$, for 2D and 3D bidisperse packings at $N = 1024$, eight seeds each.
+Points are the seed mean with one standard deviation (horizontal, in $\varphi$). The solid line is the
+fit on $0.002 \le \varphi-\varphi_c \le 0.03$, the dotted vertical lines mark that window, and the black
+dashed line has the published slope anchored at the middle of the window.*
 
 ## Coordination
 
 ![Coordination versus distance to jamming](fig2_ohern_coordination_scaling.svg)
 
-*Excess contact number against $\varphi-\varphi_c$. The fit window is $0.002 \le
-\varphi-\varphi_c \le 0.10$, O'Hern's Fig. 9 plots only about $10^{-6}$ to $10^{-2}$ (read off the figure, log axes), so the top of this window goes beyond it. The black dashed line has
-the published slope $1/2$.*
+*Excess contact number against $\varphi-\varphi_c$. The fit window is $0.002 \le \varphi-\varphi_c \le 0.10$.
+O'Hern's Fig. 9 plots only about $10^{-6}$ to $10^{-2}$ in $\varphi-\varphi_c$ (read off the figure, low
+resolution), so the top of this window may go beyond it. The black dashed line has the published slope
+$1/2$.*
 
 ## Numbers
 
-| $D$ | contact | $N$ | $\varphi_c$ | $\varphi_J$ (paper) | $c$ | $c$ (paper) | $z$ exponent | $z$ exponent (paper) | $z_c$ (free) |
-|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| 2 | Hertzian | 1024 | 0.8418 ± 0.0002 | 0.842 | 1.58 ± 0.01 | 1.50 | 0.57 ± 0.01 | 0.48 | 3.938 ± 0.007 |
-| 2 | Hookean | 1024 | 0.8408 ± 0.0001 | 0.842 | 1.01 ± 0.01 | 1.01 | 0.52 ± 0.01 | 0.49 | 3.982 ± 0.004 |
-| 3 | Hertzian | 1024 | 0.6456 ± 0.0002 | 0.648 | 1.57 ± 0.01 | 1.51 | 0.57 ± 0.00 | 0.49 | 5.835 ± 0.027 |
-| 3 | Hookean | 1024 | 0.6439 ± 0.0004 | 0.648 | 1.09 ± 0.09 | 1.03 | 0.55 ± 0.04 | 0.47 | 5.882 ± 0.026 |
+| $D$ | contact | $N$ | seeds | $\varphi_c$ | $\varphi^*$ | $c$ | $c$ (paper) | $\zeta$ | $\zeta$ (paper) | $z_c$ (free) | $p_0$ |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| D | contact | N | seeds | phi_c | phi* | c | c (paper) | zeta | zeta (paper) | z_c (free) | p0 |
+| 2 | Hertzian | 1024 | 8 | 0.8411 ± 0.0003 | 0.842 | 1.60 ± 0.09 [1.43, 1.78] | 1.50 | 0.57 ± 0.01 | 0.48 | 3.94 ± 0.01 | 0.508 |
+| 2 | Hookean | 1024 | 8 | 0.8408 ± 0.0002 | 0.842 | 1.03 ± 0.06 [0.95, 1.16] | 1.01 | 0.54 ± 0.03 | 0.49 | 3.99 ± 0.01 | 0.463 |
+| 3 | Hertzian | 1024 | 8 | 0.6456 ± 0.0003 | 0.648 | 1.57 ± 0.13 [1.32, 1.84] | 1.51 | 0.56 ± 0.02 | 0.49 | 5.84 ± 0.02 | 0.352 |
+| 3 | Hookean | 1024 | 8 | 0.6440 ± 0.0004 | 0.648 | 1.07 ± 0.11 [0.87, 1.33] | 1.03 | 0.55 ± 0.04 | 0.47 | 5.93 ± 0.03 | 0.403 |
 
-The 3D Hookean $c$ depends on the fit window: 1.09 at the reported window, and 1.21 for windows that start at $\varphi-\varphi_c = 0.001$ (`benchmarks/paper_figures/window_scan.md`).
+The $\pm$ values are seed-bootstrap standard deviations, 2000 resamples of the eight seeds. The brackets
+on $c$ are the 95 percent interval of the resamples. The first version of this table had least-squares
+errors with one degree of freedom, which were about five times too small.
 
-The pressure exponent is the main test. All four cases are within 6 percent of the paper.
-The 3D Hertzian case used to be the weak point: at $N = 512$ the three-point fit gave
-$1.32$, because the packing fraction at $P = 10^{-4}$ scatters by $0.002$ between seeds and
-the fit window then had only three pressures. The table now uses $N = 1024$ with eight
-seeds at each of $P = 10^{-4}$, $3 \times 10^{-4}$ and $10^{-3}$, which gives
-$1.57 \pm 0.01$. The $N = 512$ value was small-sample scatter, not a defect in the force
-law.
+**What the numbers say.**
 
-The coordination exponent is $0.52$ to $0.57$ against $0.47$ to $0.49$. The excess is the
-same sign in every case, about $0.08$. The figure shows the data running parallel to the
-$1/2$ guide over three decades; the number is inside the stated $0.10$ tolerance, but it is
-a real systematic, not noise.
+- **Pressure exponent.** All four cases are consistent with Table I: $|z| \le 1.0$ for $c$, with errors of
+  $\pm 0.06$ to $\pm 0.13$. The window scan (`window_scan.md`) gives $1.60$ to $1.63$ for 2D Hertzian,
+  $1.57$ to $1.61$ for 3D Hertzian, $1.03$ for 2D Hookean and $1.02$ to $1.07$ for 3D Hookean. The windows
+  were chosen for their point counts, three to five pressures each.
+- **Coordination exponent.** The 2D Hertzian value $0.57 \pm 0.01$ is in tension with $0.48 \pm 0.04$
+  ($z = +2.2$). The 2D Hookean value $0.54$, the 3D Hookean $0.55$ and the 3D Hertzian $0.56$ are
+  consistent ($z$ from $+0.9$ to $+1.7$).
+- **Zero-pressure intercept.** The $\varphi_c$ of the fit is the $P \le 10^{-3}$ intercept with the published
+  exponent fixed. 2D Hertzian $0.8411$ is consistent with $0.842$; 2D Hookean $0.8408$ is in tension
+  ($z = -2.3$), a difference three times the finite-size shift between $N = 1024$ and $N = 2048$. The two 3D
+  intercepts $0.6440$ and $0.6456$ are in tension with $0.648$ ($z = -6.3$ and $-4.1$). Part of the 3D gap is
+  finite size: at $P = 10^{-4}$ the value rises by $0.0014$ from $N = 1024$ to $N = 2048$.
+- **Isostatic $z_c$.** The free intercept of $z = z_c + Z_0\sqrt{\varphi-\varphi_c}$, the fit O'Hern use, gives $3.94$
+  and $3.99$ in 2D and $5.93$ and $5.84$ in 3D. The 3D Hertzian value is in tension ($z = -3.8$). With the
+  exponent free, the intercepts are $4.01$ and $3.95$ in 2D and $6.03$ and $6.03$ in 3D (the Hookean and
+  Hertzian exponents being $0.56$ and $0.51$ in 2D and $0.61$ and $0.58$ in 3D). The comparison with Table I is
+  like for like only with $\zeta = 1/2$, because that is how Table I was made; with the exponent free the
+  isostatic value $6$ is recovered in 3D.
+- **$p_0$** is not a pass/fail number. It depends on the stiffness convention and on the choice of
+  $\varphi_c$. O'Hern's pair stiffness $\epsilon/\sigma_{ij}^{\alpha}$ does not appear in the 2003 paper or its
+  preprint as far as checked, so SoftPack's stiffness is not compared with it.
 
-The last column is the free intercept of $z = z_c + Z_0(\varphi-\varphi_c)^{1/2}$, the fit
-O'Hern use to extract the isostatic values. It gives $3.98$ in 2D, against the exact $4$,
-and $5.88$ in 3D, $0.12$ below $6$. The 3D number is biased low by the measured exponent
-$0.55$: forcing $\zeta = 1/2$ on data that prefer $0.55$ lowers the intercept. The direct
-check at the lowest pressure, $z = 6.03$ at $P = 10^{-5}$ (3D Hookean), is $0.034$ above
-$6$ (mean of three seeds; individual seeds $6.030$ to $6.039$).
+## Method
 
-The pressure coefficient $p_0$ is not compared directly. SoftPack uses one stiffness for every pair. O'Hern's Eq. 1 writes the pair potential with the overlap divided by $\sigma_{ij}$, so the effective pair stiffness is $\epsilon/\sigma_{ij}^{\alpha}$: a pair of large particles is softer than a pair of small ones. The effect of that on $p_0$ is not quantified here. The exponent is the transportable comparison.
-
-## Reproduce
-
-The run script, the raw CSV and the analysis script are in
-[`benchmarks/paper_figures`](https://github.com/ColtonKawamura/SoftPack/tree/main/benchmarks/paper_figures).
+- $\varphi_c$: the zero-pressure intercept with the published exponent held fixed ($c = 1$ Hookean, $3/2$
+  Hertzian), fitted on $P \le 10^{-3}$ by linear regression.
+- $c$: a log-log fit of $P$ against $\varphi-\varphi_c$ on $0.002 \le \varphi-\varphi_c \le 0.03$ with $P \ge 10^{-4}$; if
+  fewer than two points lie there, the window is widened to any $\varphi-\varphi_c \ge 0.002$ with $P \ge 10^{-4}$.
+- $\zeta$: a log-log fit of $z - z_c$ on $0.002 \le \varphi-\varphi_c \le 0.10$ with $P \ge 10^{-4}$ and $z-z_c > 0.01$.
+- Errors: seed bootstrap, 2000 resamples, fixed generator. Fit windows were chosen for point counts (see the
+  window scan). The reproducible code is `benchmarks/paper_figures/analyze.jl`.
 
 ## References
 

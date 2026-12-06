@@ -43,17 +43,31 @@ Unresolved: D = 3, mu = 1. The P -> 0 slope of phi is -2.33 +/- 1.00, not clearl
 
 ## What agrees and what does not
 
-**What agrees.**
+**What agrees.** Every resolved value is compared as a $z$-score against Silbert's table (see the
+[Scorecard](scorecard.md) for each one).
 
-- 2D bidisperse: at every resolved $\mu$, $|\Delta\varphi_c| \le 0.018$ (2.2 percent) and $|\Delta z_c| \le 0.135$ (3.8 percent). Both are inside the 4 percent tolerance.
-- 3D monodisperse: $|\Delta\varphi_c| \le 0.013$ (2.1 percent) at every resolved $\mu$. $|\Delta z_c|$ is inside 4 percent everywhere except $\mu = 0.2$, where it is $0.237$ (5.1 percent).
-- The shape is the reported one: a plateau below $\mu \approx 0.1$, a drop between $\mu = 0.1$ and $\mu = 0.5$, and a slow approach to the random-loose end.
+- 2D bidisperse: every resolved $\mu$ is consistent for $\varphi_c$ and $z_c$ ($|z| \le 2.0$). The largest
+  differences are $0.018$ in $\varphi_c$ (2.2 percent, at $\mu = 0.2$) and $0.135$ in $z_c$ (3.8 percent, at
+  $\mu = 0.2$).
+- 3D monodisperse: every resolved $\varphi_c$ is consistent, the largest $0.013$ (2.1 percent) at $\mu = 0.1$.
+  The $z_c$ values are consistent at $\mu = 0$, $0.01$ and $0.1$.
+- The shape is the reported one: a plateau below $\mu \approx 0.1$, a drop between $\mu = 0.1$ and
+  $\mu = 0.5$, and a slow approach to the random-loose end.
 
 **What does not agree, and why.**
 
-- The 3D coordination at $\mu = 0.2$ is $0.24$ above Silbert's table. At $\mu \le 0.1$ the 3D coordination is $0.03$ to $0.09$ above his table, with the same sign as the frictionless anchors ($+0.02$ in 2D, $+0.03$ in 3D). The cause is not identified here (UNVERIFIED).
-- Three points do not resolve: 2D $\mu = 1$ (slope $-0.27 \pm 0.36$), 3D $\mu = 0.5$ (slope $0.88 \pm 0.63$) and 3D $\mu = 1$ (slope $-2.33 \pm 1.00$). A $P \to 0$ intercept needs a positive $\varphi$ slope at three standard errors, so these are listed as unresolved. The finite-pressure run at $P = 10^{-4}$ is not a substitute for them.
-- Xiong et al. (2019) use isotropic compression and report $\varphi_J$ from about $0.835$ at small $\mu$ to $0.765$ in the large-$\mu$ limit (their Sec. 3.1; their conclusion rounds the large-$\mu$ value to $0.76$). SoftPack's 2D values sit inside that range except at $\mu = 0$ and $0.01$, which are $0.006$ and $0.003$ above $0.835$. This is context for the protocol dependence, not a test.
+- The 3D isostatic $z_c$ at $\mu = 0.2$ is $0.237$ above Silbert's table ($4.84$ against $4.60$, 5.2 percent,
+  $z = +2.6$). At $\mu \le 0.1$ the 3D $z_c$ is $0.03$ to $0.09$ above his table, with the same sign as the
+  frictionless anchors ($+0.023$ in 2D and $+0.030$ in 3D). The cause of the $\mu = 0.2$ value is not tested.
+- Three points do not resolve: 2D $\mu = 1$ (slope $-0.27 \pm 0.36$), 3D $\mu = 0.5$ (slope $0.88 \pm 0.63$) and
+  3D $\mu = 1$ (slope $-2.33 \pm 1.00$). A $P \to 0$ intercept needs a positive $\varphi$ slope at three standard
+  errors, so these are listed as unresolved. These are the high-friction points, where Silbert's
+  random-loose-packing result lives, so this comparison does not cover that end of his sweep. The
+  finite-pressure run at $P = 10^{-4}$ does not substitute for them.
+- Xiong et al. (2019) use isotropic compression and report $\varphi_J$ from about $0.835$ at small $\mu$ to
+  $0.765$ in the large-$\mu$ limit (their Sec. 3.1; their conclusion rounds the large-$\mu$ value to $0.76$).
+  SoftPack's 2D $\varphi_c$ is $0.006$ and $0.003$ above $0.835$ at $\mu = 0$ and $0.01$, and inside the range at
+  larger $\mu$. This is the protocol dependence, not a test of agreement.
 
 ## Force networks
 

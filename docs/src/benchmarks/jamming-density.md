@@ -35,24 +35,27 @@ sample standard deviation; the dashed line is the published value $\varphi_J$ fr
 
 ## Reading
 
-- At $N = 4096$, $\varphi = 0.8415 \pm 0.0001$ in 2D, $0.0005$ below the published
-  $0.842$; in 3D, $0.6459 \pm 0.0007$, $0.0021$ below $0.648$.
-- The approach is from below, as O'Hern's peak position $\varphi_0(N)$ is: their Fig. 8
-  fits $\varphi_0 - \varphi^* = \delta_0 L^{-1/\nu}$ with $L = N^{1/d}$, $\delta_0 = 0.12$
-  and $1/\nu = 1.40$. The 2D points follow that trend closely; the 3D points approach more
-  slowly and are not monotonic between $N = 2048$ and $N = 4096$ at the $0.0001$ level.
-- The seed scatter falls with $N$ in 2D from $0.0057$ at $N = 64$ to $0.0005$ at
-  $N = 1024$. The 3D scatter is $0.002$–$0.003$ at $N = 256$–$512$, the reason the
-  original 3D exponents were noisy; the larger runs are what settle them.
-- At $P = 10^{-4}$, a Hookean packing is already within $\Delta\varphi = (P/p_0) \approx
-  2 \times 10^{-4}$ of its zero-pressure intercept, so this figure is effectively
-  $\varphi_c(N)$. The Hertzian case is not shown here because its finite-pressure offset is
-  larger: $(P/p_0)^{2/3} \approx 0.004$. Its $\varphi_c$ is in the scaling table.
+- At $N = 4096$, $\varphi = 0.8415$ in 2D, $0.0005$ below the published $0.842$; in 3D, $0.6459$ (sample
+  standard deviation $0.0007$ over two seeds), $0.0021$ below $0.648$. Two seeds give no reliable error bar.
+- Extrapolating to $N \to \infty$ with $\varphi = \varphi_\infty - A N^{-x}$ and $x$ held fixed: in 2D
+  $\varphi_\infty = 0.8423$, $0.8417$, $0.8414$ and $0.8413$ for $x = 0.5$, $1$, $1.5$ and $2$, all within the
+  published $0.842$ to rounding. In 3D $\varphi_\infty = 0.6475$, $0.6462$, $0.6458$ and $0.6456$ for the same
+  exponents. A free exponent gives $0.6486$ at $x = 0.36$, a fit with the lowest exponent and a four-point
+  window, so it is not a stable result. The 3D limit therefore depends on the form of the correction, and
+  the data at $N \le 4096$ neither confirm nor exclude $0.648$.
+- The 2D points rise monotonically with $N$. The 3D points approach more slowly: $0.6446$ at $N = 1024$,
+  $0.6460$ at $N = 2048$ and $0.6459$ at $N = 4096$, which is not monotonic at the $10^{-4}$ level.
+- The seed scatter falls with $N$ in 2D from $0.0057$ at $N = 64$ to $0.0005$ at $N = 1024$. In 3D it is
+  $0.002$ to $0.003$ at $N = 256$ to $512$, which is why the 3D exponents needed more seeds.
+- At $P = 10^{-4}$ a Hookean packing is within $\Delta\varphi \approx P/p_0 \approx 2 \times 10^{-4}$ of its zero-pressure
+  intercept (with the fitted $p_0 \approx 0.46$), so this figure is effectively $\varphi_c(N)$. The Hertzian
+  offset $(P/p_0)^{2/3}$ is about $0.003$ to $0.004$, so the Hertzian intercepts are the ones in the scaling table.
 
 ## Method
 
 Eight seeds at $N \le 1024$, four at $N = 2048$ and two at $N = 4096$; the default
-`FIRE()` and `RelativeForce(1e-8)`, one thread. The error bar is the sample standard
+`FIRE()` and `RelativeForce(1e-8)`, one thread. The extrapolations use the seed means and the standard
+errors of the means, with a floor of $2 \times 10^{-4}$ on each error. The error bar is the sample standard
 deviation over seeds. The published values carry no error: the $\pm 0.001$ in the 2003 paper belongs to the 3D
 monodisperse value $0.639$. The dashed line is drawn at the value alone.
 

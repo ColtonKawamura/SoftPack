@@ -9,22 +9,29 @@ section collects the comparisons, the figures and the numbers behind them.
 
 *Hookean bidisperse packings at $P = 10^{-4}$, with 8 seeds up to $N = 1024$, 4 at $N = 2048$ and 2 at $N = 4096$. The dashed line is the published value, $\varphi_J = 0.842$ in 2D and $0.648$ in 3D [OHern2002]; that paper gives no error for these two numbers. At $N = 4096$ SoftPack gives $0.8415$ in 2D and $0.6459$ in 3D, $0.0005$ and $0.0021$ below the line.*
 
-The figure is the shortest answer to "does it reach the published packing fraction?" The approach is from below and slow, as O'Hern's own finite-size scaling is (their Fig. 8); the largest size is the number to quote. The full table, method and caveats are on the [Jamming density](jamming-density.md) page.
+In 2D the finite-size trend extrapolates to $0.8413$ to $0.8423$ across the forms tried, which contains the published $0.842$. In 3D the data sit near $0.646$ for $N$ between $1024$ and $4096$, and the extrapolated limit runs from $0.6456$ to $0.6475$ depending on the form of the finite-size correction. The 3D data neither confirm nor exclude $0.648$. The full table, method and caveats are on the [Jamming density](jamming-density.md) page.
 
 ## Scorecard
 
+Each check is a $z$-score: the difference from the published value, over the combined standard error of SoftPack (a seed bootstrap) and of the published value (Table I errors, the rounding of $0.842$ and $0.648$, and Silbert's assumed errors). "Consistent" means $|z| \le 2$. The constants were chosen after the first look at these results, so read the table as a summary.
+
 | Check | SoftPack | Paper | Result |
 | --- | --- | --- | --- |
-| $\varphi_J$, 2D, $N = 4096$ | 0.8415 | 0.842 [OHern2002] | within 0.0005 |
-| $\varphi_J$, 3D, $N = 4096$ | 0.6459 | 0.648 [OHern2002] | within 0.0021 |
-| Pressure exponent $c$ (Hookean / Hertzian; 2D, 3D) | 1.01 / 1.58; 1.09 / 1.57 | 1.01 / 1.50 (2D bidisperse and 3D monodisperse), 1.03 / 1.51 (3D bidisperse), Table I | within 6 percent at the reported window; 3D Hookean reaches 1.21 for windows that start at 0.001 (`window_scan.md`) |
-| Coordination exponent $\zeta$ (2D / 3D) | 0.52–0.57 | 0.47–0.49 (bidisperse rows) | within 0.10 |
-| Friction, 2D, $\lambda = 1$, resolved $\mu$ | max 2.2 percent in $\varphi_c$, 3.8 percent in $z_c$ | [Silbert2010] Table I | within 4 percent |
-| Friction, 3D, $\lambda = 1$, resolved $\mu$ | max 2.1 percent in $\varphi_c$; 5.1 percent in $z_c$ at $\mu = 0.2$ | [Silbert2010] Table I | $z_c$ outside 4 percent at $\mu = 0.2$ |
-| 3D free $z_c$, $N = 1024$ | 5.84 (Hertzian), 5.88 (Hookean) | 5.98 | Hertzian outside 0.10; Hookean within |
+| $\varphi_J$, 2D, $N = 4096$ (2 seeds) | 0.8415 | 0.842 | consistent ($z = -1.1$) |
+| $\varphi_J$, 3D, $N = 4096$ (2 seeds) | 0.6459 | 0.648 | tension ($z = -3.0$) |
+| Pressure exponent $c$, 2D Hookean / Hertzian | 1.03 ± 0.06 / 1.60 ± 0.09 | 1.01 / 1.50 | consistent ($|z| \le 1.0$) |
+| Pressure exponent $c$, 3D Hookean / Hertzian | 1.07 ± 0.11 / 1.57 ± 0.13 | 1.03 / 1.51 | consistent ($|z| \le 0.5$) |
+| Coordination exponent $\zeta$, 2D Hookean / Hertzian | 0.54 ± 0.03 / 0.57 ± 0.01 | 0.49 / 0.48 | Hertzian tension ($z = +2.2$) |
+| Coordination exponent $\zeta$, 3D Hookean / Hertzian | 0.55 ± 0.04 / 0.56 ± 0.02 | 0.47 / 0.49 | consistent ($z \le 1.7$) |
+| $\varphi_c$ at $N = 1024$, 2D Hookean / Hertzian | 0.8408 / 0.8411 | 0.842 | Hookean tension ($z = -2.3$) |
+| $\varphi_c$ at $N = 1024$, 3D Hookean / Hertzian | 0.6440 / 0.6456 | 0.648 | tension ($z = -6.3$ / $-4.1$) |
+| Isostatic $z_c$ (fixed $\zeta = 1/2$), 2D / 3D Hookean | 3.99 / 5.93 | 3.98 / 5.98 | consistent |
+| Isostatic $z_c$ (fixed $\zeta = 1/2$), 3D Hertzian | 5.84 | 5.98 | tension ($z = -3.8$) |
+| Friction $\varphi_c$ and $z_c$, 2D, resolved $\mu$ | max 2.2 / 3.8 percent | Silbert Table I | consistent ($|z| \le 2.0$) |
+| Friction $z_c$, 3D, $\mu = 0.2$ | 4.84 ± 0.01 | 4.60 ± 0.09 | tension ($z = +2.6$) |
+| Friction, 3D $\mu = 0.5$ and $\mu = 1$; 2D $\mu = 1$ | unresolved | - | not reported |
 
-Every check, its tolerance and the friction rows are on the [Scorecard](scorecard.md) page. The three
-unresolved friction points (2D $\mu = 1$, 3D $\mu = 0.5$ and $\mu = 1$) are not reported.
+Every check, its standard errors and the friction rows are on the [Scorecard](scorecard.md) page. The 3D $z_c$ entries depend on fixing $\zeta = 1/2$, as O'Hern's Table I does; with the exponent free, the 3D intercepts are $6.03$ (Hookean and Hertzian), which is the isostatic value.
 
 ## What is compared
 
@@ -63,9 +70,9 @@ the literature values $\varphi_J \approx 0.84$ [OHern2002] and $z_J = 4$ [OHern2
 A packing is a protocol-dependent object. The comparisons use the same protocol family as
 the papers where the paper defines it; where it does not, the difference is stated on the
 page. Finite-size scatter at $N = 512$ is $0.002$ to $0.004$ in $\varphi$, which is why the
-3D exponents are quoted with a standard error and not as exact numbers. The point of the
-section is to show that SoftPack lands on the published values and scaling within those
-uncertainties, not that every run reproduces a published seed.
+3D exponents are quoted with a standard error and not as exact numbers. The section reports
+where SoftPack agrees with the papers and where it does not, at the stated errors. It does not claim
+that SoftPack's protocol is the papers' protocol.
 
 ## References
 
