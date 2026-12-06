@@ -1301,15 +1301,31 @@ end
     @test h5open(checkpoint, "r") do f
         read(attributes(f)["compression_mid_trial"])
     end
+    # A resumed run keeps writing its checkpoints to the file the settings name, so the copies that
+    # later calls read are taken from the mid-trial file before the first resume runs.
+    snapshot = joinpath(mktempdir(), "snapshot.h5")
+    cp(checkpoint, snapshot)
+    legacy = joinpath(mktempdir(), "legacy.h5")
+    cp(checkpoint, legacy)
     resumed = pack(restart_packing = checkpoint, steps_max = 2_000_000)
     @test resumed.steps == fresh.steps
     @test resumed.positions == fresh.positions
     @test resumed.compression_steps_accepted == fresh.compression_steps_accepted
     @test resumed.compression_steps_rejected == fresh.compression_steps_rejected
+    # steps_max on a resume is a fresh budget counted from the step the restart resumes at, which
+    # for a mid-trial file is the start of the interrupted trial (steps_max.md, restart_packing.md):
+    # the bounded resume stops where an uninterrupted run with budget trial_start + budget stops
+    trial_start = h5open(snapshot, "r") do f
+        read(attributes(f)["trial_step"])
+    end
+    budget = 5000
+    bounded = pack(restart_packing = snapshot, steps_max = budget)
+    reference = pack(particles_count = 64, seed = 5, threads = 1, steps_max = trial_start + budget)
+    @test !bounded.converged
+    @test bounded.steps == trial_start + budget == reference.steps
+    @test bounded.positions == reference.positions
     # a file without the neighbor lists (written before they were stored) is rebuilt from the
     # positions and still runs to convergence
-    legacy = joinpath(mktempdir(), "legacy.h5")
-    cp(checkpoint, legacy)
     h5open(legacy, "r+") do f
         for group in ("state/neighbors", "state/compression/trial_neighbors")
             haskey(f, group) && delete_object(f, group)

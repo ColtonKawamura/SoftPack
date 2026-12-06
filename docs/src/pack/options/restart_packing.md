@@ -19,6 +19,10 @@ from step 0 of the run, so a restart gets a fresh budget of `steps_max` steps co
 the step its interrupted trial began (the step the file stopped at, when it was written between
 trials), whether or not the restart passes one; a recording schedule counts `every` from that same step.
 
+A resumed run keeps the stored `restart_file` unless the call passes another one, so its checkpoints
+go on being written to the same file, and a copy taken before the restart is the only way to keep the
+earlier state.
+
 A restart is also the clean way to tighten a tolerance: run to $10^{-4}$, then continue to
 $10^{-8}$ without paying for the first part twice.
 
