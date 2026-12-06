@@ -2672,37 +2672,37 @@ recording,40,write|hdf5|compression=(:gzip; 9)|rattlers=true,ok,,0.01,,,,,,
 recording,41,write|csv|compression=nothing|rattlers=false,ok,,0.01,,,,,,
 recording,42,write|csv|compression=nothing|rattlers=true,ok,,0.00,,,,,,
 restart,1,first|mid-run|D2|Periodic|friction=off|FIRE,nonconverged,stop=steps_max P=0.000692 steps=300,0.12,0.33797468,0,0.00069241107,1.89,300,false,steps_max
-restart,1,continue|mid-run|D2|Periodic|friction=off|FIRE,ok,,0.08,0.83096539,4.0645161,0.00099978059,0.000988,6487,true,converged
+restart,1,continue|mid-run|D2|Periodic|friction=off|FIRE,ok,,0.10,0.83096539,4.0645161,0.00099978059,0.000988,6484,true,converged
 restart,2,first|mid-run|D2|Periodic|friction=off|DD,nonconverged,stop=steps_max P=8.9e-05 steps=300,0.07,0.29361409,0,8.8977416e-05,1.11,300,false,steps_max
-restart,2,continue|mid-run|D2|Periodic|friction=off|DD,nonconverged,stop=steps_max P=0.00434 steps=20300,1.75,0.85201309,4.1875,0.0043396983,0.00748,20300,false,steps_max
+restart,2,continue|mid-run|D2|Periodic|friction=off|DD,nonconverged,stop=steps_max P=0.00434 steps=20259,2.04,0.85201309,4.1875,0.0043396983,0.00748,20259,false,steps_max
 restart,3,first|mid-run|D2|Periodic|friction=on|FIRE,nonconverged,stop=steps_max P=0.000678 steps=300,0.07,0.33797468,0,0.00067772174,1.93,300,false,steps_max
-restart,3,continue|mid-run|D2|Periodic|friction=on|FIRE,ok,,0.08,0.7945984,3.4193548,0.00097894781,0.000968,6179,true,converged
+restart,3,continue|mid-run|D2|Periodic|friction=on|FIRE,ok,,0.09,0.7945984,3.4193548,0.00097894781,0.000968,6178,true,converged
 restart,4,first|mid-run|D2|Periodic|friction=on|DD,nonconverged,stop=steps_max P=8.9e-05 steps=300,0.08,0.29361409,0,8.8977416e-05,1.11,300,false,steps_max
-restart,4,continue|mid-run|D2|Periodic|friction=on|DD,nonconverged,stop=steps_max P=0.00337 steps=20300,2.12,0.80215341,3.4074074,0.0033740559,0.00461,20300,false,steps_max
+restart,4,continue|mid-run|D2|Periodic|friction=on|DD,nonconverged,stop=steps_max P=0.00337 steps=20259,2.18,0.80215341,3.4074074,0.0033740559,0.00461,20259,false,steps_max
 restart,5,first|mid-run|D2|Walls|friction=off|FIRE,nonconverged,stop=steps_max P=0.000515 steps=300,0.07,0.33124899,0,0.00051549548,1.2,300,false,steps_max
-restart,5,continue|mid-run|D2|Walls|friction=off|FIRE,ok,,0.09,0.76904991,3.5862069,0.0010388299,0.000795,8000,true,converged
+restart,5,continue|mid-run|D2|Walls|friction=off|FIRE,ok,,0.10,0.76904991,3.5862069,0.0010388299,0.000795,7993,true,converged
 restart,6,first|mid-run|D2|Walls|friction=off|DD,nonconverged,stop=steps_max P=4.85e-05 steps=300,0.07,0.29361409,0,4.8509896e-05,1.04,300,false,steps_max
-restart,6,continue|mid-run|D2|Walls|friction=off|DD,nonconverged,stop=steps_max P=1.61e-07 steps=20300,1.15,0.75521151,0,1.608507e-07,0.105,20300,false,steps_max
+restart,6,continue|mid-run|D2|Walls|friction=off|DD,nonconverged,stop=steps_max P=1.61e-07 steps=20259,1.22,0.75521151,0,1.608507e-07,0.105,20259,false,steps_max
 restart,7,first|mid-run|D2|Walls|friction=on|FIRE,nonconverged,stop=steps_max P=0.000459 steps=300,0.07,0.32465713,0,0.00045905652,1.23,300,false,steps_max
-restart,7,continue|mid-run|D2|Walls|friction=on|FIRE,ok,,0.09,0.68664216,2.8275862,0.0009997183,0.00093,5822,true,converged
+restart,7,continue|mid-run|D2|Walls|friction=on|FIRE,ok,,0.11,0.68664216,2.8275862,0.0009997183,0.00093,5810,true,converged
 restart,8,first|mid-run|D2|Walls|friction=on|DD,nonconverged,stop=steps_max P=4.85e-05 steps=300,0.08,0.29361409,0,4.8509896e-05,1.04,300,false,steps_max
-restart,8,continue|mid-run|D2|Walls|friction=on|DD,nonconverged,stop=steps_max P=0.00078 steps=20300,1.44,0.71101665,2.9047619,0.00078016029,0.0645,20300,false,steps_max
+restart,8,continue|mid-run|D2|Walls|friction=on|DD,nonconverged,stop=steps_max P=0.00078 steps=20259,1.50,0.71101665,2.9047619,0.00078016029,0.0645,20259,false,steps_max
 restart,9,first|mid-run|D3|Periodic|friction=off|FIRE,nonconverged,stop=steps_max P=0.00104 steps=300,0.10,0.34832014,0,0.0010354814,1.89,300,false,steps_max
-restart,9,continue|mid-run|D3|Periodic|friction=off|FIRE,ok,,0.08,0.63714932,6.295082,0.0010255078,0.000974,12263,true,converged
+restart,9,continue|mid-run|D3|Periodic|friction=off|FIRE,ok,,0.08,0.63714932,6.295082,0.0010255078,0.000974,12256,true,converged
 restart,10,first|mid-run|D3|Periodic|friction=off|DD,nonconverged,stop=steps_max P=8.47e-05 steps=300,0.09,0.29067795,0,8.4693145e-05,1.96,300,false,steps_max
-restart,10,continue|mid-run|D3|Periodic|friction=off|DD,nonconverged,stop=steps_max P=4.49e-06 steps=20300,2.22,0.5475135,0,4.4904343e-06,3.14,20300,false,steps_max
+restart,10,continue|mid-run|D3|Periodic|friction=off|DD,nonconverged,stop=steps_max P=4.49e-06 steps=20259,2.30,0.5475135,0,4.4904343e-06,3.14,20259,false,steps_max
 restart,11,first|mid-run|D3|Periodic|friction=on|FIRE,nonconverged,stop=steps_max P=0.00107 steps=300,0.07,0.34832014,0,0.0010739176,2.07,300,false,steps_max
-restart,11,continue|mid-run|D3|Periodic|friction=on|FIRE,ok,,0.08,0.53777244,4.6101695,0.00099306889,0.000957,4811,true,converged
+restart,11,continue|mid-run|D3|Periodic|friction=on|FIRE,ok,,0.09,0.53777244,4.6101695,0.00099306889,0.000957,4809,true,converged
 restart,12,first|mid-run|D3|Periodic|friction=on|DD,nonconverged,stop=steps_max P=0.000112 steps=300,0.13,0.29067795,0,0.0001120168,1.92,300,false,steps_max
-restart,12,continue|mid-run|D3|Periodic|friction=on|DD,nonconverged,stop=steps_max P=7.01e-06 steps=20300,4.80,0.51547309,0,7.0094005e-06,4.4,20300,false,steps_max
+restart,12,continue|mid-run|D3|Periodic|friction=on|DD,nonconverged,stop=steps_max P=7.01e-06 steps=20263,5.05,0.51547309,0,7.0094005e-06,4.4,20263,false,steps_max
 restart,13,first|mid-run|D3|Walls|friction=off|FIRE,nonconverged,stop=steps_max P=5.77e-09 steps=300,0.07,0.31819646,0,5.7678245e-09,0.0591,300,false,steps_max
-restart,13,continue|mid-run|D3|Walls|friction=off|FIRE,ok,,0.09,0.5188686,5.220339,0.0010180734,0.000999,6840,true,converged
+restart,13,continue|mid-run|D3|Walls|friction=off|FIRE,ok,,0.10,0.5188686,5.220339,0.0010180734,0.000999,6777,true,converged
 restart,14,first|mid-run|D3|Walls|friction=off|DD,nonconverged,stop=steps_max P=0.000178 steps=300,0.09,0.28204452,0,0.00017817365,1.6,300,false,steps_max
-restart,14,continue|mid-run|D3|Walls|friction=off|DD,nonconverged,stop=steps_max P=1.17e-05 steps=20300,2.24,0.45690755,0,1.1696828e-05,3.6,20300,false,steps_max
+restart,14,continue|mid-run|D3|Walls|friction=off|DD,nonconverged,stop=steps_max P=1.17e-05 steps=20270,2.21,0.45690755,0,1.1696828e-05,3.6,20270,false,steps_max
 restart,15,first|mid-run|D3|Walls|friction=on|FIRE,nonconverged,stop=steps_max P=0.000711 steps=300,0.07,0.31819646,0,0.00071116199,1.49,300,false,steps_max
-restart,15,continue|mid-run|D3|Walls|friction=on|FIRE,ok,,0.06,0.44333694,3.8245614,0.0010427787,0.000673,2954,true,converged
+restart,15,continue|mid-run|D3|Walls|friction=on|FIRE,ok,,0.07,0.44333694,3.8245614,0.0010427787,0.000673,2936,true,converged
 restart,16,first|mid-run|D3|Walls|friction=on|DD,nonconverged,stop=steps_max P=0.000209 steps=300,0.14,0.28204452,0,0.00020856642,1.58,300,false,steps_max
-restart,16,continue|mid-run|D3|Walls|friction=on|DD,nonconverged,stop=steps_max P=7.54e-07 steps=20300,3.92,0.41739293,0,7.5411599e-07,1.01,20300,false,steps_max
+restart,16,continue|mid-run|D3|Walls|friction=on|DD,nonconverged,stop=steps_max P=7.54e-07 steps=20273,3.89,0.41739293,0,7.5411599e-07,1.01,20273,false,steps_max
 restart,17,first|final-h5|D2|Periodic|friction=off|FIRE,ok,,0.06,0.83057249,3.9333333,0.0010492111,0.00946,5091,true,converged
 restart,17,continue|final-h5|D2|Periodic|friction=off|FIRE,ok,,0.06,0.83057249,3.9333333,0.0010492111,0.00946,5091,true,converged
 restart,18,first|final-h5|D2|Periodic|friction=on|FIRE,ok,,0.06,0.79410185,3.4,0.00097567954,0.00983,4884,true,converged
