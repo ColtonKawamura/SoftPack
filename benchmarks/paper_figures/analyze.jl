@@ -4,7 +4,9 @@
 # ------
 # phi_c is the zero-pressure intercept of phi(P) with the published exponent held fixed
 # (c = 1 for Hookean, 3/2 for Hertzian), fitted on the low-pressure points P <= 1e-3.
-# The exponent c is then fitted freely on the asymptotic window 0.002 <= phi - phi_c <= 0.03.
+# The exponent c is then fitted freely on the window 0.002 <= phi - phi_c <= 0.03 with P >= 1e-4
+# (fallbacks in analyze_case; fit_table.md states them). zeta uses 0.002 <= phi - phi_c <= 0.10,
+# P >= 1e-4 and z - z_c > 0.01. Every +/- is a seed-bootstrap standard deviation (bootstrap_case).
 # The coordination exponent uses z_c = 2D fixed; a free-z_c fit is reported as the
 # isostaticity check. The friction sweep is extrapolated to P = 0, as Silbert does, so the
 # comparison is like for like: phi_c from a linear phi(P) fit and z_c from z against sqrt(P)
@@ -19,6 +21,8 @@
 using SoftPack
 import SoftPack: figure, axis!, lines!, scatter!, text!, threshold!, legend!, save
 using Printf: @sprintf
+using Random: Xoshiro
+using Statistics: quantile
 
 const HERE = @__DIR__
 const CSV = length(ARGS) >= 1 ? ARGS[1] : joinpath(HERE, "paper_benchmarks.csv")
@@ -61,13 +65,25 @@ const SILBERT = Dict(
 # as assumed errors.
 silbert_error(mu) = mu < 0.05 ? 0.01 : mu < 0.5 ? 0.02 : 0.04
 
-# Scorecard tolerances, fixed here before the comparisons and stated on the scorecard page.
-const TOL_PHIC = 0.006      # |phi_c - published phi_J|, frictionless
-const TOL_PHI_N = 0.003     # |phi at the largest N - published phi_J|
-const TOL_C_REL = 0.10      # relative error on the pressure exponent c
-const TOL_ZETA = 0.10       # absolute error on the coordination exponent zeta
-const TOL_ZC = 0.10         # absolute error on the free isostatic z_c (against Table I)
-const TOL_FRIC_REL = 0.04   # relative error on the friction phi_c and z_c (Silbert's upper bound)
+"One check: the difference over the combined standard error, and its verdict."
+function verdict(diff::Float64, sigma_softpack::Float64, sigma_literature::Float64)
+    z = diff / sqrt(sigma_softpack^2 + sigma_literature^2)
+    word = abs(z) <= CONSISTENT_Z ? "consistent" : "tension"
+    return (z = z, text = word * @sprintf(" (z = %+.1f)", z))
+end
+
+# Published uncertainties. O'Hern 2003 Table I prints +/-0.03 on c, +/-0.04 on the z exponent
+# and +/-0.03 on z_c. The phi_J values (0.842 and 0.648) have no printed error, so the rounding
+# of the printed value (+/-0.0005) stands in for one. A check is "consistent" when its difference
+# from the published value is within CONSISTENT_Z combined standard errors: SoftPack's own
+# (bootstrap or fit) and the published one. These constants were chosen in December 2026, after
+# the first look at these results; the fixed tolerances of the first version are retired
+# (DECISIONS, section 16).
+const LIT_C = 0.03
+const LIT_ZETA = 0.04
+const LIT_ZC = 0.03
+const LIT_PHIC = 0.0005
+const CONSISTENT_Z = 2.0
 
 "One benchmark row with the fields this analysis uses, parsed."
 struct Row
@@ -262,9 +278,9 @@ function analyze_case(d; dimension::Int, contact::String)
     cf = length(win) >= 2 ? loglog_fit(delta[win], d.P[win]) :
          (exponent = NaN, prefactor = NaN, se = NaN, n = 0)
     zc = dimension == 2 ? 4.0 : 6.0
-    # The coordination power law holds over a wider range than the pressure fit window:
-    # The fit window is chosen for its point count, not by O'Hern's Fig. 9 (which plots about 1e-6 to 1e-2); stopping at 0.03 leaves only two or
-    # three points once the low-pressure noise is removed.
+    # The windows were chosen in December 2026 for their point counts: a window ending at 0.03
+    # keeps three pressures per case, and zeta uses 0.10 for more points. Neither was read off
+    # O'Hern's Fig. 9, whose range is not printed; window_scan.md shows how far c and zeta move.
     zw = [i for i in eachindex(d.P) if delta[i] >= 0.002 && delta[i] <= 0.10 &&
                                       d.P[i] >= 1e-4 && d.z[i] - zc > 0.01]
     zf = length(zw) >= 2 ? loglog_fit(delta[zw], [d.z[i] - zc for i in zw]) :
@@ -578,21 +594,26 @@ function figure_friction(sil, fits)
 end
 
 "Write the fit table, the finite-size table, the Silbert table and the scorecard."
-function write_tables(cases, fits, finite, sil, sil_fits)
+function write_tables(cases, fits, boots, finite, sil, sil_fits)
     lines = ["# SoftPack paper-benchmark fits", "",
-             "`phi_c` is the zero-pressure intercept with the published exponent held fixed,",
-             "fitted on P <= 1e-3; `c` is fitted on 0.002 <= dphi <= 0.03. The z exponent",
-             "uses z_c = 2D; the free-z_c fit is the isostaticity check.", "",
-             "| D | contact | N | phi_c | phi* | c | c (paper) | z exp | z exp (paper) | z_c (free) | p0 |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
+             "`phi_c` is the zero-pressure intercept with the published exponent held fixed, fitted on",
+             "P <= 1e-3. `c` is fitted on 0.002 <= dphi <= 0.03 with P >= 1e-4; if fewer than two points",
+             "lie there, the window is widened to any dphi >= 0.002 with P >= 1e-4. `zeta` (the z",
+             "exponent, z_c = 2D) is fitted on 0.002 <= dphi <= 0.10 with P >= 1e-4 and z - z_c > 0.01.",
+             "The free-z_c fit uses P >= 1e-4 and dphi > 0. The +/- values and the brackets are seed",
+             "bootstrap spreads (2000 resamples of the seeds, fixed RNG). The least-squares errors of the",
+             "first version had one degree of freedom and were about five times too small.", "",
+             "| D | contact | N | seeds | phi_c | phi* | c | c (paper) | zeta | zeta (paper) | z_c (free) | p0 |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for key in sort(collect(keys(cases)), by = k -> (k[1], k[2]))
         (D, contact) = key
         f = fits[key]
+        b = boots[key]
         ref = OHERN[key]
-        push!(lines, @sprintf("| %d | %s | %d | %.4f ± %.4f | %.3f | %.2f ± %.2f | %.2f | %.2f ± %.2f | %.2f | %.3f ± %.3f | %.3f |",
-                              D, contact, cases[key].N, f.phic, f.phic_se, OHERN_PHIC[key],
-                              f.c, f.c_se, ref.c, f.zexp, f.zexp_se, ref.zexp,
-                              f.Zc_free, f.Zc_free_se, f.p0))
+        push!(lines, @sprintf("| %d | %s | %d | %d | %.4f ± %.4f | %.3f | %.2f ± %.2f [%.2f, %.2f] | %.2f | %.2f ± %.2f | %.2f | %.2f ± %.2f | %.3f |",
+                              D, contact, cases[key].N, b.seeds, f.phic, b.phic_sd, OHERN_PHIC[key],
+                              f.c, b.c_sd, b.c_ci[1], b.c_ci[2], ref.c,
+                              f.zexp, b.zexp_sd, ref.zexp, f.Zc_free, b.Zc_sd, f.p0))
     end
     write(joinpath(OUTDIR, "fit_table.md"), join(lines, "\n") * "\n")
     println(join(lines, "\n"))
@@ -638,78 +659,7 @@ function write_tables(cases, fits, finite, sil, sil_fits)
     write(joinpath(OUTDIR, "silbert_table.md"), join(lines, "\n") * "\n")
     println(join(lines, "\n"))
 
-    # scorecard
-    checks = Tuple{String,String,String,String,String}[]
-    for key in sort(collect(keys(cases)), by = k -> (k[1], k[2]))
-        (D, contact) = key
-        f = fits[key]
-        push!(checks, (@sprintf("%dD %s phi_c", D, contact), @sprintf("%.4f", f.phic),
-                       @sprintf("%.3f", OHERN_PHIC[key]),
-                       @sprintf("%+.4f", f.phic - OHERN_PHIC[key]),
-                       abs(f.phic - OHERN_PHIC[key]) <= TOL_PHIC ? "within" : "outside"))
-        push!(checks, (@sprintf("%dD %s c", D, contact), @sprintf("%.2f", f.c),
-                       @sprintf("%.2f", OHERN[key].c),
-                       @sprintf("%+.0f%%", 100 * (f.c - OHERN[key].c) / OHERN[key].c),
-                       abs(f.c - OHERN[key].c) / OHERN[key].c <= TOL_C_REL ? "within" : "outside"))
-        push!(checks, (@sprintf("%dD %s z exponent", D, contact), @sprintf("%.2f", f.zexp),
-                       @sprintf("%.2f", OHERN[key].zexp),
-                       @sprintf("%+.2f", f.zexp - OHERN[key].zexp),
-                       abs(f.zexp - OHERN[key].zexp) <= TOL_ZETA ? "within" : "outside"))
-    end
-    for key in sort(collect(keys(fits)), by = k -> (k[1], k[2]))
-        (D, contact) = key
-        f = fits[key]
-        zref = OHERN[key].Zc
-        push!(checks, (@sprintf("%dD %s z_c (free fit)", D, contact), @sprintf("%.2f", f.Zc_free),
-                       @sprintf("%.2f", zref), @sprintf("%+.2f", f.Zc_free - zref),
-                       abs(f.Zc_free - zref) <= TOL_ZC ? "within" : "outside"))
-    end
-    if !isempty(finite)
-        for D in (2, 3)
-            Ns = [k[2] for k in keys(finite) if k[1] == D]
-            isempty(Ns) && continue
-            key = (D, maximum(Ns))
-            d = finite[key]
-            phistar = D == 2 ? 0.842 : 0.648
-            push!(checks, (@sprintf("%dD phi at N = %d", D, key[2]), @sprintf("%.4f", d.phi),
-                           @sprintf("%.3f", phistar), @sprintf("%+.4f", d.phi - phistar),
-                           abs(d.phi - phistar) <= TOL_PHI_N ? "within" : "outside"))
-        end
-    end
-    if !isempty(sil)
-        for D in (2, 3)
-            pts = [(mu, sil_fits[(D, mu)]) for mu in sort([k[2] for k in keys(sil) if k[1] == D])
-                   if sil_fits[(D, mu)].resolved && findfirst(==(mu), SILBERT[D].mu) !== nothing]
-            isempty(pts) && continue
-            js = [findfirst(==(mu), SILBERT[D].mu) for (mu, _) in pts]
-            dphi = [f.phic - SILBERT[D].phi[j] for ((_, f), j) in zip(pts, js)]
-            dz = [f.zc - SILBERT[D].z[j] for ((_, f), j) in zip(pts, js)]
-            rphi = [abs(d) / SILBERT[D].phi[j] for (d, j) in zip(dphi, js)]
-            rz = [abs(d) / SILBERT[D].z[j] for (d, j) in zip(dz, js)]
-            push!(checks, (@sprintf("%dD phi_c(mu), resolved mu", D), "-", "Silbert Table I",
-                           @sprintf("max abs %.4f, max rel %.1f%%", maximum(abs.(dphi)), 100 * maximum(rphi)),
-                           maximum(rphi) <= TOL_FRIC_REL ? "within" : "outside"))
-            push!(checks, (@sprintf("%dD z_c(mu), resolved mu", D), "-", "Silbert Table I",
-                           @sprintf("max abs %.3f, max rel %.1f%%", maximum(abs.(dz)), 100 * maximum(rz)),
-                           maximum(rz) <= TOL_FRIC_REL ? "within" : "outside"))
-        end
-    end
-    lines = ["# SoftPack benchmark scorecard", "",
-             "Every check, the SoftPack value, the published value and the difference. The last",
-             "column says whether the difference is inside its tolerance, fixed in analyze.jl before",
-             "the comparison: phi_c 0.006; phi at the largest N 0.003; c 10 percent relative; zeta and",
-             "free z_c 0.10 absolute (z_c against Table I); friction phi_c and z_c 4 percent relative",
-             "(Silbert's upper bound). \"outside\" marks a difference beyond its tolerance. Friction",
-             "rows use only the mu values whose P -> 0 slope resolves (see the friction page).", "",
-             "| Check | SoftPack | Literature | Difference | Status |",
-             "|---|---|---|---|---|"]
-    for (name, value, lit, diff, status) in checks
-        push!(lines, "| $name | $value | $lit | $diff | $status |")
-    end
-    text = join(lines, "\n") * "\n"
-    write(joinpath(OUTDIR, "scorecard.md"), text)
-    isdir(DOCS_DIR) && write(joinpath(DOCS_DIR, "scorecard.md"), text)
-    println(text)
+    write_scorecard(cases, fits, boots, finite, sil, sil_fits)
 end
 
 "Exponents c and zeta over a grid of fit windows (seed means, N = 1024, P >= 1e-4), the same
@@ -765,6 +715,113 @@ function write_lambda_sensitivity(matched_fits, fits)
     write(joinpath(OUTDIR, "silbert_lambda_sensitivity.md"), join(lines, "\n") * "\n")
 end
 
+"Scorecard: each check against its published value, with the z-score of the difference over the combined standard error."
+function write_scorecard(cases, fits, boots, finite, sil, sil_fits)
+    checks = Tuple{String,String,String,String,String}[]
+    for key in sort(collect(keys(cases)), by = k -> (k[1], k[2]))
+        (D, contact) = key
+        f = fits[key]
+        b = boots[key]
+        ref = OHERN[key]
+        v = verdict(f.phic - OHERN_PHIC[key], b.phic_sd, LIT_PHIC)
+        push!(checks, (@sprintf("%dD %s phi_c", D, contact), @sprintf("%.4f ± %.4f", f.phic, b.phic_sd),
+                       @sprintf("%.4f ± 0.0005 (rounding)", OHERN_PHIC[key]),
+                       @sprintf("%+.4f", f.phic - OHERN_PHIC[key]), v.text))
+        v = verdict(f.c - ref.c, b.c_sd, LIT_C)
+        push!(checks, (@sprintf("%dD %s c", D, contact), @sprintf("%.2f ± %.2f", f.c, b.c_sd),
+                       @sprintf("%.2f ± 0.03", ref.c),
+                       @sprintf("%+.2f (%+.0f%%)", f.c - ref.c, 100 * (f.c - ref.c) / ref.c), v.text))
+        v = verdict(f.zexp - ref.zexp, b.zexp_sd, LIT_ZETA)
+        push!(checks, (@sprintf("%dD %s coordination exponent", D, contact), @sprintf("%.2f ± %.2f", f.zexp, b.zexp_sd),
+                       @sprintf("%.2f ± 0.04", ref.zexp), @sprintf("%+.2f", f.zexp - ref.zexp), v.text))
+        v = verdict(f.Zc_free - ref.Zc, b.Zc_sd, LIT_ZC)
+        push!(checks, (@sprintf("%dD %s z_c (free fit)", D, contact), @sprintf("%.2f ± %.2f", f.Zc_free, b.Zc_sd),
+                       @sprintf("%.2f ± 0.03", ref.Zc), @sprintf("%+.2f", f.Zc_free - ref.Zc), v.text))
+    end
+    if !isempty(finite)
+        for D in (2, 3)
+            Ns = [k[2] for k in keys(finite) if k[1] == D]
+            isempty(Ns) && continue
+            key = (D, maximum(Ns))
+            d = finite[key]
+            phistar = D == 2 ? 0.842 : 0.648
+            v = verdict(d.phi - phistar, d.phi_sd / sqrt(d.n), LIT_PHIC)
+            push!(checks, (@sprintf("%dD phi at N = %d (%d seeds)", D, key[2], d.n), @sprintf("%.4f ± %.4f", d.phi, d.phi_sd / sqrt(d.n)),
+                           @sprintf("%.3f ± 0.0005 (rounding)", phistar), @sprintf("%+.4f", d.phi - phistar), v.text))
+        end
+    end
+    # friction: one row per resolved mu, with Silbert's assumed errors (silbert_error)
+    for D in (2, 3)
+        for mu in SILBERT[D].mu
+            key = (D, mu)
+            haskey(sil_fits, key) || continue
+            f = sil_fits[key]
+            j = findfirst(==(mu), SILBERT[D].mu)
+            if !f.resolved
+                push!(checks, (@sprintf("%dD friction mu = %g", D, mu), "unresolved", @sprintf("%.3f", SILBERT[D].phi[j]),
+                               "-", "not tested: the P -> 0 slope of phi is not clearly positive"))
+                continue
+            end
+            v = verdict(f.phic - SILBERT[D].phi[j], f.phic_se, silbert_error(mu) * SILBERT[D].phi[j])
+            push!(checks, (@sprintf("%dD friction phi_c, mu = %g", D, mu), @sprintf("%.4f ± %.4f", f.phic, f.phic_se),
+                           @sprintf("%.3f ± %.3f (assumed)", SILBERT[D].phi[j], silbert_error(mu) * SILBERT[D].phi[j]),
+                           @sprintf("%+.4f", f.phic - SILBERT[D].phi[j]), v.text))
+            v = verdict(f.zc - SILBERT[D].z[j], f.zc_se, silbert_error(mu) * SILBERT[D].z[j])
+            push!(checks, (@sprintf("%dD friction z_c, mu = %g", D, mu), @sprintf("%.3f ± %.3f", f.zc, f.zc_se),
+                           @sprintf("%.2f ± %.2f (assumed)", SILBERT[D].z[j], silbert_error(mu) * SILBERT[D].z[j]),
+                           @sprintf("%+.3f", f.zc - SILBERT[D].z[j]), v.text))
+        end
+    end
+    lines = ["# SoftPack benchmark scorecard", "",
+             "Each check: the SoftPack value with its own standard error, the published value with its",
+             "published error (O'Hern 2003 Table I: c +/-0.03, z exponent +/-0.04, z_c +/-0.03; phi_J",
+             "rounding +/-0.0005; Silbert 2010: the assumed 1, 2 or 4 percent by mu). z is the difference",
+             "over the combined standard error. \"consistent\" means |z| <= 2; \"tension\" means the",
+             "difference is too large for the stated errors, so agreement does not hold at those errors.",
+             "Friction rows exist only where the P -> 0 slope resolves.", "",
+             "| Check | SoftPack | Literature | Difference | Status |",
+             "|---|---|---|---|---|"]
+    for (name, value, lit, diff, status) in checks
+        push!(lines, "| $name | $value | $lit | $diff | $status |")
+    end
+    text = join(lines, "\n") * "\n"
+    write(joinpath(OUTDIR, "scorecard.md"), text)
+    isdir(DOCS_DIR) && write(joinpath(DOCS_DIR, "scorecard.md"), text)
+    println(text)
+end
+
+"""
+Seed bootstrap of one O'Hern case: resample its seeds with replacement, refit each resample with
+`analyze_case`, and return the spread of c, zeta, phi_c and the free z_c. The RNG is fixed, so the
+tables are reproducible.
+"""
+function bootstrap_case(rows::Vector{Row}, dimension::Int, contact::String, N::Int; B::Int = 2000)
+    case = [r for r in rows if r.benchmark == "ohern" && r.converged && r.dimension == dimension &&
+                               r.contact == contact && r.N == N && r.mu === nothing]
+    seeds = sort(unique([r.seed for r in case]))
+    rng = Xoshiro(20261205)
+    cs = Float64[]; zs = Float64[]; pcs = Float64[]; zcs = Float64[]
+    for _ in 1:B
+        picked = rand(rng, seeds, length(seeds))
+        byP = Dict{Float64,Vector{Row}}()
+        for s in picked, r in case
+            r.seed == s && push!(get!(byP, r.pressure, Row[]), r)
+        end
+        Ps = sort(collect(keys(byP)))
+        d = (P = Ps, phi = [mean([r.phi for r in byP[p]]) for p in Ps],
+             z = [mean([r.z for r in byP[p]]) for p in Ps])
+        f = analyze_case(d; dimension = dimension, contact = contact)
+        isfinite(f.c) && push!(cs, f.c)
+        isfinite(f.zexp) && push!(zs, f.zexp)
+        isfinite(f.phic) && push!(pcs, f.phic)
+        isfinite(f.Zc_free) && push!(zcs, f.Zc_free)
+    end
+    return (seeds = length(seeds), resamples = length(cs),
+            c_sd = std(cs), c_ci = (quantile(cs, 0.025), quantile(cs, 0.975)),
+            zexp_sd = std(zs), zexp_ci = (quantile(zs, 0.025), quantile(zs, 0.975)),
+            phic_sd = std(pcs), Zc_sd = std(zcs))
+end
+
 function main()
     rows = load_rows(CSV)
     lambda1 = joinpath(HERE, "paper_benchmarks_lambda1.csv")
@@ -774,6 +831,7 @@ function main()
     cases = primary_cases(ohern)
     fits = Dict(key => analyze_case(cases[key].data; dimension = key[1], contact = key[2])
                 for key in keys(cases))
+    boots = Dict(key => bootstrap_case(rows, key[1], key[2], cases[key].N) for key in keys(cases))
     # Friction: the paper's stiffness ratio (lambda = 1, five seeds) is the reported sweep. The
     # matched-ratio runs (two seeds, the default) are kept for the sensitivity table.
     sil = group_friction(rows, "silbert_l1", "anchor_l1")
@@ -791,7 +849,7 @@ function main()
     fig = figure_friction(sil, sil_fits)
     fig === nothing || save_figure(fig, "fig3_friction_silbert.svg")
 
-    write_tables(cases, fits, finite, sil, sil_fits)
+    write_tables(cases, fits, boots, finite, sil, sil_fits)
     write_lambda_sensitivity(matched_fits, sil_fits)
     write(joinpath(OUTDIR, "window_scan.md"), window_scan_table(ohern))
 end

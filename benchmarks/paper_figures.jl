@@ -1,15 +1,21 @@
 # Paper benchmark runs for SoftPack: O'Hern 2003 scaling and Silbert 2010 friction.
 # Resumable: each finished run is appended to the CSV and skipped on a rerun.
 #
-#   julia --project=. benchmarks/paper_figures.jl [output.csv]
+#   julia --project=. benchmarks/paper_figures.jl [output.csv [shard/nshard]]
 #
 # The default output is benchmarks/paper_figures/paper_benchmarks.csv. The full set is
-# 118 runs (about 15 minutes on one core); analyze.jl makes the figures and the tables.
+# 480 runs (about 4.5 hours of CPU on one core, all on one thread, measured with other runs
+# sharing the machine for some of them); analyze.jl makes the
+# figures and the tables. A shard k/n runs every n-th call of the list below, so several
+# processes can share the work. Each shard needs its own output file, started as a copy
+# of the main CSV so that the finished rows are skipped; the new rows are then appended.
 
 using SoftPack
 
 const OUT = length(ARGS) >= 1 ? ARGS[1] :
             joinpath(@__DIR__, "paper_figures", "paper_benchmarks.csv")
+const SHARD, NSHARD = length(ARGS) >= 2 ? parse.(Int, split(ARGS[2], "/")) : (0, 1)
+const CALLS = Ref(0)
 const HEADER = "benchmark,dimension,contact,mu,N,seed,P,phi,z,rattlers,steps,converged,seconds"
 
 function load_done(path)
@@ -44,6 +50,9 @@ done = load_done(OUT)
 contact_name(c) = c isa Hookean ? "Hookean" : c isa Hertzian ? "Hertzian" : string(typeof(c))
 
 function run_one(; benchmark::String, dimension::Int, contact, mu, N::Int, seed::Int, P::Float64)
+    # every call is numbered, finished or not, so that every shard sees the same numbering
+    CALLS[] += 1
+    (CALLS[] - 1) % NSHARD == SHARD || return
     key = join([benchmark, string(dimension), contact_name(contact),
                 mu === nothing ? "none" : string(mu), string(N), string(seed), string(P)], ",")
     key in done && return
@@ -131,6 +140,22 @@ end
 # The 3D Hertzian N = 1024 packing fraction at P = 1e-4 scatters by 0.002 between seeds;
 # eight seeds at the three fit-window pressures settle the exponent.
 for seed in 4:8, P in (1e-4, 3e-4, 1e-3)
+    run_one(; benchmark = "ohern", dimension = 3, contact = Hertzian(), mu = nothing,
+              N = 1024, seed, P)
+end
+
+# --- seed balance at N = 1024 (audit round 4) -------------------------------
+# Each exponent fit used three pressure points, and the seed count behind them was uneven:
+# 2D had four seeds, 3D Hookean three, 3D Hertzian eight at three pressures and three at the
+# rest. Every contact law now has eight seeds at every pressure, so the fits compare on equal footing.
+for contact in (Hookean(), Hertzian()), seed in 5:8, P in PRESSURES
+    run_one(; benchmark = "ohern", dimension = 2, contact, mu = nothing, N = 1024, seed, P)
+end
+for seed in 4:8, P in PRESSURES
+    run_one(; benchmark = "ohern", dimension = 3, contact = Hookean(), mu = nothing,
+              N = 1024, seed, P)
+end
+for seed in 4:8, P in (1e-5, 3e-5, 3e-3, 1e-2)
     run_one(; benchmark = "ohern", dimension = 3, contact = Hertzian(), mu = nothing,
               N = 1024, seed, P)
 end
