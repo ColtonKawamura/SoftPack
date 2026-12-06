@@ -18,7 +18,8 @@ or a `RestartFile`: every setting is taken from the file and only the run-contro
 (`steps_max`, `failure_action`, `convergence`, `restart_file`, `snapshots`, `movie`,
 `pressure_tolerance`) may change (design §6). `steps_max` counts steps from the step the
 call starts at, so a restart gets a fresh budget of that many steps counted from the step
-the file stopped at, whether or not the restart passes one.
+its interrupted compression trial began (the step the file stopped at when it was written between
+trials), whether or not the restart passes one.
 
 A run that does not converge warns and returns the packing with `converged = false`
 (`failure_action = :error` throws instead).
@@ -53,7 +54,7 @@ function restart_pack(kwargs)
     params = merge_restart_settings(stored, kwargs)
     # `steps_max` is a budget counted from the step the call starts at (design §6), so an
     # omitted one keeps the stored value and the resumed call gets that many steps from the
-    # step the run stopped at: the budget is never raised by the steps already spent.
+    # step its interrupted trial began: the budget is never raised by the steps already spent.
     validate(params)
     timestep = previous.time_step
     control = RunControl(copy(system.positions), system.side, params;

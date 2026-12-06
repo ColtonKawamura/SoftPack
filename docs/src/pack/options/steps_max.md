@@ -7,7 +7,8 @@ The cap on the number of integration steps in one call is a **SoftPack choice**.
 returned; `failure_action` decides whether that is a warning or an error.
 
 The count starts at the step the call begins, not at step 0 of the run, so on a restart
-`steps_max` is that many further steps counted from the step the file stopped at: a new
+`steps_max` is that many further steps counted from the step the restart resumes at (the start of
+an interrupted compression trial, or the stop step for a file written between trials): a new
 budget, not a running total. A run resumed with `steps_max = 10^7` may take $10^7$ more
 steps whatever it already spent. Left out of a restart, `steps_max` keeps the value stored
 in the file, which is still a fresh budget counted from the step the restart resumes at.

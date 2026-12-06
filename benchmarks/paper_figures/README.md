@@ -282,8 +282,8 @@ to draw the contacts and adds no table rows.
 - **Not in the benchmark.** The pair correlation function and the contact-force distribution. Both are
   natural next checks, not claims made here. The O'Hern pair stiffness $\epsilon/\sigma_{ij}^{\alpha}$ was not
   found in the 2003 paper or its preprint, so no statement about it is made here.
-- **Walls.** None of these runs used walls. The wall-contact counting defect in `contact_number` is fixed on
-  branch `audit-round3-coverage` (PR 22), pending review.
+- **Walls.** None of these runs used walls. The wall-contact counting defect in `contact_number` was fixed in
+  December 2026 (DECISIONS, section 16).
 
 ## Conclusion
 

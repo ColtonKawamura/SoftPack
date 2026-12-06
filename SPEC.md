@@ -27,7 +27,7 @@ stored in the output file. A packing is describable by the arguments that made i
 | R6 | A seed gives the same packing on every supported Julia version. A threaded run is reproducible at its own thread count, not across counts. | README, DECISIONS §10, §7 | "threads (§7)"; `sum_in_order` ([ARCHITECTURE.md](ARCHITECTURE.md)) |
 | R7 | `restart_packing` continues a run exactly (bit for bit), frictional runs included. | README, DECISIONS §6 | "write_packing and restart (§6, §11)" |
 | R8 | An output file carries its settings, seed, random-number generator, code version, git commit and design revision; HDF5 by default, CSV as an option. | README, DECISIONS §11 | "write_packing and restart (§6, §11)" |
-| R9 | The benchmarks reproduce the published jamming and friction results of O'Hern et al. (2003) and Silbert et al. (2010). README states 369 runs. | README | `benchmarks/paper_figures/` |
+| R9 | The benchmarks reproduce the published jamming and friction results of O'Hern et al. (2003) and Silbert et al. (2010). README states 720 runs. | README | `benchmarks/paper_figures/` |
 | R10 | `write_lammps` writes a LAMMPS data file from which LAMMPS computes the same forces, to about $10^{-11}$ of the mean contact force. | README | `benchmarks/cross_code.jl`, "write_lammps (§11)" |
 | R11 | Every discrete axis of `pack()` and every legal combination of options runs. | README | `benchmarks/factorial.jl`, `benchmarks/coverage.jl` |
 | R12 | Runs on Linux, macOS and Windows, on Julia 1.10 and the current release. | CI matrix, `Project.toml` | CI on every pull request that touches `src/` or `test/` |
@@ -60,4 +60,4 @@ A change is done when:
 
 - A performance target or a particle-count ceiling. The README gives measured timings
   ([benchmarks/results.md](benchmarks/results.md)) but no requirement.
-- A tolerance for R9 (how close counts as reproducing a published result).
+- A fixed tolerance for R9. Verdicts are z-scores against the combined standard error (DECISIONS, section 16).

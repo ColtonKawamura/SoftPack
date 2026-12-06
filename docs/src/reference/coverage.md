@@ -46,4 +46,5 @@ lists the blocks and the fixes.
 
 Paper-level benchmarks against the O'Hern 2003 and Silbert 2010 figures are in
 [`benchmarks/paper_figures`](https://github.com/ColtonKawamura/SoftPack/tree/main/benchmarks/paper_figures):
-118 runs and three figures that reproduce the published jamming values and scaling.
+720 runs and five figures that compare SoftPack with the published jamming values and scaling;
+the comparison agrees with some values and not others.

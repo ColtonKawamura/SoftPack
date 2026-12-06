@@ -48,8 +48,7 @@ Each field has one entry per particle, in particle order, and the index is the p
 ## The state
 
 `system` and `control` hold everything the run would need to continue: velocities,
-rotations and spins, accelerations, the contact history, the compression state and the FIRE
-counters. They are not meant to be read by hand; `write_packing` and `restart_packing` use
+rotations and spins, accelerations, the contact history, the compression state. They are not meant to be read by hand; `write_packing` and `restart_packing` use
 them.
 
 ## Accessors

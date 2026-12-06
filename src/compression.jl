@@ -168,7 +168,8 @@ function compress!(s::System{D}, params::PackParams, control::RunControl{D},
         compression.mid_trial = false
         # a trial boundary is the only point a restart can reproduce the trajectory
         # from: the next trial re-runs from the accepted state, so the accepted state,
-        # the rotations and the FIRE state written here are exactly what the run uses next
+        # the rotations written here are exactly what the run uses next; each trial's FIRE
+        # minimizer starts fresh, so no FIRE state is written
         checkpoint!(control, s)
     end
     return CompressionOutcome(:steps_max, total, compression.accepted,

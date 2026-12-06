@@ -6,7 +6,7 @@ Write the full run state to a file during the run [LAMMPSrestart], so a job that
 continued from its last save instead of from the start with
 [`restart_packing`](../restart_packing.md). The file holds everything the
 restart needs: positions, velocities, rotations and spins, the contact history, the
-compression state, the FIRE counters, the settings and the provenance.
+compression state, the settings and the provenance.
 
 Nothing is saved by default; a restart file has to be asked for.
 

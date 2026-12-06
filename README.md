@@ -83,9 +83,9 @@ tightening the force tolerance from $10^{-4}$ to $10^{-8}$ moves the packing fra
 
 900 disks compressed from a dilute start to $P = 10^{-4}$ with the default rules, recorded by `movie = Movie("packing.gif", every = 10000)`.
 
-Reproducibility is checked, not assumed: 369 runs reproduce the jamming and friction
-results of O'Hern et al. (2003) and Silbert et al. (2010)
-([benchmarks](benchmarks/paper_figures/README.md)), and seeds are stable across Julia
+Reproducibility is checked, not assumed: 720 runs compare SoftPack with the jamming and friction
+results of O'Hern et al. (2003) and Silbert et al. (2010). Some agree within their errors and some do
+not ([benchmarks](benchmarks/paper_figures/README.md)), and seeds are stable across Julia
 versions. The headline check is the jamming density itself:
 
 ![Jamming density versus system size](benchmarks/paper_figures/fig0_jamming_density_finite_size.svg)

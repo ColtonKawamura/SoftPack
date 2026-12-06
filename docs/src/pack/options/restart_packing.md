@@ -5,19 +5,19 @@
 Continue a run from a file written by [`write_packing()`](../../write_packing/index.md), or
 from a [`restart_file`](restart_file/index.md) saved during the run with
 [`RestartFile()`](restart_file/RestartFile.md) [LAMMPSreadrestart]: the stored state is
-loaded and the run continues from it: the compression state, the FIRE counters, the contact
+loaded and the run continues from it: the compression state, the contact
 history and the settings all come back, so the continuation is the same run, not a new one.
 A restart redoes the compression trial that was in progress from the accepted state, which
-is why continuing a finished packing leaves it unchanged and why an interrupted run resumes
-exactly where it stopped.
+is why continuing a finished packing leaves it unchanged and why an interrupted run reaches the
+same packing in the same number of steps as the uninterrupted one.
 
 Only run-control settings may differ from the stored ones: `steps_max`, `failure_action`,
 `convergence`, `restart_file`, `snapshots`, `movie` and `pressure_tolerance`. Any other
 keyword raises an error even when it equals the stored value, because passing it says you
 expect it to do something. `steps_max` counts steps from the step a call starts at, never
 from step 0 of the run, so a restart gets a fresh budget of `steps_max` steps counted from
-the step the file stopped at, whether or not the restart passes one; a recording schedule
-counts `every` from that same step.
+the step its interrupted trial began (the step the file stopped at, when it was written between
+trials), whether or not the restart passes one; a recording schedule counts `every` from that same step.
 
 A restart is also the clean way to tighten a tolerance: run to $10^{-4}$, then continue to
 $10^{-8}$ without paying for the first part twice.
