@@ -3,7 +3,12 @@
 SoftPack is a Julia package for generating jammed packings of soft particles for granular and soft-matter simulations.
 The goal is one well-documented, reproducible place to make packings, so that packings used across studies are built the same way and described by the same metadata.
 
-Status: the engine implements every setting of the design; pre-release. The pages describe the interface.
+!!! warning "In development"
+    SoftPack is in active development (`0.1.0-DEV`) and should not be used for production
+    research yet. Calls, defaults and file formats may change without notice until the
+    first stable release.
+
+Status: the engine implements every setting of the design; the pages describe the interface.
 
 ```@raw html
 <video autoplay loop muted playsinline poster="benchmarks/packing_poster.png" width="100%">

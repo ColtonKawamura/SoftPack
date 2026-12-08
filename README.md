@@ -6,6 +6,10 @@
 [Benchmarks](benchmarks/paper_figures/README.md) ·
 [CI](https://github.com/ColtonKawamura/SoftPack/actions/workflows/CI.yml)
 
+> **Development status:** SoftPack is in active development (`0.1.0-DEV`) and should not be
+> used for production research yet. Calls, defaults and file formats may change without
+> notice until the first stable release.
+
 SoftPack makes jammed packings of soft particles in one call: Hertzian or Hookean
 contacts, optional friction and rotation, disks or spheres, periodic box or walls,
 compressed to a target pressure with a documented stopping rule, rattlers found and
@@ -117,7 +121,8 @@ forces from it, to about $10^{-11}$ of the mean contact force.
 
 ## Status
 
-`0.1.0-DEV`, pre-release. `threads = 1` is the default; `threads = 0` uses every thread
+`0.1.0-DEV`, pre-release, in active development: not for production research yet.
+`threads = 1` is the default; `threads = 0` uses every thread
 Julia was started with, `threads = 0.25` uses that fraction of them, and a threaded run is
 reproducible at its own count but not bit for bit across counts, so a run keeps its count. Damped dynamics is correct but slow to a tight
 force tolerance (measured: 20000 steps in 5 s at N = 256, still compressing), so FIRE is
