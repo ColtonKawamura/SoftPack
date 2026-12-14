@@ -140,6 +140,7 @@ makedocs(;
             "Jamming density" => "benchmarks/jamming-density.md",
             "Jamming scaling" => "benchmarks/jamming-scaling.md",
             "Friction (Silbert 2010)" => "benchmarks/friction.md",
+            "Shear stability (PRL 2012)" => "benchmarks/shear-modulus.md",
             "Scorecard" => "benchmarks/scorecard.md",
         ],
         "Reference" => [

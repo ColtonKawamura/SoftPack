@@ -31,6 +31,7 @@ stored in the output file. A packing is describable by the arguments that made i
 | R10 | `write_lammps` writes a LAMMPS data file from which LAMMPS computes the same forces, to about $10^{-11}$ of the mean contact force. | README | `benchmarks/cross_code.jl`, "write_lammps (§11)" |
 | R11 | Every discrete axis of `pack()` and every legal combination of options runs. | README | `benchmarks/factorial.jl`, `benchmarks/coverage.jl` |
 | R12 | Runs on Linux, macOS and Windows, on Julia 1.10 and the current release. | CI matrix, `Project.toml` | CI on every pull request that touches `src/` or `test/` |
+| R13 | Every packing the factorial grid makes is tested for stability against shear in every direction (the extended Hessian), and the fraction of improperly jammed packings follows the collapse of Dagois-Bohy et al. (2012). | Benchmarks page | `benchmarks/shear_modulus.jl` |
 
 ## Not goals
 

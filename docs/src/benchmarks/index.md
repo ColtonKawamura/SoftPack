@@ -45,6 +45,10 @@ Three questions a reader should ask before trusting a packing:
   $\Delta\varphi^{1/2}$. See [Jamming scaling (O'Hern 2003)](jamming-scaling.md).
 - Does friction move the packing to the same loose states, and does it produce the same
   contact network? The reference is [Silbert2010], with [Xiong2019] as context for the 2D values. See [Friction (Silbert 2010)](friction.md).
+- Is a packing made by compression alone stable against shear in every direction?
+  [DagoisBohy2012] showed compression-only packings can be unstable to shear near
+  jamming; the same test runs on every packing `pack()` makes. See
+  [Shear stability (PRL 2012)](shear-modulus.md).
 
 ## The default packing
 
@@ -82,3 +86,4 @@ that SoftPack's protocol is the papers' protocol.
 - **[OHern2003]** Corey S. O’Hern, Leonardo E. Silbert, Andrea J. Liu, Sidney R. Nagel (2003). *Jamming at zero temperature and zero applied stress: The epitome of disorder*. Physical Review E **68**, 011306. [doi:10.1103/physreve.68.011306](https://doi.org/10.1103/physreve.68.011306).
 - **[Silbert2010]** Leonardo E. Silbert (2010). *Jamming of frictional spheres and random loose packing*. Soft Matter **6**, 2918–2924. [doi:10.1039/c001973a](https://doi.org/10.1039/c001973a).
 - **[Xiong2019]** Fansheng Xiong, Philip Wang, Abram H. Clark, Thibault Bertrand, Nicholas T. Ouellette, Mark D. Shattuck, Corey S. O’Hern (2019). *Comparison of shear and compression jammed packings of frictional disks*. Granular Matter **21**, 109. [doi:10.1007/s10035-019-0964-9](https://doi.org/10.1007/s10035-019-0964-9).
+- **[DagoisBohy2012]** Simon Dagois-Bohy, Brian P. Tighe, Johannes Simon, Silke Henkes, Martin van Hecke (2012). *Soft-sphere packings at finite pressure but unstable to shear*. Physical Review Letters **109**, 095703. [doi:10.1103/PhysRevLett.109.095703](https://doi.org/10.1103/PhysRevLett.109.095703).

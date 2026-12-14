@@ -2064,3 +2064,54 @@ the rattler counts (§9).
 - **Decision (December 2026).** Every exponent case at $N = 1024$ has eight seeds at every pressure: 2D Hookean and Hertzian gained seeds 5 to 8; 3D Hookean gained seeds 4 to 8 at every pressure; 3D Hertzian gained seeds 4 to 8 at $10^{-5}$, $3 \times 10^{-5}$, $3 \times 10^{-3}$ and $10^{-2}$. The paper set is 480 runs. **Why.** The first version had two, three or four seeds in some cases, and each exponent rested on three pressure points, so the errors were set by a few runs. The 3D Hookean $c$ moved from $1.09 \pm 0.09$ (three seeds) to $1.07 \pm 0.11$ (eight seeds, stable from $1.02$ to $1.07$ across windows). **Check.** The 720 runs are all converged. The first 609 rows were rerun with the current code and reproduce exactly.
 - **Decision (December 2026).** The fit windows and filters are stated in the tables and README: $P \ge 10^{-4}$ on the exponent fits, the fallback window, and the $z - z_c > 0.01$ cut on $\zeta$. The windows were chosen for their point counts, not read from O'Hern's Fig. 9, and `window_scan.md` shows how far $c$ and $\zeta$ move. The $z_c$ column keeps the $\zeta = 1/2$ intercept, as Table I does; the free-$\zeta$ intercept is reported beside it (3D $6.03$), and the 3D Hertzian tension depends on that choice. **Why.** The first version stated some of these choices as fixed, and two of the paper's claims were attributed to O'Hern without being found in the paper (the pressure unit formulas, and the pair stiffness $\epsilon/\sigma^\alpha$).
 - **Decision (December 2026).** On a restart, `steps_max` counts from the step the restart resumes at. For a file written in the middle of a compression trial that is the step the interrupted trial began, not the step the file was written. This refines the rule in section 6 that a restart's budget counts from the step the run stopped at (its bullet on run-control settings), which holds only for a file written between trials. **Why.** The resumed run repeats the interrupted trial, so counting from the checkpoint step would stop it at a different step from the uninterrupted run. **Source.** Restart audit, December 2026; `read_state` (`RunControl` with `step_at_start`) and the restart docstring in `src/pack.jl`.
+
+## 17. Shear-stability check (December 2026)
+
+- **Decision.** The shear-stability test of Dagois-Bohy, Tighe, Simon, Henkes and van Hecke,
+  PRL 109, 095703 (2012), runs as a benchmark (`benchmarks/shear_modulus.jl`), not in `src/`.
+  No public `shear_modulus()` is added and `pack()` is unchanged: the test is a
+  linear-response post-processing of a finished packing, and everything it needs (normals,
+  branches, $k_n$, $k_t$, levers, the sliding flag) is already in `ContactTable`. **Why.**
+  SPEC's not-goals keep a shear solver out of the package; a reader who needs the modulus
+  can copy the forty lines of assembly, and a public API would need its own design section.
+- **Decision.** The frictionless rows are exact, and all three assembled blocks are
+  checked: the particle block `K0` against finite differences of the forces in
+  `src/contacts.jl` to $10^{-10}$ (2D and 3D); the strain coupling `C` and the strain block
+  `Ks` — which set every $G$ — against finite differences of the same forces on a 2D
+  Hookean lattice and the 3D Mindlin lattice (`Ks = g' C` with `g` the affine map), gaps
+  $1.8\times10^{-11}$ to $6.8\times10^{-11}$. The production configuration (`:sticking` spins, `:from_table` sliding,
+  rattlers dropped) is asserted identical to the fully checked one wherever nothing slides
+  and no rattler is present. The frictional rows use the conservative spring model
+  ($k_n n n^T + k_t J^T J$ with the lever arms): SoftPack's friction projects the stored
+  tangential stretch onto the turning contact plane, which is not a gradient, so no
+  potential Hessian exists for the implemented law; the verdicts there are an extension
+  beyond the paper and the page says so.
+- **Decision.** $z_\text{iso} = 4 - 4/N$ (2D) and $6 - 6/N$ (3D) with $N$ the number of
+  particles after the rattlers are removed, as the paper's own footnote defines it; the
+  paper's one excess contact is $z = z_\text{iso} + 2/N$, i.e. $N\Delta z^\text{CO} = 2$.
+  $G$ is the Supplemental Material's $G = q^T K q / (\gamma^2 V)$ with $\gamma$ the amplitude
+  along a unit strain tensor; with an orthonormal strain basis that is twice the
+  engineering-shear modulus, and the paper's own axes use the same definition.
+- **Decision.** One CSV per invocation: `shearmain` rewrites the header at the start, so a
+  rerun never appends a second copy of the grid to a stale file. Paper-block rates use
+  converged packings only; the grid block's fractions include every row with a verdict
+  (its rows are deliberate interaction tests, many nonconverged by construction), and each
+  page states which population it quotes.
+- **Decision.** `Walls` packings get $z$ and no shear verdict (the box shape is not a
+  degree of freedom of `pack()`); `Periodic` packings under $D+1$ non-rattler particles
+  get no verdict either. The paper-block rates use converged packings only: a run that
+  stalls at the Float64 force floor before reaching the target pressure is not a packing at
+  that pressure, and at $P \le 10^{-4}$, $N \ge 64$ that is 57 of the 515 runs.
+- **Decision.** The grid block runs through an `OBSERVER` hook on `benchmarks/factorial.jl`
+  (the settings grid itself moved to `benchmarks/factorial_grid.jl`), so the check cannot
+  drift from the sweep it claims to cover. Its rows are deliberate interaction tests, so a
+  nonconverged row still carries a verdict; verdicts at $|\lambda_\text{min}| < 10^{-9}$
+  (a mechanism, not a modulus) are counted as marginal in the tables instead of trusted.
+- **Check.** `benchmarks/shear_modulus.jl selftest` passes (`K0`, `C` and `Ks` against
+  finite differences to $10^{-10}$, translation null vector $10^{-10}$, production path
+  identical where nothing slides); the paper block reproduces the collapse in the converged
+  population (fraction with $G < 0$ reaches one as $N\Delta z^\text{CO} \to 2$, one excess
+  contact, $z \to 4 - 2/N$); the low-pressure large-$N$ cells that move with the
+  stalled-run choice ($N = 512$, $P = 10^{-5}$: $0.00$ to $0.75$) are quoted with both
+  populations on the page, not behind the sentence; no resolved periodic row has
+  $\lambda_\text{min} > 0$ with $G < 0$, the paper's rule.

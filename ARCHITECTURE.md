@@ -102,8 +102,11 @@ A setting is more than its type. Touch every place that applies:
 - `benchmarks/`: `factorial.jl` crosses every discrete axis (a machine-checkable spec for
   a change), `paper_figures/` reproduces the published O'Hern and Silbert results from
   `paper_benchmarks.csv` (the five figures, the fit, friction and finite-size tables,
-  and the scorecard; `force_network.jl` draws the force-network triptych), and
-  `cross_code.jl` checks the forces against LAMMPS.
+  and the scorecard; `force_network.jl` draws the force-network triptych),
+  `cross_code.jl` checks the forces against LAMMPS, and `shear_modulus.jl` attaches the
+  shear-stability test of Dagois-Bohy et al. (2012) to every packing of the factorial
+  grid through its `OBSERVER` hook (`factorial_grid.jl` holds the settings both scripts
+  share; `shear_modulus_analyze.jl` makes its figures and tables).
 - `docs/figures/`: one run script, one CSV and one figure script for every plot on the
   site. `julia --project=. docs/figures/fig_<name>.jl` redraws a figure from its committed
   CSV; `julia --project=. docs/figures/runs/<name>.jl` remeasures that CSV with a real
