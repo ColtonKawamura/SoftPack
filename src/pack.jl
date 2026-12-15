@@ -85,28 +85,45 @@ Start from the stored settings and apply the keywords the design lets a restart 
 any other keyword that differs from the file raises an error (design §6).
 """
 function merge_restart_settings(stored::PackParams, kwargs)
-    fields = Dict{Symbol,Any}(name => getfield(stored, name) for name in fieldnames(PackParams))
+    fields = Dict{Symbol,Any}(name => getfield(stored, name) for name in SETTING_NAMES)
     for (key, value) in pairs(kwargs)
         key === :restart_packing && continue
-        key in fieldnames(PackParams) ||
-            throw(ArgumentError("unknown setting $(repr(key))"))
+        key in SETTING_NAMES || throw(ArgumentError("unknown setting $(repr(key))"))
         if key in RESTART_MUTABLE
             fields[key] = value
         else
-            # An explicitly passed keyword outside the run-control list is an
-            # error even when it equals the stored value, because saying it again says
-            # nothing about intent.
-            throw(ArgumentError("a restart may change only $(join(RESTART_MUTABLE, ", ")), " *
-                                "not $(repr(key)) (design §6)"))
+            # A setting outside the run-control list is an error even when it equals the
+            # stored value, because naming it says something about intent. The message
+            # gives both values, so the caller sees what the file holds.
+            throw(ArgumentError(
+                "You requested a restart with $(key) = $(repr(value)), but the restart_packing " *
+                "you passed stores $(key) = $(repr(getfield(stored, key))). A restart may " *
+                "change only $(join(RESTART_MUTABLE, ", ")) (design §6)."))
         end
     end
-    return PackParams(; fields...)
+    return settings_without_given(PackParams(; fields...))
+end
+
+"""
+    restart_keywords(p::PackParams) -> NamedTuple
+
+The keywords a restart is given for `p`: `restart_packing`, and each keyword `p` was built
+with (`p.given`). `merge_restart_settings` checks them as it checks keywords, so a `PackParams`
+and the matching keywords behave the same (design §6).
+"""
+function restart_keywords(p::PackParams)
+    keywords = Pair{Symbol,Any}[:restart_packing => p.restart_packing]
+    for name in p.given
+        name === :restart_packing && continue
+        push!(keywords, name => getfield(p, name))
+    end
+    return NamedTuple(keywords)
 end
 
 function pack(p::PackParams)
     validate(p)
     p.restart_packing === nothing ||
-        return restart_pack((; restart_packing = p.restart_packing))
+        return restart_pack(restart_keywords(p))
     started = time()
     rng = StableRNG(p.seed)
     dimension = p.dimension

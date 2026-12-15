@@ -42,7 +42,7 @@ A run that stops short (step budget, strain step too small, target out of reach)
 
 | File | § | Owns |
 |---|---|---|
-| `settings.jl` | 0, 1 | every setting type (`ContactLaw`, `FrictionModel`, `Algorithm`, ...), `PackParams`, `validate_*`, `not_implemented` |
+| `settings.jl` | 0, 1 | every setting type (`ContactLaw`, `FrictionModel`, `Algorithm`, ...), `PackParams` (its defaults, and `given`, the keywords the caller set), `validate_*`, `not_implemented` |
 | `particles.jl` | 3, 4 | diameters, reference scales, masses, moments of inertia |
 | `box.jl` | 2 | periodic square or cube box, rotation and vector helpers, `sum_in_order` |
 | `neighbors.jl` | 7 | Verlet list on a cell grid; carries the contact history (tangential spring, sliding flag) |

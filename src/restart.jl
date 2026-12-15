@@ -181,7 +181,7 @@ interval_from_value(v) = v isa Dict ? Dates.Millisecond(round(Int, 1000 * v["sec
 function params_from_dict(d)
     diameters = d["particles_diameters"] isa Vector ? Float64.(d["particles_diameters"]) :
         nothing
-    return PackParams(
+    return settings_without_given(PackParams(
         dimension = Int(d["dimension"]),
         particles_count = Int(d["particles_count"]),
         particles_size_distribution = distribution_from_dict(d["particles_size_distribution"]),
@@ -206,11 +206,12 @@ function params_from_dict(d)
         seed = Int(d["seed"]),
         threads = d["threads"],
         snapshots = snapshots_from_dict(d["snapshots"]),
-        movie = movie_from_dict(d["movie"]))
+        movie = movie_from_dict(d["movie"])))
 end
 
 function settings_toml(p::PackParams)
     d = setting_dict(p)
+    delete!(d, "given")   # the keywords a call was given are not a setting
     d["contact"]["law"] = p.contact isa Hookean ? "Hookean" : "Hertzian"
     d["convergence"] = convergence_dict(p.convergence)
     d["rattlers"] = rattlers_dict(p.rattlers)

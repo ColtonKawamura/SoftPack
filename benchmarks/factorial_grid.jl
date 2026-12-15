@@ -108,5 +108,5 @@ function random_packparams(rng; D = rand(rng, (2, 3)))
 end
 
 function options_of(p::PackParams)
-    return NamedTuple{fieldnames(PackParams)}(Tuple(getfield(p, f) for f in fieldnames(PackParams)))
+    return NamedTuple(f => getfield(p, f) for f in SoftPack.SETTING_NAMES)
 end

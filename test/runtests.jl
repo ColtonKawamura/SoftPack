@@ -937,6 +937,65 @@ end
     end
 end
 
+@testset "a restart given as PackParams checks its settings as keywords do (§6)" begin
+    mktempdir() do directory
+        path = joinpath(directory, "saved.h5")
+        p = pack(particles_count = 32, seed = 7, steps_max = 2_000_000)
+        write_packing(path, p)
+        # a run-control setting in the PackParams is applied, as a keyword is
+        continued = pack(PackParams(restart_packing = path, steps_max = 200_000))
+        @test continued.settings.steps_max == 200_000
+        # a setting that may not change is refused, from keywords and from a PackParams alike
+        @test_throws ArgumentError pack(restart_packing = path, seed = 3)
+        @test_throws ArgumentError pack(PackParams(restart_packing = path, seed = 3))
+        @test_throws ArgumentError pack(PackParams(restart_packing = path, particles_count = 64))
+        # a value typed at its default is still refused, and the message names both values
+        err = try
+            pack(PackParams(restart_packing = path, seed = 1))
+            nothing
+        catch e
+            e
+        end
+        @test err isa ArgumentError
+        @test err isa ArgumentError && occursin("seed = 1", sprint(showerror, err)) &&
+              occursin("seed = 7", sprint(showerror, err))
+        # a run-control setting typed at its default is applied
+        @test pack(PackParams(restart_packing = path, steps_max = 10^7)).settings.steps_max == 10^7
+        # with only the path set, the file's own settings are used
+        @test pack(PackParams(restart_packing = path)).settings.seed == p.settings.seed
+        # the keyword form names the stored value too
+        kw_err = try
+            pack(restart_packing = path, seed = 1)
+            nothing
+        catch e
+            e
+        end
+        @test kw_err isa ArgumentError && occursin("seed = 7", sprint(showerror, kw_err))
+        # the record stays off the file and off a settings value read back from it
+        @test !occursin("given", SoftPack.settings_toml(PackParams(seed = 3)))
+        @test SoftPack.params_from_dict(TOML.parse(SoftPack.settings_toml(PackParams(seed = 3)))).given == ()
+        # an unknown name is refused with an ArgumentError
+        @test_throws ArgumentError PackParams(bogus = 1)
+        # every setting typed at its default: run-control ones apply, the others are refused
+        for name in SoftPack.SETTING_NAMES
+            name === :restart_packing && continue
+            kw = NamedTuple{(:restart_packing, name)}((path, SoftPack.PACK_PARAMS_DEFAULTS[name]))
+            if name in SoftPack.RESTART_MUTABLE
+                @test pack(PackParams(; kw...)) isa Packing
+            else
+                caught = try
+                    pack(PackParams(; kw...))
+                    nothing
+                catch err
+                    err
+                end
+                @test caught isa ArgumentError &&
+                      occursin("You requested a restart with $(name) = ", sprint(showerror, caught))
+            end
+        end
+    end
+end
+
 @testset "every serializable setting survives the restart round trip (§6)" begin
     # One value of every type, with non-default numbers, through settings_toml and back.
     original = PackParams(
@@ -975,7 +1034,7 @@ end
         return all(same_setting(getfield(a, f), getfield(b, f))
                    for f in fieldnames(typeof(a)))
     end
-    for field in fieldnames(PackParams)
+    for field in SoftPack.SETTING_NAMES
         @test same_setting(getfield(original, field), getfield(restored, field))
     end
 end

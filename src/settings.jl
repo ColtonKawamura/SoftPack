@@ -496,38 +496,85 @@ RestartFile(path::AbstractString; every) = RestartFile(path, every)
 
 # --- All settings ------------------------------------------------------------
 
+# The defaults of every setting (design §0). They sit apart from the struct so that the
+# keyword constructor can record which keywords the caller gave (`given`).
+const PACK_PARAMS_DEFAULTS = (
+    dimension = 2,
+    particles_count = 256,
+    particles_size_distribution = Bidisperse(),
+    particles_diameters = nothing,
+    contact = Hookean(),
+    friction = nothing,
+    mass = EqualMass(1.0),
+    target = Pressure(1e-4),
+    boundary = Periodic(),
+    initial_state = Dilute(),
+    protocol = IsotropicCompression(),
+    convergence = RelativeForce(),
+    pressure_tolerance = 1e-4,
+    steps_max = 10^7,
+    failure_action = :warn,
+    restart_packing = nothing,
+    restart_file = nothing,
+    algorithm = FIRE(),
+    timestep = CollisionTime(),
+    rattlers = ContactCount(),
+    seed = 1,
+    snapshots = nothing,
+    movie = nothing,
+    threads = 1,
+)
+
 """
     PackParams(; kwargs...)
 
 Every setting of `pack()`, with the design's defaults (design §0). `pack(params)` runs it;
-`pack(; kwargs...)` builds one from keywords.
+`pack(; kwargs...)` builds one from keywords. `given` lists the keywords the caller set, in
+the order given. A restart from a `PackParams` checks those keywords (design §6).
 """
-Base.@kwdef struct PackParams
-    dimension::Int = 2
-    particles_count::Int = 256
-    particles_size_distribution::SizeDistribution = Bidisperse()
-    particles_diameters::Union{Nothing,Vector{Float64}} = nothing
-    contact::Any = Hookean()
-    friction::Any = nothing
-    mass::Any = EqualMass(1.0)
-    target::Any = Pressure(1e-4)
-    boundary::Any = Periodic()
-    initial_state::Any = Dilute()
-    protocol::Any = IsotropicCompression()
-    convergence::Any = RelativeForce()
-    pressure_tolerance::Float64 = 1e-4
-    steps_max::Int = 10^7
-    failure_action::Symbol = :warn
-    restart_packing::Any = nothing
-    restart_file::Any = nothing
-    algorithm::Any = FIRE()
-    timestep::Any = CollisionTime()
-    rattlers::Any = ContactCount()
-    seed::Int = 1
-    snapshots::Any = nothing
-    movie::Any = nothing
-    threads::Union{Int,Float64} = 1
+struct PackParams
+    dimension::Int
+    particles_count::Int
+    particles_size_distribution::SizeDistribution
+    particles_diameters::Union{Nothing,Vector{Float64}}
+    contact::Any
+    friction::Any
+    mass::Any
+    target::Any
+    boundary::Any
+    initial_state::Any
+    protocol::Any
+    convergence::Any
+    pressure_tolerance::Float64
+    steps_max::Int
+    failure_action::Symbol
+    restart_packing::Any
+    restart_file::Any
+    algorithm::Any
+    timestep::Any
+    rattlers::Any
+    seed::Int
+    snapshots::Any
+    movie::Any
+    threads::Union{Int,Float64}
+    given::Tuple{Vararg{Symbol}}
 end
+
+"The names of the settings of a `PackParams`: every field except `given`."
+const SETTING_NAMES = Tuple(name for name in fieldnames(PackParams) if name !== :given)
+
+function PackParams(; kwargs...)
+    names = keys(kwargs)
+    for name in names
+        name in SETTING_NAMES || throw(ArgumentError("unknown setting $(repr(name))"))
+    end
+    values = merge(PACK_PARAMS_DEFAULTS, NamedTuple(kwargs))
+    return PackParams(values..., Tuple(names))
+end
+
+"A copy of `p` with no keywords recorded, for settings read back from a file."
+settings_without_given(p::PackParams) =
+    PackParams((getfield(p, name) for name in SETTING_NAMES)..., ())
 
 """
     available_threads() -> Int

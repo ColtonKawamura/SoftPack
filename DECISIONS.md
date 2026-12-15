@@ -780,6 +780,11 @@ packing = pack(restart_packing = "packing.h5")  # continues where it stopped
   raises an error, because it would change the protocol halfway through and the
   packing would match neither setting. This includes `integrator`: a file written with
   one integrator is refused by a run that asks for another. **SoftPack choice.**
+- A `PackParams` records the keywords it was built with, in `given`, because a value set to
+  its default cannot otherwise be told from an unset one. A restart from a `PackParams` checks
+  those keywords as it checks keywords: a run-control setting is applied, and any other setting
+  raises an error, even at its default value. The record is not written to the file.
+  **SoftPack choice.**
 - A converged packing can be restarted too, for example with a tighter `convergence`
   tolerance. The test of §5 runs at step 0, so the same settings stop at once. The output
   records each restart (file and step).

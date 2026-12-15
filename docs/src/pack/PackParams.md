@@ -7,7 +7,9 @@ exists so a set of settings can be built once, inspected, reused, and passed to 
 
 `pack(params)` validates the settings and runs exactly like `pack(; kwargs...)` with the
 same keywords. The result's `packing.settings` is the `PackParams` of the run, and a
-restart compares its stored copy with the new keywords.
+restart compares its stored copy with the new keywords. A restart given as a `PackParams`
+checks the settings you set the same way: a run-control setting is applied, and any other
+setting raises an error, even when it is set to its default value.
 
 The constructor stores the settings; `pack(params)` validates them before the run, so an
 invalid setting raises an error at the call rather than after a minute of packing.

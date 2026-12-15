@@ -642,7 +642,7 @@ function block_serialization()
             original = random_packparams(rng)
             restored = SoftPack.params_from_dict(TOML.parse(SoftPack.settings_toml(original)))
             bad = String[]
-            for field in fieldnames(PackParams)
+            for field in SoftPack.SETTING_NAMES
                 same_setting(getfield(original, field), getfield(restored, field)) ||
                     push!(bad, string(field))
             end
