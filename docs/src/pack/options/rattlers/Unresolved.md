@@ -2,7 +2,7 @@
 
 *Up:* [`rattlers`](index.md)
 
-A contact whose normal force is below the run's convergence tolerance, times the mean
+A contact whose normal force is below the run's force tolerance, times the mean
 contact force, does not count as a contact [Agnolin2007]. The particle then needs two
 effective contacts and the removal cascades.
 
@@ -17,7 +17,11 @@ only by such contacts is not really held. Because the threshold follows the conv
 tolerance, a loose run removes more particles than a tight one, which is the honest
 behavior: a loose run cannot tell a weak contact from a resolved one.
 
-`floor = :tolerance` (the default) uses the convergence tolerance; a number overrides it.
+`floor = :tolerance` (the default) uses the force tolerance of the run's convergence test:
+the `tolerance` of `RelativeForce()`, and the `RelativeForce()` default $10^{-8}$ for
+`KineticEnergy()` and `RestartTest()`, whose own `tolerance` is a kinetic energy or absent.
+`LeidenAcceleration()` and a function of your own have no force tolerance, so with them
+give a number; a number always overrides it.
 
 ## Call
 

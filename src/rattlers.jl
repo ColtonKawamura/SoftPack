@@ -110,8 +110,22 @@ function find_rattlers(rule::RattlerRule, table::ContactTable, count::Int, setti
     return rattler
 end
 
-convergence_tolerance(settings) =
-    hasproperty(settings.convergence, :tolerance) ? settings.convergence.tolerance : 1e-8
+"""
+    convergence_tolerance(settings) -> Float64
+
+The floor of `Unresolved(floor = :tolerance)` relative to `<f>`: the force tolerance the
+run's convergence test applies ([`force_tolerance`](@ref), design §5, §9). It is not the
+test's `tolerance` field, which for `KineticEnergy` is a kinetic energy and for
+`LeidenAcceleration` an acceleration. `LeidenAcceleration` and a user function replace the
+force test, so they have no force tolerance and the rule needs an explicit floor.
+"""
+function convergence_tolerance(settings)
+    tolerance = force_tolerance(settings.convergence)
+    tolerance === nothing &&
+        throw(ArgumentError("Unresolved(floor = :tolerance) needs a convergence test with " *
+                            "a force tolerance; pass an explicit floor"))
+    return tolerance
+end
 
 """
     contact_number(table, rattlers) -> Float64

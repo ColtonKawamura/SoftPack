@@ -1532,6 +1532,11 @@ than the packing's force tolerance.
   smaller than the tolerance." Tying the floor to the packing's own tolerance
   (`floor = :tolerance`) is a **SoftPack choice**: the rule means "below the stopping
   rule's noise".
+- The tolerance is that of the force test the `convergence` option applies (§5):
+  `RelativeForce`'s `tolerance`, and `RelativeForce`'s default for `KineticEnergy` and
+  `RestartTest`, whose own `tolerance` is a kinetic energy or absent.
+  `LeidenAcceleration` and a user function replace the force test, so they have none:
+  with them `floor = :tolerance` is refused and the floor is given as a number.
 
 ## 10. Reproducibility
 

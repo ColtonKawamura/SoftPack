@@ -472,6 +472,43 @@ end
     @test SoftPack.contact_number(table, BitVector([false, true])) == 1.0
 end
 
+@testset "Unresolved(floor = :tolerance) uses the force tolerance the test applies (§5, §9)" begin
+    # Particles 1, 2 and 4 form a triangle at force 1; particle 3 hangs on two contacts at
+    # 1e-12, below the 1e-8 force test that RelativeForce, KineticEnergy and RestartTest
+    # all apply, so each of them makes particle 3 the one rattler.
+    table = SoftPack.ContactTable{2}()
+    for (i, j, f) in ((1, 2, 1.0), (1, 4, 1.0), (2, 4, 1.0), (1, 3, 1e-12), (2, 3, 1e-12))
+        push!(table.first, i); push!(table.second, j); push!(table.wall_id, 0)
+        push!(table.normals, SVector(1.0, 0.0)); push!(table.branches, SVector(0.5, 0.0))
+        push!(table.overlaps, 0.01); push!(table.normal_stiffnesses, 1.0)
+        push!(table.tangential_stiffnesses, 0.0); push!(table.normal_forces, f)
+        push!(table.tangential_forces, SVector(0.0, 0.0))
+        push!(table.levers_first, 0.5); push!(table.levers_second, 0.5)
+        push!(table.sliding, false)
+    end
+    # KineticEnergy's own tolerance is a kinetic energy, and RestartTest has none: the
+    # floor is RelativeForce's default, the force test both of them apply
+    for test in (RelativeForce(), KineticEnergy(tolerance = 2.5e-20), RestartTest())
+        settings = PackParams(convergence = test, rattlers = Unresolved())
+        @test SoftPack.validate(settings) === settings
+        @test SoftPack.effective_floor(Unresolved(), 1.0, settings) ==
+              SoftPack.REST_FORCE_TOLERANCE
+        @test findall(find_rattlers(Unresolved(), table, 4, settings)) == [3]
+    end
+    @test SoftPack.effective_floor(Unresolved(), 2.0,
+                                   PackParams(convergence = RelativeForce(tolerance = 1e-6))) == 2e-6
+    # LeidenAcceleration's tolerance is an acceleration and a user function has none: both
+    # replace the force test, so the rule needs an explicit floor with them
+    for test in (LeidenAcceleration(), state -> true)
+        @test_throws ArgumentError SoftPack.validate(PackParams(convergence = test,
+                                                                rattlers = Unresolved()))
+        @test_throws ArgumentError find_rattlers(Unresolved(), table, 4,
+                                                 PackParams(convergence = test))
+        explicit = PackParams(convergence = test, rattlers = Unresolved(floor = 1e-6))
+        @test SoftPack.validate(explicit) === explicit
+    end
+end
+
 @testset "pack() with every default (regression)" begin
     p = pack()
     @test p.converged && p.stop_reason === :converged

@@ -683,8 +683,10 @@ function validate(p::PackParams)
     p.restart_file === nothing || validate_interval(p.restart_file.every, "restart_file")
     0 <= p.seed <= typemax(Int) ||
         throw(ArgumentError("seed must lie between 0 and $(typemax(Int)), got $(p.seed)"))
+    # the force tolerance the test applies (design §5), not its `tolerance` field:
+    # KineticEnergy's is a kinetic energy, LeidenAcceleration's an acceleration
     if p.rattlers isa Unresolved && p.rattlers.floor === :tolerance &&
-       !hasproperty(p.convergence, :tolerance)
+       force_tolerance(p.convergence) === nothing
         throw(ArgumentError("Unresolved(floor = :tolerance) needs a convergence test with " *
                             "a force tolerance; pass an explicit floor"))
     end
