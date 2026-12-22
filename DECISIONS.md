@@ -2125,3 +2125,23 @@ the rattler counts (§9).
   stalled-run choice ($N = 512$, $P = 10^{-5}$: $0.00$ to $0.75$) are quoted with both
   populations on the page, not behind the sentence; no resolved periodic row has
   $\lambda_\text{min} > 0$ with $G < 0$, the paper's rule.
+
+## 18. Docs flow charts (December 2026)
+
+- **Decision.** The docs render mermaid flow charts client-side: `docs/make.jl` loads the
+  `mermaid@11` bundle from the CDN and `docs/src/assets/mermaid-init.js` runs mermaid over
+  the `.language-mermaid` blocks on load, so charts live in the pages as mermaid blocks
+  rather than drawn figures. **Why.** The charts are documentation of code paths and must
+  stay editable next to the code they describe. **Source.** `docs/make.jl`,
+  `docs/src/assets/mermaid-init.js`.
+- **Decision.** Inline code inside a node label keeps the label's color
+  (`#documenter .nodeLabel code, #documenter foreignObject code { color: inherit }` in
+  `custom.css`), scoped under `#documenter` to beat the theme's own code rule. **Why.** The
+  theme colors inline code for the page's own blocks; on dark themes that color is light,
+  and on the light node fills it made every function name in a label invisible. **Source.**
+  the built docs page, checked in a browser on both themes.
+- **Decision.** Algorithm charts are conceptual: every node names the function and says in
+  words what it does, with line numbers and thresholds left out. **Why.** The charts answer
+  "what does this step do", not "where is it". **Source.** `docs/src/benchmarks/shear-modulus.md`,
+  `docs/src/pack/options/algorithm/DampedDynamics/index.md`,
+  `docs/src/pack/options/algorithm/FIRE.md`.
