@@ -6,3 +6,12 @@
 .content table code {
     white-space: pre-wrap;
 }
+
+/* Mermaid node labels: the theme colors inline code for the page's own code
+   blocks; inside a figure the label's own color has to win, or the function
+   names vanish. */
+#documenter .nodeLabel code,
+#documenter foreignObject code {
+    color: inherit;
+    background: transparent;
+}
