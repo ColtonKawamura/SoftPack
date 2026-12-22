@@ -12,7 +12,10 @@ makedocs(;
         edit_link = "main",
         inventory_version = "dev",
         mathengine = Documenter.KaTeX(),
-        assets = ["assets/custom.css"],
+        assets = [
+            "assets/custom.css",
+            "assets/mermaid-init.js",
+        ],
     ),
     pages = [
         "Home" => "index.md",

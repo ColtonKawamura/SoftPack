@@ -49,6 +49,40 @@ pack(                                               # run the packing
 )                                                   # end of pack call
 ```
 
+## Flow
+
+Each compression trial shrinks the box and runs `minimize!()` until the convergence test holds; the pressure then decides whether the trial is accepted, rejected (the shrink factor halves) or the run stops. The `:uphill_max` exit belongs to FIRE alone.
+
+```mermaid
+flowchart TD
+    PK(["<code>pack()</code> → <code>compress!()</code><br>start: accepted state"]) --> S["shrink box and positions by 1 − ε<br>zero velocities"]
+    S --> RM["<code>run_minimization!()</code><br><code>algorithm = FIRE()</code>"]
+    RM --> FI["<code>minimize!()</code><br>FIRE: semi-implicit Euler step,<br>velocity mixed toward the force"]
+    FI --> ST["one step = one time step Δt<br>(FIRE adapts Δt)<br>update velocities and positions,<br>recompute forces"]
+    ST --> T{"convergence test passed?<br>default <code>RelativeForce()</code><br>or <code>LeidenAcceleration()</code>,<br><code>KineticEnergy()</code>, <code>RestartTest()</code>,<br>own function"}
+    T -- "No" --> B{"steps left in<br><code>steps_max</code>?"}
+    B -- "Yes" --> ST
+    B -- "No" --> SMAX[":steps_max<br>converged = false"]
+    T -- "Yes: settled" --> K{"P in band?<br>|P − P_target| ≤ 10⁻⁴ P_target"}
+    K -- "Yes" --> RT{"convergence isa<br><code>RestartTest()</code>?"}
+    RT -- "No" --> OK["converged = true<br>return the packing"]
+    RT -- "Yes" --> W{"<code>restart_watch!()</code><br>zero velocities, 2000-step watch:<br>kinetic energy and force<br>do not grow back?"}
+    W -- "Yes" --> OK
+    W -- "No" --> RF[":restart_test<br>converged = false"]
+    K -- "Below band" --> ACC["accept trial<br>this becomes the accepted state<br>ε unchanged"]
+    ACC --> S
+    K -- "Above band" --> REJ["reject trial<br>restore accepted state<br>halve the shrink factor: ε ← ε/2"]
+    REJ --> SMALL{"ε < 10⁻¹⁴ ?"}
+    SMALL -- "No" --> S
+    SMALL -- "Yes" --> SMIN[":strain_step_min<br>converged = false"]
+    FI -.-> UP[":uphill_max<br>2000 uphill steps in a row<br>converged = false"]
+
+    classDef success fill:#14532d,stroke:#4ade80,color:#ffffff
+    classDef failure fill:#7f1d1d,stroke:#f87171,color:#ffffff
+    class OK success
+    class SMAX,SMIN,RF,UP failure
+```
+
 ## Why it is the default
 
 FIRE therefore needs no tuning of its time step for a new packing, which is why it
