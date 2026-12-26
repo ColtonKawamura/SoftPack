@@ -5,169 +5,211 @@
 # ---------------------------------------------------------------------------
 
 """
-    dashpot_coefficients(damping, table, c, masses, moments, dimension) -> (gamma_n, gamma_t)
+    compute_dashpot_coefficients(damping_model, contacts_table, index_contact, masses,
+                                 moments_inertia, dimension) ->
+        (coefficient_dashpot_normal, coefficient_dashpot_tangential)
 
-The normal and tangential dashpot coefficients of contact `c`.
+The normal and tangential dashpot coefficients of contact `index_contact`.
 
 - `ContactDamping`: each direction is its fraction of its own critical value,
   `gamma_n = 2 zeta_n sqrt(k_n M_n)` and `gamma_t = 2 zeta_t sqrt(k_t M_t)`, with `M_n` the
   reduced mass of the pair (the particle's mass at a wall) and `M_t` the sliding mass that
-  includes the rotation (`tangential_mass = :with_rotation`) or `M_n` (`:pair`).
+  includes the rotation (`mass_tangential = :with_rotation`) or `M_n` (`:pair`).
 - `ViscousRate`: `gamma = M_n * rate` in both directions, the LAMMPS convention.
 """
-function dashpot_coefficients(damping::ContactDamping, table::ContactTable{D}, c::Int,
-                              masses, moments, dimension::Int) where {D}
-    i = table.first[c]
-    j = table.second[c]
-    mass_normal = j == 0 ? masses[i] : 1 / (1 / masses[i] + 1 / masses[j])
-    if j == 0
-        inverse_tangential = 1 / masses[i] + table.levers_first[c]^2 / moments[i]
+function compute_dashpot_coefficients(
+    damping_model::ContactDamping, contacts_table::ContactTable{Dimension},
+    index_contact::Int, masses, moments_inertia, dimension::Int) where {Dimension}
+    index_first = contacts_table.particles_first[index_contact]
+    index_second = contacts_table.particles_second[index_contact]
+    mass_normal = index_second == 0 ? masses[index_first] :
+                  1 / (1 / masses[index_first] + 1 / masses[index_second])
+    if index_second == 0
+        mass_tangential_inverse =
+            1 / masses[index_first] +
+            contacts_table.levers_first[index_contact]^2 / moments_inertia[index_first]
     else
-        inverse_tangential = 1 / masses[i] + 1 / masses[j] +
-                             table.levers_first[c]^2 / moments[i] +
-                             table.levers_second[c]^2 / moments[j]
+        mass_tangential_inverse =
+            1 / masses[index_first] + 1 / masses[index_second] +
+            contacts_table.levers_first[index_contact]^2 / moments_inertia[index_first] +
+            contacts_table.levers_second[index_contact]^2 / moments_inertia[index_second]
     end
-    mass_tangential = damping.tangential_mass === :pair ?
-        mass_normal : 1 / inverse_tangential
-    gamma_normal = 2 * damping.normal * sqrt(table.normal_stiffnesses[c] * mass_normal)
-    gamma_tangential = table.tangential_stiffnesses[c] > 0 ?
-        2 * damping.tangential *
-        sqrt(table.tangential_stiffnesses[c] * mass_tangential) : 0.0
-    return gamma_normal, gamma_tangential
+    mass_tangential = damping_model.mass_tangential === :pair ?
+        mass_normal : 1 / mass_tangential_inverse
+    coefficient_dashpot_normal =
+        2 * damping_model.ratio_damping_normal *
+        sqrt(contacts_table.stiffnesses_normal[index_contact] * mass_normal)
+    coefficient_dashpot_tangential =
+        contacts_table.stiffnesses_tangential[index_contact] > 0 ?
+        2 * damping_model.ratio_damping_tangential *
+        sqrt(contacts_table.stiffnesses_tangential[index_contact] * mass_tangential) :
+        0.0
+    return coefficient_dashpot_normal, coefficient_dashpot_tangential
 end
 
-function dashpot_coefficients(damping::ViscousRate, table::ContactTable{D}, c::Int,
-                              masses, moments, dimension::Int) where {D}
-    i = table.first[c]
-    j = table.second[c]
-    mass_normal = j == 0 ? masses[i] : 1 / (1 / masses[i] + 1 / masses[j])
-    gamma_normal = mass_normal * damping.normal
-    gamma_tangential = table.tangential_stiffnesses[c] > 0 ?
-        mass_normal * damping.tangential : 0.0
-    return gamma_normal, gamma_tangential
+function compute_dashpot_coefficients(
+    damping_model::ViscousRate, contacts_table::ContactTable{Dimension}, index_contact::Int,
+    masses, moments_inertia, dimension::Int) where {Dimension}
+    index_first = contacts_table.particles_first[index_contact]
+    index_second = contacts_table.particles_second[index_contact]
+    mass_normal = index_second == 0 ? masses[index_first] :
+                  1 / (1 / masses[index_first] + 1 / masses[index_second])
+    coefficient_dashpot_normal = mass_normal * damping_model.rate_damping_normal
+    coefficient_dashpot_tangential =
+        contacts_table.stiffnesses_tangential[index_contact] > 0 ?
+        mass_normal * damping_model.rate_damping_tangential :
+        0.0
+    return coefficient_dashpot_normal, coefficient_dashpot_tangential
 end
 
 """
-    contact_velocity(table, c, velocities, spins)
+    compute_velocity_contact(contacts_table, index_contact, velocities, spins)
 
 The relative velocity of the two contact points, `u_i - u_j`, with the lever arms of the
 table (the wall does not move).
 """
-@inline function contact_velocity(table::ContactTable{D}, c::Int, velocities, spins) where {D}
-    i = table.first[c]
-    j = table.second[c]
-    n = table.normals[c]
-    radius_first = -table.levers_first[c] * n
-    u = velocities[i] + spin_cross(spins[i], radius_first)
-    if j != 0
-        radius_second = table.levers_second[c] * n
-        u -= velocities[j] + spin_cross(spins[j], radius_second)
+@inline function compute_velocity_contact(contacts_table::ContactTable{Dimension},
+                                          index_contact::Int, velocities,
+                                          spins) where {Dimension}
+    index_first = contacts_table.particles_first[index_contact]
+    index_second = contacts_table.particles_second[index_contact]
+    normal = contacts_table.normals[index_contact]
+    vector_arm_first = -contacts_table.levers_first[index_contact] * normal
+    velocity_relative = velocities[index_first] +
+                        cross_spin_with_position(spins[index_first], vector_arm_first)
+    if index_second != 0
+        vector_arm_second = contacts_table.levers_second[index_contact] * normal
+        velocity_relative -= velocities[index_second] +
+                             cross_spin_with_position(spins[index_second],
+                                                      vector_arm_second)
     end
-    return u
+    return velocity_relative
 end
 
 """
-    add_contact_dashpots!(forces, torques, system, damping, velocities, spins)
+    add_contact_dashpots!(forces, torques, system, damping_model, velocities, spins)
 
-Add the contact dashpots of `damping` to `forces` and `torques`, evaluated on the given
-velocities and spins. `attractive = false` clips the normal dashpot so the total normal
-force never pulls, and a sliding contact has its tangential dashpot off (design §8).
+Add the contact dashpots of `damping_model` to `forces` and `torques`, evaluated on the
+given velocities and spins. `allow_attraction = false` clips the normal dashpot so the total
+normal force never pulls, and a sliding contact has its tangential dashpot off (design §8).
 """
-function add_contact_dashpots!(forces, torques, s::System{D,NR}, damping::DampingModel,
-                               velocities, spins) where {D,NR}
-    table = s.table
-    @inbounds for c in eachindex(table.first)
-        i = table.first[c]
-        j = table.second[c]
-        n = table.normals[c]
-        u = contact_velocity(table, c, velocities, spins)
-        normal_speed = dot_in_order(u, n)
-        tangential_speed = u - normal_speed * n
-        gamma_normal, gamma_tangential =
-            dashpot_coefficients(damping, table, c, s.masses, s.moments, D)
-        f_normal = -gamma_normal * normal_speed
-        if !damping.attractive && table.normal_forces[c] + f_normal < 0
-            f_normal = -table.normal_forces[c]
+function add_contact_dashpots!(
+    forces, torques, system::ParticleSystem{Dimension,RotationComponents},
+    damping_model::DampingModel, velocities, spins) where {Dimension,RotationComponents}
+    contacts_table = system.contacts_table
+    @inbounds for index_contact in eachindex(contacts_table.particles_first)
+        index_first = contacts_table.particles_first[index_contact]
+        index_second = contacts_table.particles_second[index_contact]
+        normal = contacts_table.normals[index_contact]
+        velocity_relative = compute_velocity_contact(contacts_table, index_contact,
+                                                     velocities, spins)
+        speed_normal = dot_in_order(velocity_relative, normal)
+        velocity_tangential = velocity_relative - speed_normal * normal
+        coefficient_dashpot_normal, coefficient_dashpot_tangential =
+            compute_dashpot_coefficients(damping_model, contacts_table, index_contact,
+                                         system.masses, system.moments_inertia, Dimension)
+        force_dashpot_normal = -coefficient_dashpot_normal * speed_normal
+        if !damping_model.allow_attraction &&
+           contacts_table.forces_normal[index_contact] + force_dashpot_normal < 0
+            force_dashpot_normal = -contacts_table.forces_normal[index_contact]
         end
-        f_tangential = (table.sliding[c] || gamma_tangential == 0) ?
-            zero(SVector{D,Float64}) : -gamma_tangential * tangential_speed
-        increment = f_normal * n + f_tangential
-        forces[i] += increment
-        torques[i] += position_cross(-table.levers_first[c] * n, f_tangential)
-        if j != 0
-            forces[j] -= increment
-            torques[j] += position_cross(table.levers_second[c] * n, -f_tangential)
+        force_dashpot_tangential = (contacts_table.is_sliding[index_contact] ||
+                                    coefficient_dashpot_tangential == 0) ?
+                                   zero(SVector{Dimension,Float64}) :
+                                   -coefficient_dashpot_tangential * velocity_tangential
+        force_dashpot = force_dashpot_normal * normal + force_dashpot_tangential
+        forces[index_first] += force_dashpot
+        torques[index_first] += cross_position_with_force(
+            -contacts_table.levers_first[index_contact] * normal, force_dashpot_tangential)
+        if index_second != 0
+            forces[index_second] -= force_dashpot
+            torques[index_second] += cross_position_with_force(
+                contacts_table.levers_second[index_contact] * normal,
+                -force_dashpot_tangential)
         end
     end
     return nothing
 end
 
 """
-    add_relative_velocity_dashpots!(forces, torques, system, damping, velocities, spins)
+    add_relative_velocity_dashpots!(forces, torques, system, damping_model, velocities,
+                                    spins)
 
 The `RelativeVelocityDamping` model: one dashpot `-gamma (v_i - v_j)` on the centers'
 relative velocity, with `gamma = M_n rate`. It applies no torque (design §8).
 """
-function add_relative_velocity_dashpots!(forces, torques, s::System{D}, damping::RelativeVelocityDamping,
-                                         velocities, spins) where {D}
-    table = s.table
-    @inbounds for c in eachindex(table.first)
-        i = table.first[c]
-        j = table.second[c]
-        # A wall is at rest, so a wall contact damps the particle's own velocity, as the other
-        # models and the implicit damping matrix do (DECISIONS, December 2026).
-        relative = j == 0 ? velocities[i] : velocities[i] - velocities[j]
-        mass_normal = j == 0 ? s.masses[i] : 1 / (1 / s.masses[i] + 1 / s.masses[j])
-        increment = -mass_normal * damping.rate * relative
-        if !damping.attractive
-            n = table.normals[c]
-            normal = dot_in_order(increment, n)
-            if table.normal_forces[c] + normal < 0
-                increment += (-table.normal_forces[c] - normal) * n
+function add_relative_velocity_dashpots!(forces, torques, system::ParticleSystem{Dimension},
+                                         damping_model::RelativeVelocityDamping, velocities,
+                                         spins) where {Dimension}
+    contacts_table = system.contacts_table
+    @inbounds for index_contact in eachindex(contacts_table.particles_first)
+        index_first = contacts_table.particles_first[index_contact]
+        index_second = contacts_table.particles_second[index_contact]
+        # A wall is at rest, so a wall contact damps the particle's own velocity, as the
+        # other models and the implicit damping matrix do (DECISIONS, December 2026).
+        velocity_relative = index_second == 0 ? velocities[index_first] :
+                            velocities[index_first] - velocities[index_second]
+        mass_normal = index_second == 0 ? system.masses[index_first] :
+                      1 / (1 / system.masses[index_first] + 1 / system.masses[index_second])
+        force_dashpot = -mass_normal * damping_model.rate_damping * velocity_relative
+        if !damping_model.allow_attraction
+            normal = contacts_table.normals[index_contact]
+            force_dashpot_normal = dot_in_order(force_dashpot, normal)
+            if contacts_table.forces_normal[index_contact] + force_dashpot_normal < 0
+                force_dashpot += (-contacts_table.forces_normal[index_contact] -
+                                  force_dashpot_normal) * normal
             end
         end
-        forces[i] += increment
-        j != 0 && (forces[j] -= increment)
+        forces[index_first] += force_dashpot
+        index_second != 0 && (forces[index_second] -= force_dashpot)
     end
     return nothing
 end
 
 """
-    add_drag!(forces, torques, system, drag, velocities, spins)
+    add_drag!(forces, torques, system, drag_model, velocities, spins)
 
 Stokes drag: `-velocity m v` on the translation and `-spin I omega` on the rotation
 (design §8).
 """
-function add_drag!(forces, torques, s::System{D}, drag::StokesDrag, velocities, spins) where {D}
-    @inbounds for i in eachindex(forces)
-        forces[i] += -drag.velocity * s.masses[i] * velocities[i]
-        torques[i] += -drag.spin * s.moments[i] * spins[i]
+function add_drag!(forces, torques, system::ParticleSystem{Dimension},
+                   drag_model::StokesDrag, velocities, spins) where {Dimension}
+    @inbounds for index_particle in eachindex(forces)
+        forces[index_particle] += -drag_model.rate_drag_velocity *
+                                  system.masses[index_particle] * velocities[index_particle]
+        torques[index_particle] += -drag_model.rate_drag_spin *
+                                   system.moments_inertia[index_particle] *
+                                   spins[index_particle]
     end
     return nothing
 end
 
 """
-    add_dissipation!(forces, torques, system, damping, drag, velocities, spins, drag_on)
+    add_dissipation!(forces, torques, system, damping_model, drag_model, velocities, spins,
+                     is_drag_on)
 
 Elastic forces are already in `forces`/`torques`; add every dissipative channel that is on.
 """
-function add_dissipation!(forces, torques, s::System, damping, drag, velocities, spins,
-                          drag_on::Bool)
-    if damping isa ContactDamping || damping isa ViscousRate
-        add_contact_dashpots!(forces, torques, s, damping, velocities, spins)
-    elseif damping isa RelativeVelocityDamping
-        add_relative_velocity_dashpots!(forces, torques, s, damping, velocities, spins)
+function add_dissipation!(forces, torques, system::ParticleSystem, damping_model,
+                          drag_model, velocities, spins, is_drag_on::Bool)
+    if damping_model isa ContactDamping || damping_model isa ViscousRate
+        add_contact_dashpots!(forces, torques, system, damping_model, velocities, spins)
+    elseif damping_model isa RelativeVelocityDamping
+        add_relative_velocity_dashpots!(forces, torques, system, damping_model, velocities,
+                                        spins)
     end
-    drag_on && drag !== nothing && add_drag!(forces, torques, s, drag, velocities, spins)
+    is_drag_on && drag_model !== nothing &&
+        add_drag!(forces, torques, system, drag_model, velocities, spins)
     return nothing
 end
 
 # --- The damping matrix of the centered velocity Verlet (§8, "Integrator") ---
 
-@inline dof_base(i::Int, per_particle::Int) = (i - 1) * per_particle
+@inline compute_particle_offset(index_particle::Int, components_number_per_particle::Int) =
+    (index_particle - 1) * components_number_per_particle
 
 """
-    damping_matrix(system, damping, drag, dimension, drag_on)
+    build_damping_matrix(system, damping_model, drag_model, is_drag_on)
 
 The matrix `Gamma` of the centered velocity Verlet's solve,
 `(M + dt/2 Gamma) v = M v_half + dt/2 F`. Each contact contributes
@@ -175,121 +217,151 @@ The matrix `Gamma` of the centered velocity Verlet's solve,
 contact point's relative velocity with respect to the degrees of freedom; the drag adds
 `a_v M` on translations and `a_s I` on rotations (design §8).
 """
-function damping_matrix(s::System{D,NR}, damping, drag, drag_on::Bool) where {D,NR}
-    per_particle = D + NR
-    count = length(s.positions)
-    size_dof = per_particle * count
-    rows = Int[]
-    columns = Int[]
-    values = Float64[]
-    zero_radius = zero(SVector{D,Float64})
-    @inbounds for c in eachindex(s.table.first)
-        i = s.table.first[c]
-        j = s.table.second[c]
-        n = s.table.normals[c]
-        gamma_normal = 0.0
-        gamma_tangential = 0.0
-        rotating = true
-        if damping isa ContactDamping || damping isa ViscousRate
-            gamma_normal, gamma_tangential =
-                dashpot_coefficients(damping, s.table, c, s.masses, s.moments, D)
-            s.table.sliding[c] && (gamma_tangential = 0.0)
-        elseif damping isa RelativeVelocityDamping
-            mass_normal = j == 0 ? s.masses[i] :
-                1 / (1 / s.masses[i] + 1 / s.masses[j])
-            gamma_normal = mass_normal * damping.rate
-            gamma_tangential = gamma_normal
-            rotating = false                          # no torque from this model
+function build_damping_matrix(system::ParticleSystem{Dimension,RotationComponents},
+                              damping_model, drag_model,
+                              is_drag_on::Bool) where {Dimension,RotationComponents}
+    components_number_per_particle = Dimension + RotationComponents
+    particles_number = length(system.positions)
+    components_number = components_number_per_particle * particles_number
+    indices_row = Int[]
+    indices_column = Int[]
+    matrix_values = Float64[]
+    vector_arm_zero = zero(SVector{Dimension,Float64})
+    @inbounds for index_contact in eachindex(system.contacts_table.particles_first)
+        index_first = system.contacts_table.particles_first[index_contact]
+        index_second = system.contacts_table.particles_second[index_contact]
+        normal = system.contacts_table.normals[index_contact]
+        coefficient_dashpot_normal = 0.0
+        coefficient_dashpot_tangential = 0.0
+        is_torque_applied = true
+        if damping_model isa ContactDamping || damping_model isa ViscousRate
+            coefficient_dashpot_normal, coefficient_dashpot_tangential =
+                compute_dashpot_coefficients(damping_model, system.contacts_table,
+                                             index_contact, system.masses,
+                                             system.moments_inertia, Dimension)
+            system.contacts_table.is_sliding[index_contact] &&
+                (coefficient_dashpot_tangential = 0.0)
+        elseif damping_model isa RelativeVelocityDamping
+            mass_normal = index_second == 0 ? system.masses[index_first] :
+                1 / (1 / system.masses[index_first] + 1 / system.masses[index_second])
+            coefficient_dashpot_normal = mass_normal * damping_model.rate_damping
+            coefficient_dashpot_tangential = coefficient_dashpot_normal
+            is_torque_applied = false                          # no torque from this model
         end
-        (gamma_normal == 0 && gamma_tangential == 0) && continue
-        radius_first = rotating ? -s.table.levers_first[c] * n : zero_radius
-        radius_second = rotating && j != 0 ? s.table.levers_second[c] * n : zero_radius
-        dofs = j == 0 ? collect(dof_base(i, per_particle) .+ (1:per_particle)) :
-            vcat(collect(dof_base(i, per_particle) .+ (1:per_particle)),
-                 collect(dof_base(j, per_particle) .+ (1:per_particle)))
-        local_size = length(dofs)
-        pair = j != 0
-        accumulate = (direction, gamma) -> begin
-            gamma == 0 && return nothing
-            gradient = contact_gradient(dofs, direction, radius_first, radius_second,
-                                        NR, pair)
-            for a in 1:local_size
-                gradient[a] == 0 && continue
-                for b in 1:local_size
-                    value = gamma * gradient[a] * gradient[b]
-                    value == 0 && continue
-                    push!(rows, dofs[a])
-                    push!(columns, dofs[b])
-                    push!(values, value)
+        (coefficient_dashpot_normal == 0 && coefficient_dashpot_tangential == 0) && continue
+        vector_arm_first = is_torque_applied ?
+                           -system.contacts_table.levers_first[index_contact] * normal :
+                           vector_arm_zero
+        vector_arm_second = is_torque_applied && index_second != 0 ?
+                            system.contacts_table.levers_second[index_contact] * normal :
+                            vector_arm_zero
+        indices_component = index_second == 0 ?
+            collect(compute_particle_offset(index_first, components_number_per_particle) .+
+                    (1:components_number_per_particle)) :
+            vcat(collect(compute_particle_offset(index_first,
+                                                 components_number_per_particle) .+
+                         (1:components_number_per_particle)),
+                 collect(compute_particle_offset(index_second,
+                                                 components_number_per_particle) .+
+                         (1:components_number_per_particle)))
+        contact_components_number = length(indices_component)
+        is_pair = index_second != 0
+        add_gradient_product = (direction, coefficient_dashpot) -> begin
+            coefficient_dashpot == 0 && return nothing
+            gradient = compute_gradient_contact(indices_component, direction,
+                                                vector_arm_first, vector_arm_second,
+                                                RotationComponents, is_pair)
+            for index_row in 1:contact_components_number
+                gradient[index_row] == 0 && continue
+                for index_column in 1:contact_components_number
+                    matrix_value =
+                        coefficient_dashpot * gradient[index_row] * gradient[index_column]
+                    matrix_value == 0 && continue
+                    push!(indices_row, indices_component[index_row])
+                    push!(indices_column, indices_component[index_column])
+                    push!(matrix_values, matrix_value)
                 end
             end
             return nothing
         end
-        accumulate(n, gamma_normal)
-        for t in tangent_basis(n)
-            accumulate(t, gamma_tangential)
+        add_gradient_product(normal, coefficient_dashpot_normal)
+        for tangent in build_tangent_basis(normal)
+            add_gradient_product(tangent, coefficient_dashpot_tangential)
         end
     end
-    if drag_on && drag !== nothing
-        for i in 1:count
-            base = dof_base(i, per_particle)
-            for a in 1:D
-                push!(rows, base + a); push!(columns, base + a)
-                push!(values, drag.velocity * s.masses[i])
+    if is_drag_on && drag_model !== nothing
+        for index_first in 1:particles_number
+            particle_offset = compute_particle_offset(index_first,
+                                                      components_number_per_particle)
+            for index_row in 1:Dimension
+                push!(indices_row, particle_offset + index_row)
+                push!(indices_column, particle_offset + index_row)
+                push!(matrix_values,
+                      drag_model.rate_drag_velocity * system.masses[index_first])
             end
-            for a in 1:NR
-                push!(rows, base + D + a); push!(columns, base + D + a)
-                push!(values, drag.spin * s.moments[i])
+            for index_row in 1:RotationComponents
+                push!(indices_row, particle_offset + Dimension + index_row)
+                push!(indices_column, particle_offset + Dimension + index_row)
+                push!(matrix_values,
+                      drag_model.rate_drag_spin * system.moments_inertia[index_first])
             end
         end
     end
-    return sparse(rows, columns, values, size_dof, size_dof)
+    return sparse(indices_row, indices_column, matrix_values, components_number,
+                  components_number)
 end
 
 """
-    tangent_basis(n)
+    build_tangent_basis(normal)
 
 One unit tangent in 2D, two orthonormal tangents in 3D.
 """
-function tangent_basis(n::SVector{2,Float64})
-    return (tangent(n),)
+function build_tangent_basis(normal::SVector{2,Float64})
+    return (compute_tangent(normal),)
 end
 
-function tangent_basis(n::SVector{3,Float64})
-    t1 = tangent(n)
-    t2 = SVector(n[2] * t1[3] - n[3] * t1[2],
-                 n[3] * t1[1] - n[1] * t1[3],
-                 n[1] * t1[2] - n[2] * t1[1])
-    return (t1, t2)
+function build_tangent_basis(normal::SVector{3,Float64})
+    tangent_first = compute_tangent(normal)
+    tangent_second = SVector(normal[2] * tangent_first[3] - normal[3] * tangent_first[2],
+                             normal[3] * tangent_first[1] - normal[1] * tangent_first[3],
+                             normal[1] * tangent_first[2] - normal[2] * tangent_first[1])
+    return (tangent_first, tangent_second)
 end
 
 """
-    contact_gradient(dofs, direction, radius_first, radius_second, D, NR, pair)
+    compute_gradient_contact(indices_component, direction, vector_arm_first,
+                             vector_arm_second, RotationComponents, is_pair)
 
 The gradient of the contact point's relative velocity along `direction` with respect to
-the local degrees of freedom `[v_i, omega_i]` (and `[v_j, omega_j]` when `pair`): the
+the local degrees of freedom `[v_i, omega_i]` (and `[v_j, omega_j]` when `is_pair`): the
 direction on each translation, and `(omega x r) . direction` on each rotation.
 """
-function contact_gradient(dofs, direction::SVector{D,Float64},
-                          radius_first::SVector{D,Float64},
-                          radius_second::SVector{D,Float64}, NR::Int,
-                          pair::Bool) where {D}
-    gradient = zeros(length(dofs))
-    @inbounds for a in 1:D
-        gradient[a] = direction[a]
+function compute_gradient_contact(indices_component, direction::SVector{Dimension,Float64},
+                                  vector_arm_first::SVector{Dimension,Float64},
+                                  vector_arm_second::SVector{Dimension,Float64},
+                                  RotationComponents::Int, is_pair::Bool) where {Dimension}
+    gradient = zeros(length(indices_component))
+    @inbounds for index_axis in 1:Dimension
+        gradient[index_axis] = direction[index_axis]
     end
-    @inbounds for k in 1:NR
-        unit = SVector{NR,Float64}(ntuple(b -> b == k ? 1.0 : 0.0, Val(NR)))
-        gradient[D + k] = dot_in_order(spin_cross(unit, radius_first), direction)
+    @inbounds for index_rotation in 1:RotationComponents
+        spin_unit = SVector{RotationComponents,Float64}(
+            ntuple(index_component -> index_component == index_rotation ? 1.0 : 0.0,
+                   Val(RotationComponents)))
+        gradient[Dimension + index_rotation] =
+            dot_in_order(cross_spin_with_position(spin_unit, vector_arm_first), direction)
     end
-    if pair
-        @inbounds for a in 1:D
-            gradient[D + NR + a] = -direction[a]
+    if is_pair
+        @inbounds for index_axis in 1:Dimension
+            gradient[Dimension + RotationComponents + index_axis] = -direction[index_axis]
         end
-        @inbounds for k in 1:NR
-            unit = SVector{NR,Float64}(ntuple(b -> b == k ? 1.0 : 0.0, Val(NR)))
-            gradient[D + NR + D + k] =
-                -dot_in_order(spin_cross(unit, radius_second), direction)
+        @inbounds for index_rotation in 1:RotationComponents
+            spin_unit = SVector{RotationComponents,Float64}(
+                ntuple(index_component -> index_component == index_rotation ? 1.0 : 0.0,
+                       Val(RotationComponents)))
+            gradient[Dimension + RotationComponents + Dimension + index_rotation] =
+                -dot_in_order(cross_spin_with_position(spin_unit, vector_arm_second),
+                              direction)
         end
     end
     return gradient

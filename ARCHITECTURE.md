@@ -7,25 +7,27 @@ header in `src/` names the section (`§N`) that governs it. Section numbers are 
 ## What `pack()` does
 
 ```
-pack(; kwargs...)                              pack.jl
-  PackParams(kwargs), validate                 settings.jl
-  restart_packing given?  ->  restart_pack     pack.jl, restart.jl
-      reads the file, lets only the run-control keywords change, continues compress!
+pack(; keywords...)                            pack.jl
+  PackParameters(; keywords...), validate      settings.jl
+  restart_packing given?  ->  resume_packing   pack.jl, restart.jl
+      reads the file, lets only the run-control keywords change,
+      continues compress_to_target!
   draw diameters, reference scales, masses     particles.jl
-  place_dilute: random non-touching start      initial_state.jl, box.jl
-  timestep_start                               timestep.jl
-  System (positions, state, force model)       contacts.jl, neighbors.jl
+  place_particles_dilute: random start         initial_state.jl, box.jl
+  compute_timestep_start                       timestep.jl
+  ParticleSystem (positions, state, forces)    contacts.jl, neighbors.jl
   RunControl (step counter, schedules)         control.jl
-  compress!                                    compression.jl
+  compress_to_target!                          compression.jl
     loop:  shrink the box by the strain from the last accepted state
-           run_minimization!  ->  FIRE minimize!             fire.jl
-                              or  DampedDynamics relax!      damped.jl, damping.jl
-             every step:  evaluate_forces!                   contacts.jl
-                          converged_now                      convergence.jl
+           run_minimization!
+             FIRE            minimize_energy!  fire.jl
+             DampedDynamics  relax_damped!     damped.jl, damping.jl
+             every step:     evaluate_forces!  contacts.jl
+                             is_system_converged  convergence.jl
            pressure in the band      -> done
            pressure below the target -> accept, compress again
            pressure above the target -> reject, halve the strain
-           checkpoint!: restart file when its schedule is due   control.jl
+           write_checkpoint!: restart file when its schedule is due   control.jl
   finish_packing                               pack.jl
     find_rattlers                              rattlers.jl
     Packing                                    packing.jl
@@ -42,26 +44,26 @@ A run that stops short (step budget, strain step too small, target out of reach)
 
 | File | § | Owns |
 |---|---|---|
-| `settings.jl` | 0, 1 | every setting type (`ContactLaw`, `FrictionModel`, `Algorithm`, ...), `PackParams` (its defaults, and `given`, the keywords the caller set), `validate_*`, `not_implemented` |
+| `settings.jl` | 0, 1 | every setting type (`ContactLaw`, `FrictionModel`, `Algorithm`, ...), `PackParameters` (its defaults, and `keywords_given`, the keywords the caller set), `validate_*`, `throw_not_implemented` |
 | `particles.jl` | 3, 4 | diameters, reference scales, masses, moments of inertia |
 | `box.jl` | 2 | periodic square or cube box, rotation and vector helpers, `sum_in_order` |
 | `neighbors.jl` | 7 | Verlet list on a cell grid; carries the contact history (tangential spring, sliding flag) |
-| `contacts.jl` | 7 | `System` (all particle state), the force model, `ContactTable`, `evaluate_forces!`, `contact_pressure`, the threaded pair loop |
-| `initial_state.jl` | 2 | `place_dilute`, random sequential addition |
+| `contacts.jl` | 7 | `ParticleSystem` (all particle state), the force model, `ContactTable`, `evaluate_forces!`, `compute_pressure_contact`, the threaded pair loop |
+| `initial_state.jl` | 2 | `place_particles_dilute`, random sequential addition |
 | `timestep.jl` | 12 | starting time step, stability check |
-| `convergence.jl` | 5 | `RunState`, `ConvergenceContext`, one `converged_now` method per test |
-| `control.jl` | 2, 6, 11 | `RunControl`, `CompressionState` (what a restart needs), recording schedules, `checkpoint!` |
+| `convergence.jl` | 5 | `RunState`, `ConvergenceContext`, one `is_system_converged` method per test |
+| `control.jl` | 2, 6, 11 | `RunControl`, `CompressionState` (what a restart needs), recording schedules, `write_checkpoint!` |
 | `damping.jl` | 8 | dashpot coefficients, Stokes drag, the damping matrix |
 | `fire.jl` | 14 | FIRE 2.0, one minimization at a fixed box |
 | `damped.jl` | 8 | `DampedDynamics`, the three integrators |
-| `compression.jl` | 2 | `compress!`, the outer loop to the target pressure |
+| `compression.jl` | 2 | `compress_to_target!`, the outer loop to the target pressure |
 | `packing.jl` | 11 | `Packing`, the value `pack()` returns, and `PackingError` |
-| `rattlers.jl` | 9 | `find_rattlers`, `contact_number` |
+| `rattlers.jl` | 9 | `find_rattlers`, `contacts_number_per_particle` |
 | `restart.jl` | 6 | the HDF5 restart file, `write_state` and `read_state`, the settings round trip |
 | `output.jl` | 11 | `write_packing` (HDF5 or CSV), `write_lammps` |
 | `movie.jl` | 11 | PPM frames, the colors of a frame, the rotation marker, `rings`, ffmpeg |
-| `plot.jl` | 11 | figures as SVG: `figure`, `axis!`, `lines!`, `scatter!`, `band!`, `text!`, `arrow!`, `threshold!`, `legend!`, `save`, `text_width`, and the label typesetter |
-| `pack.jl` | 1, 2, 6 | `pack`, `restart_pack`, `finish_packing`, `softpack_commit`, `design_revision` |
+| `plot.jl` | 11 | figures as SVG: `figure`, `axis!`, `lines!`, `scatter!`, `band!`, `text!`, `arrow!`, `threshold!`, `legend!`, `save`, `estimate_text_width`, and the label typesetter |
+| `pack.jl` | 1, 2, 6 | `pack`, `resume_packing`, `finish_packing`, `read_softpack_commit`, `read_design_revision` |
 
 ## Rules the code keeps
 
@@ -86,7 +88,7 @@ A run that stops short (step budget, strain step too small, target out of reach)
 A setting is more than its type. Touch every place that applies:
 
 1. `DECISIONS.md`: the call, the default, the reason and the source (§0 first).
-2. `settings.jl`: the type and its `validate_*`; `not_implemented` for values refused.
+2. `settings.jl`: the type and its `validate_*`; `throw_not_implemented` for values refused.
 3. The file that uses it (the table above says which).
 4. `restart.jl`: the `*_dict` and `*_from_dict` pair for its kind of setting, so it
    survives a restart. The test "every serializable setting survives the restart round
@@ -105,8 +107,8 @@ A setting is more than its type. Touch every place that applies:
   and the scorecard; `force_network.jl` draws the force-network triptych),
   `cross_code.jl` checks the forces against LAMMPS, and `shear_modulus.jl` attaches the
   shear-stability test of Dagois-Bohy et al. (2012) to every packing of the factorial
-  grid through its `OBSERVER` hook (`factorial_grid.jl` holds the settings both scripts
-  share; `shear_modulus_analyze.jl` makes its figures and tables).
+  grid through its `ATTEMPT_OBSERVER` hook (`factorial_grid.jl` holds the settings both
+  scripts share; `shear_modulus_analyze.jl` makes its figures and tables).
 - `docs/figures/`: one run script, one CSV and one figure script for every plot on the
   site. `julia --project=. docs/figures/fig_<name>.jl` redraws a figure from its committed
   CSV; `julia --project=. docs/figures/runs/<name>.jl` remeasures that CSV with a real

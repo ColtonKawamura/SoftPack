@@ -2,7 +2,7 @@
 
 *Up:* [`target`](index.md)
 
-Run the compression until the measured pressure reaches `pressure` [Agnolin2007]. The
+Run the compression until the measured pressure reaches `pressure_target` [Agnolin2007]. The
 pressure of a configuration is
 
 $$P = \frac{1}{D V}\left(\sum_\text{pairs} f_n \, l + \sum_\text{walls} f_n \, h\right),$$
@@ -11,7 +11,7 @@ with $l$ the branch vector of a pair contact, $h$ the distance from a particle's
 the wall it touches, $V = L^D$ the box volume and $D$ the dimension. The sum runs in index
 order, so the same configuration always gives the same pressure to the last bit.
 
-The run accepts a compression step when $|P - P_\text{target}| \le$ `pressure_tolerance`
+The run accepts a compression step when $|P - P_\text{target}| \le$ `tolerance_pressure`
 times $P_\text{target}$; the default tolerance is $10^{-4}$, so the pressure lands within
 one part in ten thousand.
 
@@ -41,11 +41,9 @@ pack(                        # run the packing
 This is the same as calling:
 
 ```julia
-pack(                     # run the packing
-    target = Pressure(    # compress to this pressure
-        pressure = 1e-4,  # target pressure, in reduced units
-    )                     # end of Pressure call
-)                         # end of pack call
+pack(                    # run the packing
+    target = Pressure()  # compress to the default pressure, 1e-4
+)                        # end of pack call
 ```
 
 ## Why it is the default
@@ -57,21 +55,19 @@ still cheap to reach: the default run takes 0.8 s on the Mac this audit ran on (
 
 | Option | Default | Meaning |
 |:---|:---|:---|
-| `pressure` | `1e-4` | the target pressure, in reduced units |
+| `pressure_target` | `1e-4` | the target pressure, in reduced units |
 
-Both `Pressure()` and `Pressure(1e-3)` work.
+The value is given by position: `Pressure()` or `Pressure(1e-3)`.
 
 ## Parameter combinations
 
 ```julia
-pack(                     # run the packing
-    target = Pressure(    # a lower target pressure
-        pressure = 1e-5,  # one decade lower
-    )                     # end of Pressure call
-)                         # end of pack call
+pack(                        # run the packing
+    target = Pressure(1e-5)  # a target pressure one decade lower
+)                            # end of pack call
 ```
 
-- `pressure = 1e-5` — one decade closer to jamming: $\varphi$ falls from 0.8383 to 0.8380, and the coordination excess over isostatic from 0.0325 to 0.0027.
+- `Pressure(1e-5)` — one decade closer to jamming: $\varphi$ falls from 0.8383 to 0.8380, and the coordination excess over isostatic from 0.0325 to 0.0027.
 - The run costs more, because the last decade of pressure is where most of the steps go.
 
 ## Example
@@ -81,7 +77,7 @@ using SoftPack                # load the package
 
 packing = pack(               # run the packing
     target = Pressure(1e-4),  # compress until the contact pressure is 1e-4
-    particles_count = 256,    # number of particles
+    particles_number = 256,   # number of particles
     seed = 1,                 # fixed random seed
 )                             # end of pack call
 packing.pressure              # final contact pressure

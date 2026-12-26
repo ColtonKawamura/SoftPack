@@ -29,44 +29,44 @@ pack(                   # run the packing
 This is the same as calling:
 
 ```julia
-pack(                                               # run the packing
-    algorithm = FIRE(                               # FIRE minimization (default)
-        timestep_max       = 10.0,                  # largest step, in multiples
-        timestep_min       = 0.02,                  # smallest step allowed
-        delay              = 20,                    # downhill steps before growth
-        timestep_grow      = 1.1,                   # growth factor per downhill step
-        timestep_shrink    = 0.5,                   # cut factor per uphill step
-        mixing_coefficient = 0.25,                  # starting mixing weight alpha
-        mixing_shrink      = 0.99,                  # alpha factor per downhill step
-        uphill_max         = 2000,                  # uphill steps tolerated
-        inertia_correction = true,                  # half step back uphill
-        delay_initial      = true,                  # delay on the first trial
-        integrator         = :semi_implicit_euler,  # the only scheme FIRE has
-        displacement_max   = 0.1,                   # largest step displacement
-        damping            = nothing,               # no contact dashpots
-        drag               = nothing,               # no Stokes drag
-    )                                               # end of FIRE call
-)                                                   # end of pack call
+pack(                                                    # run the packing
+    algorithm = FIRE(                                    # FIRE minimization (default)
+        timestep_max            = 10.0,                  # largest step, in multiples
+        timestep_min            = 0.02,                  # smallest step allowed
+        steps_number_delay      = 20,                    # downhill steps before growth
+        factor_timestep_grow    = 1.1,                   # growth factor per downhill step
+        factor_timestep_shrink  = 0.5,                   # cut factor per uphill step
+        coefficient_mixing      = 0.25,                  # starting mixing weight alpha
+        factor_mixing_shrink    = 0.99,                  # alpha factor per downhill step
+        uphill_steps_number_max = 2000,                  # uphill steps tolerated
+        use_inertia_correction  = true,                  # half step back uphill
+        use_initial_delay       = true,                  # delay on the first trial
+        integrator              = :semi_implicit_euler,  # the only scheme FIRE has
+        displacement_max        = 0.1,                   # largest step displacement
+        damping_model           = nothing,               # no contact dashpots
+        drag_model              = nothing,               # no Stokes drag
+    )                                                    # end of FIRE call
+)                                                        # end of pack call
 ```
 
 ## Flow
 
-Each compression trial shrinks the box and runs `minimize!()` until the convergence test holds; the pressure then decides whether the trial is accepted, rejected (the shrink factor halves) or the run stops. The `:uphill_max` exit belongs to FIRE alone.
+Each compression trial shrinks the box and runs `minimize_energy!()` until the convergence test holds; the pressure then decides whether the trial is accepted, rejected (the shrink factor halves) or the run stops. The `:uphill_steps_number_max` exit belongs to FIRE alone.
 
 ```mermaid
 flowchart TD
-    PK(["<code>pack()</code> → <code>compress!()</code><br>start: accepted state"]) --> S["shrink box and positions by 1 − ε<br>zero velocities"]
+    PK(["<code>pack()</code> → <code>compress_to_target!()</code><br>start: accepted state"]) --> S["shrink box and positions by 1 − ε<br>zero velocities"]
     S --> RM["<code>run_minimization!()</code><br><code>algorithm = FIRE()</code>"]
-    RM --> FI["<code>minimize!()</code><br>FIRE: semi-implicit Euler step,<br>velocity mixed toward the force"]
+    RM --> FI["<code>minimize_energy!()</code><br>FIRE: semi-implicit Euler step,<br>velocity mixed toward the force"]
     FI --> ST["one step = one time step Δt<br>(FIRE adapts Δt)<br>update velocities and positions,<br>recompute forces"]
     ST --> T{"convergence test passed?<br>default <code>RelativeForce()</code><br>or <code>LeidenAcceleration()</code>,<br><code>KineticEnergy()</code>, <code>RestartTest()</code>,<br>own function"}
-    T -- "No" --> B{"steps left in<br><code>steps_max</code>?"}
+    T -- "No" --> B{"steps left in<br><code>steps_number_max</code>?"}
     B -- "Yes" --> ST
-    B -- "No" --> SMAX[":steps_max<br>converged = false"]
+    B -- "No" --> SMAX[":steps_number_max<br>converged = false"]
     T -- "Yes: settled" --> K{"P in band?<br>|P − P_target| ≤ 10⁻⁴ P_target"}
-    K -- "Yes" --> RT{"convergence isa<br><code>RestartTest()</code>?"}
+    K -- "Yes" --> RT{"convergence_criteria isa<br><code>RestartTest()</code>?"}
     RT -- "No" --> OK["converged = true<br>return the packing"]
-    RT -- "Yes" --> W{"<code>restart_watch!()</code><br>zero velocities, 2000-step watch:<br>kinetic energy and force<br>do not grow back?"}
+    RT -- "Yes" --> W{"<code>run_restart_test!()</code><br>zero velocities, 2000-step watch:<br>kinetic energy and force<br>do not grow back?"}
     W -- "Yes" --> OK
     W -- "No" --> RF[":restart_test<br>converged = false"]
     K -- "Below band" --> ACC["accept trial<br>this becomes the accepted state<br>ε unchanged"]
@@ -75,7 +75,7 @@ flowchart TD
     REJ --> SMALL{"ε < 10⁻¹⁴ ?"}
     SMALL -- "No" --> S
     SMALL -- "Yes" --> SMIN[":strain_step_min<br>converged = false"]
-    FI -.-> UP[":uphill_max<br>2000 uphill steps in a row<br>converged = false"]
+    FI -.-> UP[":uphill_steps_number_max<br>2000 uphill steps in a row<br>converged = false"]
 
     classDef success fill:#14532d,stroke:#4ade80,color:#ffffff
     classDef failure fill:#7f1d1d,stroke:#f87171,color:#ffffff
@@ -89,25 +89,25 @@ FIRE therefore needs no tuning of its time step for a new packing, which is why 
 is the default.
 
 The first ten parameters are the standard FIRE 2.0 scheme, with the LAMMPS values;
-`integrator`, `displacement_max`, `damping` and `drag` are SoftPack additions. You
+`integrator`, `displacement_max`, `damping_model` and `drag_model` are SoftPack additions. You
 rarely need to touch them.
 
 | Option | Default | Meaning |
 |:---|:---|:---|
 | `timestep_max` | `10.0` | upper bound of the adaptive step, in multiples of the starting step |
 | `timestep_min` | `0.02` | lower bound; a run that reaches it is stuck |
-| `delay` | `20` | steps of downhill before the step is allowed to grow |
-| `timestep_grow` | `1.1` | factor applied to the step on a downhill step |
-| `timestep_shrink` | `0.5` | factor applied on an uphill step |
-| `mixing_coefficient` | `0.25` | the starting $\alpha$ |
-| `mixing_shrink` | `0.99` | factor applied to $\alpha$ on each downhill step |
-| `uphill_max` | `2000` | uphill steps tolerated before the run stops with `:uphill_max` |
-| `inertia_correction` | `true` | whether an uphill move steps back half a step (LAMMPS `halfstepback`) |
-| `delay_initial` | `true` | whether the first `delay` steps are taken before growth |
+| `steps_number_delay` | `20` | steps of downhill before the step is allowed to grow |
+| `factor_timestep_grow` | `1.1` | factor applied to the step on a downhill step |
+| `factor_timestep_shrink` | `0.5` | factor applied on an uphill step |
+| `coefficient_mixing` | `0.25` | the starting $\alpha$ |
+| `factor_mixing_shrink` | `0.99` | factor applied to $\alpha$ on each downhill step |
+| `uphill_steps_number_max` | `2000` | uphill steps tolerated before the run stops with `:uphill_steps_number_max` |
+| `use_inertia_correction` | `true` | whether an uphill move steps back half a step (LAMMPS `halfstepback`) |
+| `use_initial_delay` | `true` | whether the first `steps_number_delay` steps are taken before growth |
 | `integrator` | `:semi_implicit_euler` | the only integrator FIRE implements |
 | `displacement_max` | `0.1` | the largest step displacement, in reference diameters |
-| `damping` | `nothing` | optional contact dashpots, see [damping](DampedDynamics/damping/index.md) |
-| `drag` | `nothing` | optional Stokes drag, see [drag](DampedDynamics/drag/index.md) |
+| `damping_model` | `nothing` | optional contact dashpots, see [damping_model](DampedDynamics/damping_model/index.md) |
+| `drag_model` | `nothing` | optional Stokes drag, see [drag_model](DampedDynamics/drag_model/index.md) |
 
 ## Checks
 
@@ -118,46 +118,46 @@ forces alone, so a dashpot or drag cannot steer the minimization. With equal mas
 rotation this reduces to the unweighted rule, bit for bit.
 
 FIRE validates its own parameters at the call: `timestep_min` must not
-exceed `timestep_max`, `timestep_grow` must be at least 1, `timestep_shrink` must lie in
-$(0, 1]$, `delay` must be non-negative, `uphill_max` must be at least 1, and `displacement_max` must be positive. With `damping` set, the step ceiling is clamped to the stable step of the packing's contacts, with each contact's dashpot damping included (DECISIONS §12). The warning names the step the clamp used. FIRE with friction runs but warns that the combination is
+exceed `timestep_max`, `factor_timestep_grow` must be at least 1, `factor_timestep_shrink` must lie in
+$(0, 1]$, `steps_number_delay` must be non-negative, `uphill_steps_number_max` must be at least 1, and `displacement_max` must be positive. With `damping_model` set, the step ceiling is clamped to the stable step of the packing's contacts, with each contact's dashpot damping included (DECISIONS §12). The warning names the step the clamp used. FIRE with friction runs but warns that the combination is
 non-standard; the rotational mixing is provisional.
 
 ## Stopping
 
-FIRE stops when the convergence test holds, when `steps_max` is reached, or when it has
-spent `uphill_max` steps without finding a downhill direction. The last case is reported
-as `stop_reason = :uphill_max`; it usually means the packing is stuck on a saddle and a
+FIRE stops when the convergence test holds, when `steps_number_max` is reached, or when it has
+spent `uphill_steps_number_max` steps without finding a downhill direction. The last case is reported
+as `stop_reason = :uphill_steps_number_max`; it usually means the packing is stuck on a saddle and a
 restart with a different seed or a looser tolerance is the way forward.
 
 ## Parameter combinations
 
 ```julia
-pack(                                # run the packing
-    algorithm = FIRE(                # FIRE minimization
-        damping = ContactDamping(),  # contact dashpots on top of the mixing
-    )                                # end of FIRE call
-)                                    # end of pack call
+pack(                                      # run the packing
+    algorithm = FIRE(                      # FIRE minimization
+        damping_model = ContactDamping(),  # contact dashpots on top of the mixing
+    )                                      # end of FIRE call
+)                                          # end of pack call
 ```
 
-- `damping = ContactDamping()` — contact dashpots on top of the velocity mixing, so the packing loses kinetic energy faster between downhill steps.
+- `damping_model = ContactDamping()` — contact dashpots on top of the velocity mixing, so the packing loses kinetic energy faster between downhill steps.
 - The power that decides downhill still comes from the elastic forces alone, so the dashpots cannot steer the minimization.
 - Every other FIRE parameter is not given, so it keeps the default in the table above.
 
 ## Example
 
 ```julia
-using SoftPack                      # load the package
+using SoftPack                       # load the package
 
-packing = pack(                     # run the packing
-    algorithm = FIRE(               # FIRE minimization
-        delay = 20,                 # downhill steps before growth
-        timestep_grow = 1.1,        # step grows by 10% downhill
-        mixing_coefficient = 0.25,  # starting mixing weight alpha
-    ),                              # end of FIRE call
-    particles_count = 256,          # number of particles
-    seed = 1,                       # fixed random seed
-)                                   # end of pack call
-packing.converged                   # true if the run met the stopping test
+packing = pack(                      # run the packing
+    algorithm = FIRE(                # FIRE minimization
+        steps_number_delay = 20,     # downhill steps before growth
+        factor_timestep_grow = 1.1,  # step grows by 10% downhill
+        coefficient_mixing = 0.25,   # starting mixing weight alpha
+    ),                               # end of FIRE call
+    particles_number = 256,          # number of particles
+    seed = 1,                        # fixed random seed
+)                                    # end of pack call
+packing.converged                    # true if the run met the stopping test
 ```
 
 ## References

@@ -46,19 +46,19 @@ pack(                                                 # run the packing
 ```
 
 - `movie = Movie(path = "packing.mp4", every = 500)` — a frame every 500 steps; see [`Movie()`](Movie.md).
-- `size`, `fps`, `shading` and `particles_color` are not given, so they keep their defaults.
+- `size_pixels`, `frames_per_second`, `shading` and `particles_color` are not given, so they keep their defaults.
 
 ## Example
 
 ```julia
-using SoftPack              # load the package
+using SoftPack               # load the package
 
-packing = pack(             # run the packing
-    movie = Movie(          # render a movie of the run
-        "packing.mp4",      # the movie file to write
-        every = 1_000,      # steps between frames
-    ),                      # end of Movie call
-    particles_count = 256,  # number of particles
-    seed = 1,               # fixed random seed
-)                           # end of pack call
+packing = pack(              # run the packing
+    movie = Movie(           # render a movie of the run
+        "packing.mp4",       # the movie file to write
+        every = 1_000,       # steps between frames
+    ),                       # end of Movie call
+    particles_number = 256,  # number of particles
+    seed = 1,                # fixed random seed
+)                            # end of pack call
 ```

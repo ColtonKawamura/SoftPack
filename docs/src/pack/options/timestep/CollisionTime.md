@@ -31,11 +31,11 @@ pack(                           # run the packing
 This is the same as calling:
 
 ```julia
-pack(                          # run the packing
-    timestep = CollisionTime(  # time step from the collision time
-        fraction = 1/50,       # fraction of the contact time
-    )                          # end of CollisionTime call
-)                              # end of pack call
+pack(                                    # run the packing
+    timestep = CollisionTime(            # time step from the collision time
+        fraction_collision_time = 1/50,  # fraction of the contact time
+    )                                    # end of CollisionTime call
+)                                        # end of pack call
 ```
 
 ## Why it is the default
@@ -47,7 +47,7 @@ FIRE's semi-implicit Euler and for the lagged integrators.
 
 | Option | Default | Meaning |
 |:---|:---|:---|
-| `fraction` | `1/50` | the fraction of the contact time |
+| `fraction_collision_time` | `1/50` | the fraction of the contact time |
 
 ![Two fixed time steps on the same run](timestep.svg)
 
@@ -58,34 +58,34 @@ FIRE's semi-implicit Euler and for the lagged integrators.
 A number is read in units of $\tau = \sqrt{m_{\mathrm{min}}/k}$, the elastic time of the lightest
 particle, so the same number is the same physical step whatever the mass
 distribution; with the default stiffness and equal masses, a fixed 0.02 corresponds to
-`CollisionTime(fraction = f)` with $f = 0.02\sqrt{2}/\pi \approx 0.0090$.
+`CollisionTime(fraction_collision_time = f)` with $f = 0.02\sqrt{2}/\pi \approx 0.0090$.
 
 ## Parameter combinations
 
 ```julia
-pack(                          # run the packing
-    timestep = CollisionTime(  # time step from the collision time
-        fraction = 1/20,       # a larger fraction of the contact time
-    )                          # end of CollisionTime call
-)                              # end of pack call
+pack(                                    # run the packing
+    timestep = CollisionTime(            # time step from the collision time
+        fraction_collision_time = 1/20,  # a larger fraction of the contact time
+    )                                    # end of CollisionTime call
+)                                        # end of pack call
 ```
 
-- `fraction = 1/20` — a step twice as long, the loosest the 1/20 rule allows for the stiffest contact.
+- `fraction_collision_time = 1/20` — a step twice as long, the loosest the 1/20 rule allows for the stiffest contact.
 - Fewer steps per run, at the edge of the stability margin; 1/50 is the default because it leaves room for damping.
 
 ## Example
 
 ```julia
-using SoftPack                 # load the package
+using SoftPack                           # load the package
 
-packing = pack(                # run the packing
-    timestep = CollisionTime(  # derive the step from the contact time
-        fraction = 1/50,       # Delta t = t_col / 50
-    ),                         # end of CollisionTime call
-    particles_count = 256,     # number of particles
-    seed = 1,                  # fixed random seed
-)                              # end of pack call
-packing.timestep_start         # the initial time step
+packing = pack(                          # run the packing
+    timestep = CollisionTime(            # derive the step from the contact time
+        fraction_collision_time = 1/50,  # Delta t = t_col / 50
+    ),                                   # end of CollisionTime call
+    particles_number = 256,              # number of particles
+    seed = 1,                            # fixed random seed
+)                                        # end of pack call
+packing.timestep_start                   # the initial time step
 ```
 
 ## References

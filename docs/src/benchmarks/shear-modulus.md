@@ -54,23 +54,23 @@ spring part of the frictional model.
 flowchart TD
     CMD(["<code>shear_modulus.jl</code><br>the benchmark: make packings with <code>pack()</code>,<br>then ask each one whether it resists shear"]) --> MODE{"which mode?"}
 
-    MODE -- "selftest" --> STX["<code>selftest()</code><br>check that the Hessian blocks the check uses<br>are the Hessian of the code's own contact forces"]
+    MODE -- "selftest" --> STX["<code>run_selftest()</code><br>check that the Hessian blocks the check uses<br>are the Hessian of the code's own contact forces"]
     STX --> OK0(["blocks match the forces to 1e-10:<br>the check measures the right thing"])
 
-    MODE -- "paper" --> PAP["<code>block_paper()</code><br>the paper's grid: 2D periodic Hookean<br>frictionless packings, sizes 16 to 1024,<br>pressures 1e-6 to 1e-2, several seeds each"]
-    MODE -- "grid" --> GRD["<code>block_grid()</code><br>the factorial sweep: every combination of<br>the pack() axes, 2470 packings"]
+    MODE -- "paper" --> PAP["<code>run_block_paper()</code><br>the paper's grid: 2D periodic Hookean<br>frictionless packings, sizes 16 to 1024,<br>pressures 1e-6 to 1e-2, several seeds each"]
+    MODE -- "grid" --> GRD["<code>run_block_grid()</code><br>the factorial sweep: every combination of<br>the pack() axes, 2470 packings"]
     MODE -- "all" --> GRD
     PAP --> PACK["<code>pack()</code><br>one packing: compress the box and<br>relax the particles at a fixed shape"]
-    GRD --> OBS["<code>grid_observer()</code><br>hang the check on every packing<br>the sweep produces"]
+    GRD --> OBS["<code>observe_grid_attempt()</code><br>hang the check on every packing<br>the sweep produces"]
 
     PACK --> CHK
-    OBS --> CHK["<code>shear_check(p)</code><br>does this packing resist shear?"]
+    OBS --> CHK["<code>check_shear_stability(packing)</code><br>does this packing resist shear?"]
 
-    CHK --> HB["<code>hessian_blocks(p)</code><br>contact by contact: the normal spring and its<br>prestress, the columns that tie a particle to<br>a strain, and the strain block"]
+    CHK --> HB["<code>assemble_hessian_blocks(packing)</code><br>contact by contact: the normal spring and its<br>prestress, the columns that tie a particle to<br>a strain, and the strain block"]
     HB --> PROJ["project out the translations<br>drop the D rigid motions of the box, so the<br>particle block can be inverted"]
     PROJ --> LAM["lambda_min<br>the smallest curvature of the whole energy<br>surface, particles and box shape together"]
-    LAM --> KRED["<code>K_red</code>, the Schur complement<br>for one shear direction, let the particles<br>relax: affine stiffness minus the<br>non-affine relaxation"]
-    KRED --> GE["<code>eigvals(K_red)</code><br>the extreme shear moduli over all<br>directions: the smallest and the largest"]
+    LAM --> KRED["<code>stiffness_strain_relaxed</code>, the Schur complement K_red<br>for one shear direction, let the particles<br>relax: affine stiffness minus the<br>non-affine relaxation"]
+    KRED --> GE["<code>eigvals(stiffness_strain_relaxed)</code><br>the extreme shear moduli over all<br>directions: the smallest and the largest"]
     GE --> VER{"what sign pattern?"}
     VER -- "smallest above zero" --> T1(["type I: resists shear in every direction"])
     VER -- "largest below zero" --> T2(["type II: fails in every direction"])
@@ -82,8 +82,8 @@ flowchart TD
     T3 --> ROW
     ROW --> CSV(["shear_modulus.csv"])
     CSV --> AN["<code>shear_modulus_analyze.jl</code><br>read the rows and build the page"]
-    AN --> F1["<code>figure_fraction()</code><br>the fraction of packings with a negative<br>modulus against the excess contact number"]
-    AN --> F2["<code>figure_lambda()</code><br>lambda_min against the smallest modulus:<br>the right-bottom quadrant stays empty"]
+    AN --> F1["<code>draw_figure_fraction()</code><br>the fraction of packings with a negative<br>modulus against the excess contact number"]
+    AN --> F2["<code>draw_figure_eigenvalue()</code><br>lambda_min against the smallest modulus:<br>the right-bottom quadrant stays empty"]
     AN --> TB["<code>print_paper_table()</code>, <code>print_family_table()</code><br>the numbers the page quotes"]
 
     classDef success fill:#14532d,stroke:#4ade80,color:#ffffff

@@ -19,7 +19,7 @@ stored in the output file. A packing is describable by the arguments that made i
 
 | # | Requirement | Source | Checked by |
 |---|---|---|---|
-| R1 | One entry point, `pack(; kwargs...) -> Packing`, returning arrays and numbers in memory; no input script, no log to parse. | README | `test/runtests.jl` |
+| R1 | One entry point, `pack(; keywords...) -> Packing`, returning arrays and numbers in memory; no input script, no log to parse. | README | `test/runtests.jl` |
 | R2 | `pack()` with no arguments gives a converged packing; every setting has a default and a stated reason. | README, DECISIONS §0 | "defaults are the design's (§0)", "pack() with every default (regression)" |
 | R3 | Settings are typed and validated before the first step; an error names the setting. | README | "refused settings are named" |
 | R4 | Failure is a value: a run that stops short returns `converged = false` and a `stop_reason`; `failure_action = :error` makes it throw. | README, DECISIONS §6 | "failure handling (§6)", "unreachable target pressure (§2)" |

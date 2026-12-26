@@ -45,14 +45,14 @@ pack(              # run the packing
 ## Example
 
 ```julia
-using SoftPack              # load the package
+using SoftPack               # load the package
 
-packing = pack(             # run the packing
-    dimension = 3,          # 2 gives disks, 3 gives spheres
-    particles_count = 512,  # more particles for a 3D fluctuation
-    seed = 1,               # fixed random seed
-)                           # end of pack call
-packing.packing_fraction    # measured packing fraction
+packing = pack(              # run the packing
+    dimension = 3,           # 2 gives disks, 3 gives spheres
+    particles_number = 512,  # more particles for a 3D fluctuation
+    seed = 1,                # fixed random seed
+)                            # end of pack call
+packing.fraction_packing     # measured packing fraction
 ```
 
 In 3D use more particles than in 2D for the same quality: the surface-to-volume ratio of

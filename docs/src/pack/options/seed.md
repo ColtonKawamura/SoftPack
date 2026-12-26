@@ -48,13 +48,13 @@ pack(         # run the packing
 ## Example
 
 ```julia
-using SoftPack              # load the package
+using SoftPack               # load the package
 
-packing = pack(             # run the packing
-    seed = 7,               # independent member of the ensemble
-    particles_count = 256,  # number of particles
-)                           # end of pack call
-packing.packing_fraction    # measured packing fraction
+packing = pack(              # run the packing
+    seed = 7,                # independent member of the ensemble
+    particles_number = 256,  # number of particles
+)                            # end of pack call
+packing.fraction_packing     # measured packing fraction
 ```
 
 ## References

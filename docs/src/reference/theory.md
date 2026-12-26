@@ -8,7 +8,7 @@ They are still on the wiki, one page per section of the design document, and eac
 
 | § | Page | What it covers |
 |:---|:---|:---|
-| 1 | [Interface and naming](https://github.com/ColtonKawamura/SoftPack/wiki/Interface-and-naming) | `pack()`, keywords, `PackParams`, naming rules |
+| 1 | [Interface and naming](https://github.com/ColtonKawamura/SoftPack/wiki/Interface-and-naming) | `pack()`, keywords, `PackParameters`, naming rules |
 | 2 | [Default packing](https://github.com/ColtonKawamura/SoftPack/wiki/Default-packing) | Dimension, contact law, units, pressure, frictionless default |
 | 3 | [Particle size distribution and length unit](https://github.com/ColtonKawamura/SoftPack/wiki/Particle-size-distribution-and-length-unit) | Bidisperse mixture, diameter ratio, length unit |
 | 4 | [Mass](https://github.com/ColtonKawamura/SoftPack/wiki/Mass) | `EqualMass` and `Density`, effective masses |

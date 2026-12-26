@@ -26,11 +26,11 @@ using Pkg; Pkg.add(url = "https://github.com/ColtonKawamura/SoftPack")
 
 using SoftPack
 packing = pack()                    # 256 Hookean disks, P = 1e-4: fraction 0.8387, z = 4.016
-packing = pack(dimension = 3, particles_count = 512)          # 3D spheres: 0.6403, z = 6.109
-packing = pack(friction = CundallStrack(friction_coefficient = 0.3))
-packing = pack(particles_count = 1024, seed = 4)              # 1024 disks, seed 4: 0.8404
-write_packing("packing.h5", packing)                          # HDF5 or CSV
-packing = pack(restart_packing = "packing.h5")                # resumes the run
+packing = pack(dimension = 3, particles_number = 512)  # 3D spheres: 0.6403, z = 6.109
+packing = pack(friction_model = CundallStrack(coefficient_friction = 0.3))
+packing = pack(particles_number = 1024, seed = 4)      # 1024 disks, seed 4: 0.8404
+write_packing("packing.h5", packing)                   # HDF5 or CSV
+packing = pack(restart_packing = "packing.h5")         # resumes the run
 ```
 
 A run that hits its step budget returns with `converged = false` instead of throwing, so
@@ -78,8 +78,8 @@ tightening the force tolerance from $10^{-4}$ to $10^{-8}$ moves the packing fra
 | What a packing needs | In LAMMPS or a DEM engine | In SoftPack |
 |---|---|---|
 | Reach a pressure | `fix deform` or `fix press/berendsen`, stopped by eye | `target = Pressure(1e-4)` |
-| Decide the state is jammed | your criterion, on the log afterward | `convergence = RelativeForce(1e-8)` |
-| Say what a rattler is | `compute coord/atom`, then post-processing | `rattlers = Unresolved()` |
+| Decide the state is jammed | your criterion, on the log afterward | `convergence_criteria = RelativeForce(1e-8)` |
+| Say what a rattler is | `compute coord/atom`, then post-processing | `rattlers_criteria = Unresolved()` |
 | Record what made it | the input script, kept beside the data | settings, seed, versions inside the file |
 | Resume correctly | restart file, documented as incomplete | `restart_packing`, identical bit for bit |
 
@@ -104,7 +104,7 @@ forces from it, to about $10^{-11}$ of the mean contact force.
 
 ## Built for agents and automation
 
-- One entry point, `pack(; kwargs...) -> Packing`, returning arrays and numbers in memory:
+- One entry point, `pack(; keywords...) -> Packing`, returning arrays and numbers in memory:
   no input script to write, no log or dump file to parse.
 - Complete defaults: `pack()` with no arguments is a converged, documented packing.
 - Typed settings under one naming rule
@@ -126,7 +126,7 @@ forces from it, to about $10^{-11}$ of the mean contact force.
 Julia was started with, `threads = 0.25` uses that fraction of them, and a threaded run is
 reproducible at its own count but not bit for bit across counts, so a run keeps its count. Damped dynamics is correct but slow to a tight
 force tolerance (measured: 20000 steps in 5 s at N = 256, still compressing), so FIRE is
-the default; `StokesDrag(during = :compression)` with a looser `RelativeForce` is the
+the default; `StokesDrag(active_during = :compression)` with a looser `RelativeForce` is the
 production path. Settings still open in the design are marked `PROVISIONAL` in the source
 (`grep -rn PROVISIONAL src`). Timings: [benchmarks/results.md](benchmarks/results.md).
 

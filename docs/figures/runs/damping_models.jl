@@ -5,13 +5,13 @@
 include(joinpath(@__DIR__, "..", "common.jl"))
 using SoftPack
 
-for (name, damping) in (("contact_damping", ContactDamping()),
-                        ("viscous_rate", ViscousRate()),
-                        ("relative_velocity", RelativeVelocityDamping()))
+for (name, damping_model) in (("contact_damping", ContactDamping()),
+                              ("viscous_rate", ViscousRate()),
+                              ("relative_velocity", RelativeVelocityDamping()))
     packing = pack(seed = 1,
-                   algorithm = DampedDynamics(damping = damping),
-                   steps_max = 600_000, failure_action = :warn)
+                   algorithm = DampedDynamics(damping_model = damping_model),
+                   steps_number_max = 600_000, failure_action = :warn)
     path = write_trace(joinpath(DATA_ROOT, "damping_$(name).csv"), packing)
-    println(rpad(name, 18), " steps = ", packing.steps, "  converged = ", packing.converged,
-            "  -> ", path)
+    println(rpad(name, 18), " steps = ", packing.steps_number, "  converged = ",
+            packing.converged, "  -> ", path)
 end

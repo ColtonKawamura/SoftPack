@@ -13,7 +13,8 @@ const DATA_ROOT = joinpath(FIGURE_ROOT, "data")
 const SOURCE_ROOT = normpath(joinpath(FIGURE_ROOT, "..", "src"))
 
 """The columns of a trace CSV, in order."""
-const TRACE_COLUMNS = ("step", "pressure", "fraction", "residual", "acceleration", "energy")
+const TRACE_COLUMNS = ("index_step", "pressure", "fraction_packing", "force_residual",
+                       "acceleration_max", "energy_kinetic_mean")
 
 """
     write_trace(path, packing) -> path
@@ -21,17 +22,19 @@ const TRACE_COLUMNS = ("step", "pressure", "fraction", "residual", "acceleration
 Write the run's sampled trace as CSV: one row per sample, the columns `TRACE_COLUMNS`.
 """
 function write_trace(path::AbstractString, packing)
-    t = packing.trace
+    trace = packing.trace
     isdir(dirname(path)) || mkpath(dirname(path))
     open(path, "w") do io
         println(io, join(TRACE_COLUMNS, ","))
-        for i in eachindex(t.steps)
+        for index_sample in eachindex(trace.indices_step)
             # six significant digits: enough for a figure, and it keeps the CSV small
-            println(io, join((t.steps[i], @sprintf("%.6g", t.pressure[i]),
-                              @sprintf("%.6g", t.fraction[i]),
-                              @sprintf("%.6g", t.residual[i]),
-                              @sprintf("%.6g", t.acceleration[i]),
-                              @sprintf("%.6g", t.energy[i])), ","))
+            println(io, join((trace.indices_step[index_sample],
+                              @sprintf("%.6g", trace.pressures[index_sample]),
+                              @sprintf("%.6g", trace.fractions_packing[index_sample]),
+                              @sprintf("%.6g", trace.forces_residual[index_sample]),
+                              @sprintf("%.6g", trace.accelerations_max[index_sample]),
+                              @sprintf("%.6g", trace.energies_kinetic_mean[index_sample])),
+                             ","))
         end
     end
     return path
@@ -40,16 +43,16 @@ end
 """
     read_trace(path) -> NamedTuple
 
-Read a trace CSV into `(step = [...], pressure = [...], ...)`.
+Read a trace CSV into `(index_step = [...], pressure = [...], ...)`.
 """
 function read_trace(path::AbstractString)
     columns = [Float64[] for _ in TRACE_COLUMNS]
     open(path) do io
         readline(io)
-        for line in eachline(io)
-            isempty(strip(line)) && continue
-            for (k, field) in enumerate(split(line, ','))
-                push!(columns[k], parse(Float64, field))
+        for csv_line in eachline(io)
+            isempty(strip(csv_line)) && continue
+            for (index_column, field_text) in enumerate(split(csv_line, ','))
+                push!(columns[index_column], parse(Float64, field_text))
             end
         end
     end
@@ -65,8 +68,8 @@ function write_table(path::AbstractString, columns::Pair...)
     isdir(dirname(path)) || mkpath(dirname(path))
     open(path, "w") do io
         println(io, join(first.(columns), ","))
-        for i in 1:length(last(first(columns)))
-            println(io, join((last(c)[i] for c in columns), ","))
+        for index_row in 1:length(last(first(columns)))
+            println(io, join((last(column)[index_row] for column in columns), ","))
         end
     end
     return path
@@ -79,16 +82,16 @@ Read a table written by `write_table`.
 """
 function read_table(path::AbstractString)
     lines = readlines(path)
-    names = Symbol.(split(lines[1], ','))
-    values = [Float64[] for _ in names]
-    for line in lines[2:end]
-        isempty(strip(line)) && continue
-        for (k, field) in enumerate(split(line, ','))
-            push!(values[k], parse(Float64, field))
+    column_names = Symbol.(split(lines[1], ','))
+    column_values = [Float64[] for _ in column_names]
+    for csv_line in lines[2:end]
+        isempty(strip(csv_line)) && continue
+        for (index_column, field_text) in enumerate(split(csv_line, ','))
+            push!(column_values[index_column], parse(Float64, field_text))
         end
     end
-    return NamedTuple{Tuple(names)}(Tuple(values))
+    return NamedTuple{Tuple(column_names)}(Tuple(column_values))
 end
 
 """Where a page's figure file lives."""
-figure_path(name::AbstractString) = joinpath(SOURCE_ROOT, name)
+build_path_figure(name::AbstractString) = joinpath(SOURCE_ROOT, name)

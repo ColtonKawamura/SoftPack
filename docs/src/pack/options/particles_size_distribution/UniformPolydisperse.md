@@ -18,8 +18,8 @@ This is the same as calling:
 ```julia
 pack(                                                   # run the packing
     particles_size_distribution = UniformPolydisperse(  # diameters around a mean
-        diameter_mean = 1.0,                            # mean diameter (default)
-        spread        = 0.2,                            # half-width (default)
+        diameter_mean   = 1.0,                          # mean diameter (default)
+        spread_diameter = 0.2,                          # half-width (default)
     )                                                   # end of the call
 )                                                       # end of pack call
 ```
@@ -33,7 +33,7 @@ $$p(d) = \frac{1}{2s\,d_\text{mean}} \quad \text{for } d_\text{mean}(1-s) \le d 
   - [Somfai2005] "Our unit of length is the average grain diameter."
   - The drawn diameters are not rescaled to make their sample mean exactly $d_\text{mean}$ (**SoftPack choice**), so the output stores the realized mean $\langle d\rangle$.
   - [Shundyak2007] "our units are such that the mass density, the average particle diameter, and the Young's modulus of the grains are 1."
-- `spread = 0.2` **(default)** — the half-width over the mean, $s = \texttt{spread}$.
+- `spread_diameter = 0.2` **(default)** — the half-width over the mean, $s = \texttt{spread}$.
   - The polydispersity (standard deviation over mean) is $s/\sqrt{3}$.
   - The diameters stay positive for $s < 1$ (**SoftPack note**).
   - [Somfai2005] "For the 2D simulations the spheres have polydispersity to avoid crystallization: the diameters are uniformly distributed between 0.8 and 1.2 times their average."
@@ -41,7 +41,7 @@ $$p(d) = \frac{1}{2s\,d_\text{mean}} \quad \text{for } d_\text{mean}(1-s) \le d 
 ## Why this option
 
 - It matches the Leiden frictional packings ([Somfai2005], [Shundyak2007]).
-  - Their 2D particles are spheres for the mass (see [`mass`](../mass/index.md)).
+  - Their 2D particles are spheres for the mass (see [`mass_rule`](../mass_rule/index.md)).
 
 ![A polydisperse packing](polydisperse.png)
 
@@ -58,7 +58,7 @@ $$p(d) = \frac{1}{2s\,d_\text{mean}} \quad \text{for } d_\text{mean}(1-s) \le d 
 </video>
 ```
 
-*The same run recorded with `Movie(..., every = 250, size = 560, fps = 20)`: 335 frames, every particle keeping its own color from frame to frame, so a particle stays recognizable as it moves and its size stays readable when it is pressed against its neighbors.*
+*The same run recorded with `Movie(..., every = 250, size_pixels = 560, frames_per_second = 20)`: 335 frames, every particle keeping its own color from frame to frame, so a particle stays recognizable as it moves and its size stays readable when it is pressed against its neighbors.*
 
 ## Theory
 
@@ -79,24 +79,24 @@ pack(                                                   # run the packing
 ```
 
 - `diameter_mean = 0.2` — the mean diameter is 0.2, so diameters lie in [0.16, 0.24] and the length unit is $d_\text{ref} = 0.2$, which rescales every other unit.
-- `spread` is not given, so it keeps its default of 0.2, and the polydispersity stays $s/\sqrt{3} = 0.115$.
+- `spread_diameter` is not given, so it keeps its default of 0.2, and the polydispersity stays $s/\sqrt{3} = 0.115$.
 
 ```julia
 pack(                                                   # run the packing
     particles_size_distribution = UniformPolydisperse(  # diameters around a mean
-        spread = 0.3,                                   # half-width 0.3
+        spread_diameter = 0.3,                          # half-width 0.3
     )                                                   # end of the call
 )                                                       # end of pack call
 ```
 
-- `spread = 0.3` — diameters lie in [0.7, 1.3] and the polydispersity rises to $0.3/\sqrt{3} = 0.173$.
+- `spread_diameter = 0.3` — diameters lie in [0.7, 1.3] and the polydispersity rises to $0.3/\sqrt{3} = 0.173$.
 - `diameter_mean` is not given, so it keeps its default of 1.0, which is also the length unit.
 
 ```julia
 pack(                                                   # run the packing
     particles_size_distribution = UniformPolydisperse(  # diameters around a mean
-        diameter_mean = 1.0,                            # mean diameter, the unit
-        spread        = 0.1,                            # a 10% spread
+        diameter_mean   = 1.0,                          # mean diameter, the unit
+        spread_diameter = 0.1,                          # a 10% spread
     )                                                   # end of the call
 )                                                       # end of pack call
 ```
@@ -112,7 +112,7 @@ using SoftPack                                          # load the package
 packing = pack(                                         # run the packing
     particles_size_distribution = UniformPolydisperse(  # diameters about a mean
         diameter_mean = 1.0,                            # mean diameter, the unit
-        spread = 0.2,                                   # diameters in [0.8, 1.2]
+        spread_diameter = 0.2,                          # diameters in [0.8, 1.2]
     ),                                                  # end of the call
     seed = 1,                                           # fixed random seed
 )                                                       # end of pack call

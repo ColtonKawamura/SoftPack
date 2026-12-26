@@ -19,7 +19,7 @@ This is the same as calling:
 pack(                                          # run the packing
     particles_size_distribution = Bidisperse(  # two-diameter mix (default)
         diameter_small = 1.0,                  # small diameter (default)
-        diameter_ratio = 1.4,                  # large/small ratio (default)
+        ratio_diameter = 1.4,                  # large/small ratio (default)
         fraction_small = 0.5,                  # small fraction (default)
     )                                          # end of the call
 )                                              # end of pack call
@@ -34,7 +34,7 @@ $$d_i \in \{d_s,\; r\,d_s\}, \qquad d_s = \texttt{diameter\_small}.$$
 
 [OHern2003] "The diameter of the smaller particle is denoted by σ" … "lengths are measured in units of σ."
 
-- `diameter_ratio = 1.4` **(default)** — the ratio $r = d_l/d_s$ of the large to the small diameter.
+- `ratio_diameter = 1.4` **(default)** — the ratio $r = d_l/d_s$ of the large to the small diameter.
   - [OHern2003] 50-50 mixtures "with a size ratio of 1.4 in order to prevent crystallization."
 - `fraction_small = 0.5` **(default)** — the number fraction of small particles.
 
@@ -48,7 +48,7 @@ The polydispersity (standard deviation over mean) of the default is $\sqrt{f(1-f
   - A second size frustrates the hexagonal order (**SoftPack note**).
 - `diameter_small = 1.0` — the small diameter as the length unit.
   - [OHern2003] "The diameter of the smaller particle is denoted by σ." ... "lengths are measured in units of σ"
-- `diameter_ratio = 1.4` and `fraction_small = 0.5` — the [OHern2003] mixture.
+- `ratio_diameter = 1.4` and `fraction_small = 0.5` — the [OHern2003] mixture.
   - [OHern2003] "In our two-dimensional (2D) simulations, we have used 50-50 mixtures of particles with a size ratio of 1.4 in order to prevent crystallization".
 
 ![A bidisperse packing](bidisperse.png)
@@ -70,12 +70,12 @@ For now these sections are on the wiki.
 ```julia
 pack(                                          # run the packing
     particles_size_distribution = Bidisperse(  # two-diameter mix
-        diameter_ratio = 1.2,                  # weaker contrast
+        ratio_diameter = 1.2,                  # weaker contrast
     )                                          # end of the call
 )                                              # end of pack call
 ```
 
-- `diameter_ratio = 1.2` — the large diameter is 1.2, and the polydispersity drops to $0.5 \times 0.2/1.1 = 0.091$.
+- `ratio_diameter = 1.2` — the large diameter is 1.2, and the polydispersity drops to $0.5 \times 0.2/1.1 = 0.091$.
 - A weaker contrast frustrates 2D crystallization less well than 1.4, so expect hexagonal patches.
 - `diameter_small` and `fraction_small` are not given, so they keep their defaults of 1.0 and 0.5.
 
@@ -89,7 +89,7 @@ pack(                                          # run the packing
 
 - `fraction_small = 0.2` — one particle in five is small, and the polydispersity falls to $0.4 \times 0.4/1.32 = 0.121$.
 - The mixture is no longer 50:50, so it frustrates crystallization less well than the default.
-- `diameter_small` and `diameter_ratio` are not given, so they keep their defaults of 1.0 and 1.4.
+- `diameter_small` and `ratio_diameter` are not given, so they keep their defaults of 1.0 and 1.4.
 
 ```julia
 pack(                                          # run the packing
@@ -101,7 +101,7 @@ pack(                                          # run the packing
 
 - `diameter_small = 0.5` — the two diameters are 0.5 and 0.7, and the length unit is $d_\text{ref} = 0.5$.
 - Nothing else changes, so this packing is the default one measured in units of 0.5.
-- `diameter_ratio` and `fraction_small` are not given, so they keep their defaults of 1.4 and 0.5.
+- `ratio_diameter` and `fraction_small` are not given, so they keep their defaults of 1.4 and 0.5.
 
 ## Example
 
@@ -111,7 +111,7 @@ using SoftPack                                 # load the package
 packing = pack(                                # run the packing
     particles_size_distribution = Bidisperse(  # the default two-diameter mixture
         diameter_small = 1.0,                  # small diameter, the unit
-        diameter_ratio = 1.4,                  # large diameter divided by small
+        ratio_diameter = 1.4,                  # large diameter divided by small
         fraction_small = 0.5,                  # half the particles are small
     ),                                         # end of the call
     seed = 1,                                  # fixed random seed

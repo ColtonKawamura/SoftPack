@@ -7,7 +7,7 @@
     It records what is planned and what the design keeps open, so that it can be added without changing the meaning of any call made today.
     The decision is in section 15 of the [design document](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#15-roadmap-other-particle-shapes), and the wiki has the same page: [Roadmap](https://github.com/ColtonKawamura/SoftPack/wiki/Roadmap).
 
-SoftPack's particles are disks in 2D and spheres in 3D, fixed by [`dimension`](pack/options/dimension.md) (see [`mass`](pack/options/mass/index.md)).
+SoftPack's particles are disks in 2D and spheres in 3D, fixed by [`dimension`](pack/options/dimension.md) (see [`mass_rule`](pack/options/mass_rule/index.md)).
 
 ## Planned shapes
 

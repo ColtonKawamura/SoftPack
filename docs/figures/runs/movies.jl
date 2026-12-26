@@ -12,113 +12,137 @@
 include(joinpath(@__DIR__, "..", "common.jl"))
 using SoftPack
 
-const MOVIE_TMP = mktempdir(; prefix = "softpack-movies-")
+const MOVIE_TEMPORARY_DIRECTORY = mktempdir(; prefix = "softpack-movies-")
 
-to_png(ppm::AbstractString, png::AbstractString) =
-    (run(`ffmpeg -y -loglevel error -i $ppm $png`); png)
+convert_to_png(path_ppm::AbstractString, path_png::AbstractString) =
+    (run(`ffmpeg -y -loglevel error -i $path_ppm $path_png`); path_png)
 
 """Record one movie from a fresh run and write the poster from its final frame."""
-function record(name::AbstractString, movie_path::AbstractString,
-                poster_path::AbstractString; size::Int, every::Int, fps::Int = 20,
-                shading::Symbol = :ball, particles_color::Symbol = :auto, kwargs...)
+function record_movie_with_poster(name::AbstractString, movie_path::AbstractString,
+                                  poster_path::AbstractString; size_pixels::Int, every::Int,
+                                  frames_per_second::Int = 20, shading::Symbol = :ball,
+                                  particles_color::Symbol = :auto, keywords...)
     isdir(dirname(movie_path)) || mkpath(dirname(movie_path))
-    movie = Movie(movie_path; every = every, size = size, fps = fps, shading = shading,
+    movie = Movie(movie_path; every = every, size_pixels = size_pixels,
+                  frames_per_second = frames_per_second, shading = shading,
                   particles_color = particles_color)
-    packing = pack(; movie = movie, kwargs...)
-    ppm = joinpath(MOVIE_TMP, tempname() * ".ppm")
-    SoftPack.render_packing(ppm, packing; size = size, shading = shading,
+    packing = pack(; movie = movie, keywords...)
+    path_ppm = joinpath(MOVIE_TEMPORARY_DIRECTORY, tempname() * ".ppm")
+    SoftPack.render_packing(path_ppm, packing; size_pixels = size_pixels, shading = shading,
                             particles_color = particles_color)
-    to_png(ppm, poster_path)
-    println(rpad(name, 34), " steps = ", packing.steps, "  phi = ",
-            round(packing.packing_fraction, digits = 4), "  frames = ",
-            packing.control.movie_frame, "  -> ", movie_path)
+    convert_to_png(path_ppm, poster_path)
+    println(rpad(name, 34), " steps = ", packing.steps_number, "  phi = ",
+            round(packing.fraction_packing, digits = 4), "  frames = ",
+            packing.control.movie_frames_number, "  -> ", movie_path)
     return packing
 end
 
 """Record one movie from a fresh run, leaving the poster out."""
-function film(path::AbstractString; size::Int, every::Int, fps::Int, kwargs...)
+function record_movie(path::AbstractString; size_pixels::Int, every::Int,
+                      frames_per_second::Int, keywords...)
     isdir(dirname(path)) || mkpath(dirname(path))
-    return pack(; movie = Movie(path; every = every, size = size, fps = fps), kwargs...)
+    return pack(; movie = Movie(path; every = every, size_pixels = size_pixels,
+                                frames_per_second = frames_per_second),
+                keywords...)
 end
 
 """
-Play one run's frames at two rates side by side: the left film at `slow` frames per second
-and the right at `fast`, held on its last frame once it runs out, so both columns last as
-long as the slow one. The frames are identical; only the rate differs.
+Play one run's frames at two rates side by side: the left film at `frames_per_second_slow`
+frames per second and the right at `frames_per_second_fast`, held on its last frame once it
+runs out, so both columns last as long as the slow one. The frames are identical; only the
+rate differs.
 """
-function rates_side_by_side(out::AbstractString; size::Int, every::Int, slow::Int, fast::Int,
-                            kwargs...)
-    films = Dict{Int,String}()
-    frames = 0
-    for rate in (slow, 25, fast)
-        path = joinpath(MOVIE_TMP, "rate-$(rate).mp4")
-        packing = film(path; size = size, every = every, fps = rate, kwargs...)
-        frames = packing.control.movie_frame
-        films[rate] = path
-        println(rpad("fps = $(rate)", 10), "frames = ", frames, "  duration = ",
-                round(frames / rate, digits = 1), " s  size = ",
-                round(filesize(path) / 2^20, digits = 2), " MB")
+function write_frame_rates_side_by_side(path_output::AbstractString; size_pixels::Int,
+                                        every::Int, frames_per_second_slow::Int,
+                                        frames_per_second_fast::Int, keywords...)
+    movie_paths = Dict{Int,String}()
+    frames_number = 0
+    for frames_per_second in (frames_per_second_slow, 25, frames_per_second_fast)
+        path = joinpath(MOVIE_TEMPORARY_DIRECTORY, "rate-$(frames_per_second).mp4")
+        packing = record_movie(path; size_pixels = size_pixels, every = every,
+                               frames_per_second = frames_per_second, keywords...)
+        frames_number = packing.control.movie_frames_number
+        movie_paths[frames_per_second] = path
+        println(rpad("fps = $(frames_per_second)", 10), "frames = ", frames_number,
+                "  duration = ", round(frames_number / frames_per_second, digits = 1),
+                " s  size = ", round(filesize(path) / 2^20, digits = 2), " MB")
     end
-    hold = frames / slow - frames / fast
-    padded = joinpath(MOVIE_TMP, "rate-$(fast)-padded.mp4")
-    run(`ffmpeg -y -loglevel error -i $(films[fast]) -vf
-         tpad=stop_mode=clone:stop_duration=$(hold) -r $(fast) $padded`)
-    run(`ffmpeg -y -loglevel error -i $(films[slow]) -i $padded -filter_complex
-         hstack=inputs=2 -r $(fast) $out`)
-    println(rpad("side by side", 10), "$slow fps | $fast fps  size = ",
-            round(filesize(out) / 2^20, digits = 2), " MB  -> ", out)
-    return out
+    seconds_hold =
+        frames_number / frames_per_second_slow - frames_number / frames_per_second_fast
+    path_padded = joinpath(MOVIE_TEMPORARY_DIRECTORY,
+                           "rate-$(frames_per_second_fast)-padded.mp4")
+    path_slow = movie_paths[frames_per_second_slow]
+    path_fast = movie_paths[frames_per_second_fast]
+    run(`ffmpeg -y -loglevel error -i $path_fast -vf
+         tpad=stop_mode=clone:stop_duration=$(seconds_hold)
+         -r $(frames_per_second_fast) $path_padded`)
+    run(`ffmpeg -y -loglevel error -i $path_slow -i $path_padded -filter_complex
+         hstack=inputs=2 -r $(frames_per_second_fast) $path_output`)
+    println(rpad("side by side", 10),
+            "$frames_per_second_slow fps | $frames_per_second_fast fps  size = ",
+            round(filesize(path_output) / 2^20, digits = 2), " MB  -> ", path_output)
+    return path_output
 end
 
 const JOBS = Dict{String,Function}(
     # the default packing, the film on the benchmarks page
-    "benchmarks" => () -> record("benchmarks/packing",
-                                 figure_path("benchmarks/packing.mp4"),
-                                 figure_path("benchmarks/packing_poster.png");
-                                 size = 800, every = 250, particles_count = 256),
+    "benchmarks" => () -> record_movie_with_poster(
+        "benchmarks/packing",
+        build_path_figure("benchmarks/packing.mp4"),
+        build_path_figure("benchmarks/packing_poster.png");
+        size_pixels = 800, every = 250, particles_number = 256),
     # friction through the whole compression
-    "rolling_packing" => () -> record("friction/CundallStrack/rolling_packing",
-                                      figure_path("pack/options/friction/CundallStrack/rolling_packing.mp4"),
-                                      figure_path("pack/options/friction/CundallStrack/rolling_packing_poster.png");
-                                      size = 800, every = 250, particles_count = 256,
-                                      friction = CundallStrack()),
-    # the required call on the movie page: path and every, every other setting at its default
-    "default_movie" => () -> record("movie/default_movie",
-                                    figure_path("pack/options/movie/default_movie.mp4"),
-                                    figure_path("pack/options/movie/default_movie_poster.png");
-                                    size = 640, every = 500, fps = 25),
+    "rolling_packing" => () -> record_movie_with_poster(
+        "friction_model/CundallStrack/rolling_packing",
+        build_path_figure("pack/options/friction_model/CundallStrack/rolling_packing.mp4"),
+        build_path_figure(
+            "pack/options/friction_model/CundallStrack/rolling_packing_poster.png");
+        size_pixels = 800, every = 250, particles_number = 256,
+        friction_model = CundallStrack()),
+    # the required call on the movie page: path and every, every other setting at its
+    # default
+    "default_movie" => () -> record_movie_with_poster(
+        "movie/default_movie",
+        build_path_figure("pack/options/movie/default_movie.mp4"),
+        build_path_figure("pack/options/movie/default_movie_poster.png");
+        size_pixels = 640, every = 500, frames_per_second = 25),
     # the same frames played at 5 and 60 frames per second, on the frame-rate section
     "frame_rate" => () -> begin
-        out = rates_side_by_side(figure_path("pack/options/movie/frame_rate.mp4");
-                                 size = 560, every = 1_000, slow = 5, fast = 60)
-        poster = figure_path("pack/options/movie/frame_rate_poster.png")
-        run(`ffmpeg -y -loglevel error -i $out -frames:v 1 $poster`)
-        println(rpad("poster", 10), "-> ", poster)
+        path_output = write_frame_rates_side_by_side(
+            build_path_figure("pack/options/movie/frame_rate.mp4"); size_pixels = 560,
+            every = 1_000, frames_per_second_slow = 5, frames_per_second_fast = 60)
+        path_poster = build_path_figure("pack/options/movie/frame_rate_poster.png")
+        run(`ffmpeg -y -loglevel error -i $path_output -frames:v 1 $path_poster`)
+        println(rpad("poster", 10), "-> ", path_poster)
     end,
     # the small film on the movie page
-    "short_movie" => () -> record("movie/short_movie",
-                                  figure_path("pack/options/movie/short_movie.mp4"),
-                                  figure_path("pack/options/movie/short_movie_poster.png");
-                                  size = 560, every = 200, particles_count = 64),
+    "short_movie" => () -> record_movie_with_poster(
+        "movie/short_movie",
+        build_path_figure("pack/options/movie/short_movie.mp4"),
+        build_path_figure("pack/options/movie/short_movie_poster.png");
+        size_pixels = 560, every = 200, particles_number = 64),
     # the compression in a walled box
-    "compression" => () -> record("protocol/compression",
-                                  figure_path("pack/options/protocol/compression.mp4"),
-                                  figure_path("pack/options/protocol/compression_poster.png");
-                                  size = 700, every = 250, particles_count = 128,
-                                  boundary = Walls()),
+    "compression" => () -> record_movie_with_poster(
+        "protocol/compression",
+        build_path_figure("pack/options/protocol/compression.mp4"),
+        build_path_figure("pack/options/protocol/compression_poster.png");
+        size_pixels = 700, every = 250, particles_number = 128, boundary = Walls()),
     # the size scale carried from frame to frame
-    "polydisperse" => () -> record("polydisperse",
-                                   figure_path("pack/options/particles_size_distribution/polydisperse.mp4"),
-                                   figure_path("pack/options/particles_size_distribution/polydisperse_poster.png");
-                                   size = 560, every = 250, particles_count = 256,
-                                   particles_size_distribution = UniformPolydisperse(spread = 0.2),
-                                   seed = 1),
+    "polydisperse" => () -> record_movie_with_poster(
+        "polydisperse",
+        build_path_figure("pack/options/particles_size_distribution/polydisperse.mp4"),
+        build_path_figure(
+            "pack/options/particles_size_distribution/polydisperse_poster.png");
+        size_pixels = 560, every = 250, particles_number = 256,
+        particles_size_distribution = UniformPolydisperse(spread_diameter = 0.2),
+        seed = 1),
 )
 
-const WANTED = isempty(ARGS) ? sort(collect(keys(JOBS))) : ARGS
-for name in WANTED
-    haskey(JOBS, name) || error("no such movie: $name (known: $(join(sort(collect(keys(JOBS))), ", ")))")
-    started = time()
+const JOBS_WANTED = isempty(ARGS) ? sort(collect(keys(JOBS))) : ARGS
+for name in JOBS_WANTED
+    haskey(JOBS, name) ||
+        error("no such movie: $name (known: $(join(sort(collect(keys(JOBS))), ", ")))")
+    time_started = time()
     JOBS[name]()
-    println("   took ", round(time() - started, digits = 1), " s")
+    println("   took ", round(time() - time_started, digits = 1), " s")
 end

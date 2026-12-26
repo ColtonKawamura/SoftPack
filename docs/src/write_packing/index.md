@@ -54,16 +54,16 @@ write_packing(                # write one Packing to disk
 ## Example
 
 ```julia
-using SoftPack                                  # load the package
+using SoftPack                                   # load the package
 
-packing = pack(particles_count = 64, seed = 1)  # a small packing to write
-write_packing(                                  # write one Packing to disk
-    "packing.h5",                               # output path; HDF5 from the extension
-    packing;                                    # the Packing; the ; starts the keywords
-    rattlers_file = false,                      # write only the remaining particles (default)
-    compression = nothing,                      # leave the datasets uncompressed (default)
-    overwrite = false,                          # stop if the file exists (default)
-)                                               # end of write_packing call
+packing = pack(particles_number = 64, seed = 1)  # a small packing to write
+write_packing(                                   # write one Packing to disk
+    "packing.h5",                                # output path; HDF5 from the extension
+    packing;                                     # the Packing; the ; starts the keywords
+    rattlers_file = false,                       # write only the remaining particles (default)
+    compression = nothing,                       # leave the datasets uncompressed (default)
+    overwrite = false,                           # stop if the file exists (default)
+)                                                # end of write_packing call
 ```
 
 ## References

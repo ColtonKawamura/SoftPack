@@ -28,37 +28,37 @@ pack()  # run the packing with every setting at its default
 This is the same as calling:
 
 ```julia
-pack(                                                               # run the packing with every default written out
-    dimension                   = 2,                                # 2D packing of disks (use 3 for spheres)
-    particles_count             = 256,                              # number of particles
-    particles_size_distribution = Bidisperse(                       # two-diameter mixture
-        diameter_small = 1.0,                                       # small diameter; the length unit
-        diameter_ratio = 1.4,                                       # large diameter divided by small diameter
-        fraction_small = 0.5                                        # number fraction of small particles (50:50)
-    ),                                                              # end of Bidisperse call
-    particles_diameters         = nothing,                          # draw diameters from the distribution, not an explicit list
-    contact                     = Hookean(stiffness = 1.0),         # Hookean contact law, stiffness k = 1
-    friction                    = nothing,                          # frictionless contacts
-    mass                        = EqualMass(1.0),                   # every particle has mass 1
-    target                      = Pressure(1e-4),                   # compress until the contact pressure reaches 1e-4
-    boundary                    = Periodic(),                       # periodic square (2D) or cube (3D) box
-    initial_state               = Dilute(packing_fraction = 0.25),  # random start at packing fraction 0.25, no particles touching
-    protocol                    = IsotropicCompression(             # shrink the box in isotropic steps
-        strain_step = 1e-2                                          # the box side shrinks by 1% in the first step
-    ),                                                              # end of IsotropicCompression call
-    convergence                 = RelativeForce(tolerance = 1e-8),  # stop when net forces are below 1e-8 of the mean contact force
-    pressure_tolerance          = 1e-4,                             # relative pressure tolerance
-    steps_max                   = 10^7,                             # maximum number of steps per call
-    failure_action              = :warn,                            # warn and return the packing if not converged
-    restart_packing             = nothing,                          # start a fresh run, no restart
-    restart_file                = nothing,                          # no periodic saves during the run
-    algorithm                   = FIRE(),                           # FIRE with LAMMPS FIRE 2.0 defaults, no damping, no drag
-    timestep                    = CollisionTime(fraction = 1/50),   # time step is 1/50 of the collision time
-    rattlers                    = ContactCount(cone_test = true),   # remove particles with too few contacts, cone test on
-    seed                        = 1,                                # random seed
-    snapshots                   = nothing,                          # no snapshots recorded
-    movie                       = nothing,                          # no movie rendered
-)                                                                   # end of pack call
+pack(                                                                             # run the packing with every default written out
+    dimension                   = 2,                                              # 2D packing of disks (use 3 for spheres)
+    particles_number            = 256,                                            # number of particles
+    particles_size_distribution = Bidisperse(                                     # two-diameter mixture
+        diameter_small = 1.0,                                                     # small diameter; the length unit
+        ratio_diameter = 1.4,                                                     # large diameter divided by small diameter
+        fraction_small = 0.5                                                      # number fraction of small particles (50:50)
+    ),                                                                            # end of Bidisperse call
+    particles_diameters         = nothing,                                        # draw diameters from the distribution, not an explicit list
+    law_contact                 = Hookean(stiffness = 1.0),                       # Hookean contact law, stiffness k = 1
+    friction_model              = nothing,                                        # frictionless contacts
+    mass_rule                   = EqualMass(1.0),                                 # every particle has mass 1
+    target                      = Pressure(1e-4),                                 # compress until the contact pressure reaches 1e-4
+    boundary                    = Periodic(),                                     # periodic square (2D) or cube (3D) box
+    initial_state               = Dilute(fraction_packing = 0.25),                # random start at packing fraction 0.25, no particles touching
+    protocol                    = IsotropicCompression(                           # shrink the box in isotropic steps
+        strain_step = 1e-2                                                        # the box side shrinks by 1% in the first step
+    ),                                                                            # end of IsotropicCompression call
+    convergence_criteria        = RelativeForce(tolerance_force = 1e-8),          # stop when net forces are below 1e-8 of the mean contact force
+    tolerance_pressure          = 1e-4,                                           # relative pressure tolerance
+    steps_number_max            = 10^7,                                           # maximum number of steps per call
+    failure_action              = :warn,                                          # warn and return the packing if not converged
+    restart_packing             = nothing,                                        # start a fresh run, no restart
+    restart_file                = nothing,                                        # no periodic saves during the run
+    algorithm                   = FIRE(),                                         # FIRE with LAMMPS FIRE 2.0 defaults, no damping, no drag
+    timestep                    = CollisionTime(fraction_collision_time = 1/50),  # time step is 1/50 of the collision time
+    rattlers_criteria           = ContactCount(use_cone_test = true),             # remove particles with too few contacts, cone test on
+    seed                        = 1,                                              # random seed
+    snapshots                   = nothing,                                        # no snapshots recorded
+    movie                       = nothing,                                        # no movie rendered
+)                                                                                 # end of pack call
 ```
 
 and, for files, `write_packing(path, packing; rattlers_file = false, compression = nothing, overwrite = false)`,
@@ -82,13 +82,13 @@ which writes HDF5 ([file format](../write_packing/path.md)).
 
 ```julia
 pack()                                                  # every default
-pack(particles_count = 2000, target = Pressure(1e-4))   # keywords
-pack(params)                                            # a reusable PackParams value
+pack(particles_number = 2000, target = Pressure(1e-4))  # keywords
+pack(parameters)                                        # a reusable PackParameters value
 ```
 
 - `pack()` — runs with every default.
-- `pack(particles_count = 2000, target = Pressure(1e-4))` — runs with the keywords you pass, and every keyword you leave out keeps its default.
-- `pack(params)` — runs with a reusable settings value, described on [the PackParams page](PackParams.md).
+- `pack(particles_number = 2000, target = Pressure(1e-4))` — runs with the keywords you pass, and every keyword you leave out keeps its default.
+- `pack(parameters)` — runs with a reusable settings value, described on [the PackParameters page](PackParameters.md).
 - `pack()` returns a `Packing`, described on [the Packing page](Packing.md).
 
 ## Where next
@@ -102,36 +102,36 @@ pack(params)                                            # a reusable PackParams 
 | Setting | Default | Meaning | Other choices | Main source | Details |
 |:---|:---|:---|:---|:---|:---|
 | [`dimension`](options/dimension.md) | `2` | disks, $D = 2$ | `3` (spheres) | **SoftPack choice** | [`dimension`](options/dimension.md) |
-| [`particles_count`](options/particles_count.md) | `256` | $N = 256$ | any $N \ge 2$ | **SoftPack choice** | [`particles_count`](options/particles_count.md) |
-| [`particles_size_distribution`](options/particles_size_distribution/index.md) | [`Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5)`](options/particles_size_distribution/Bidisperse.md) | half the particles have $d = 1$, half $1.4\,d$ | [`UniformPolydisperse(diameter_mean = 1.0, spread = 0.2)`](options/particles_size_distribution/UniformPolydisperse.md): $d_i$ uniform on $[0.8, 1.2]$; [`Monodisperse(diameter = 1.0)`](options/particles_size_distribution/Monodisperse.md) | [OHern2003]; [Somfai2005] for the uniform law | [`particles_size_distribution`](options/particles_size_distribution/index.md) |
+| [`particles_number`](options/particles_number.md) | `256` | $N = 256$ | any $N \ge 2$ | **SoftPack choice** | [`particles_number`](options/particles_number.md) |
+| [`particles_size_distribution`](options/particles_size_distribution/index.md) | [`Bidisperse(diameter_small = 1.0, ratio_diameter = 1.4, fraction_small = 0.5)`](options/particles_size_distribution/Bidisperse.md) | half the particles have $d = 1$, half $1.4\,d$ | [`UniformPolydisperse(diameter_mean = 1.0, spread_diameter = 0.2)`](options/particles_size_distribution/UniformPolydisperse.md): $d_i$ uniform on $[0.8, 1.2]$; [`Monodisperse(diameter = 1.0)`](options/particles_size_distribution/Monodisperse.md) | [OHern2003]; [Somfai2005] for the uniform law | [`particles_size_distribution`](options/particles_size_distribution/index.md) |
 | [`particles_diameters`](options/particles_diameters.md) | `nothing` | diameters drawn from the distribution | a vector, one diameter per particle | **SoftPack choice** | [`particles_diameters`](options/particles_diameters.md) |
-| [`contact`](options/contact/index.md) | [`Hookean(stiffness = 1.0)`](options/contact/Hookean.md) | $U(\delta) = \tfrac12 k\delta^2$, $f = k\delta$ while the overlap $\delta > 0$ | [`Hertzian(stiffness = 1.0)`](options/contact/Hertzian.md): $U = \tfrac25 k\delta^{5/2}$, $f = k\delta^{3/2}$ | [OHern2003] | [`contact`](options/contact/index.md) |
-| [`friction`](options/friction/index.md) | `nothing` | frictionless: normal forces only | [`CundallStrack`](options/friction/CundallStrack.md), [`Mindlin`](options/friction/Mindlin.md) (next table) | **SoftPack choice** | [`friction`](options/friction/index.md) |
-| [`mass`](options/mass/index.md) | [`EqualMass(1.0)`](options/mass/EqualMass.md) | $m_i = 1$ for every particle | [`Density(1.0)`](options/mass/Density.md): $m_i = \rho\,\pi d_i^2/4$ in 2D, $\rho\,\pi d_i^3/6$ in 3D | **SoftPack choice**; [LAMMPSset] for density masses | [`mass`](options/mass/index.md) |
+| [`law_contact`](options/law_contact/index.md) | [`Hookean(stiffness = 1.0)`](options/law_contact/Hookean.md) | $U(\delta) = \tfrac12 k\delta^2$, $f = k\delta$ while the overlap $\delta > 0$ | [`Hertzian(stiffness = 1.0)`](options/law_contact/Hertzian.md): $U = \tfrac25 k\delta^{5/2}$, $f = k\delta^{3/2}$ | [OHern2003] | [`law_contact`](options/law_contact/index.md) |
+| [`friction_model`](options/friction_model/index.md) | `nothing` | frictionless: normal forces only | [`CundallStrack`](options/friction_model/CundallStrack.md), [`Mindlin`](options/friction_model/Mindlin.md) (next table) | **SoftPack choice** | [`friction_model`](options/friction_model/index.md) |
+| [`mass_rule`](options/mass_rule/index.md) | [`EqualMass(1.0)`](options/mass_rule/EqualMass.md) | $m_i = 1$ for every particle | [`Density(1.0)`](options/mass_rule/Density.md): $m_i = \rho\,\pi d_i^2/4$ in 2D, $\rho\,\pi d_i^3/6$ in 3D | **SoftPack choice**; [LAMMPSset] for density masses | [`mass_rule`](options/mass_rule/index.md) |
 | [`target`](options/target/index.md) | [`Pressure(1e-4)`](options/target/Pressure.md) | $P = \dfrac{1}{D\,\Omega}\sum_{c} \mathbf f^{c}\cdot\boldsymbol\ell^{c} = 10^{-4}$ ($\boldsymbol\ell^c$ the branch vector, $\Omega$ the box area or volume), elastic forces only | any pressure | [Agnolin2007] (stress formula) | [`target`](options/target/index.md) |
 
 With friction on, the friction models' own defaults:
 
 | Setting | Default | Meaning | Main source | Details |
 |:---|:---|:---|:---|:---|
-| [`CundallStrack(friction_coefficient = 0.5, stiffness_ratio = :matched)`](options/friction/CundallStrack.md) | $\mu = 0.5$, $k_t/k_n = 1/(1 + mR^2/I)$ | linear tangential spring capped at $\lvert F_t^\text{el}\rvert \le \mu F_n^\text{el}$; $k_t/k_n = 1/3$ for disks, $2/7$ for spheres | [Somfai2005], [Silbert2001]; [Santos2024] for the model | [`CundallStrack()`](options/friction/CundallStrack.md) |
-| [`Mindlin(friction_coefficient = 0.5, poisson_ratio = 0.0)`](options/friction/Mindlin.md) | $\mu = 0.5$, $\nu = 0$ | Hertz–Mindlin tangential force (needs [`Hertzian`](options/contact/Hertzian.md)); $\nu = 0$ gives $k_t = k_n$ | [Somfai2005], [Shundyak2007] | [`Mindlin()`](options/friction/Mindlin.md) |
+| [`CundallStrack(coefficient_friction = 0.5, ratio_stiffness = :matched)`](options/friction_model/CundallStrack.md) | $\mu = 0.5$, $k_t/k_n = 1/(1 + mR^2/I)$ | linear tangential spring capped at $\lvert F_t^\text{el}\rvert \le \mu F_n^\text{el}$; $k_t/k_n = 1/3$ for disks, $2/7$ for spheres | [Somfai2005], [Silbert2001]; [Santos2024] for the model | [`CundallStrack()`](options/friction_model/CundallStrack.md) |
+| [`Mindlin(coefficient_friction = 0.5, ratio_poisson = 0.0)`](options/friction_model/Mindlin.md) | $\mu = 0.5$, $\nu = 0$ | Hertz–Mindlin tangential force (needs [`Hertzian`](options/law_contact/Hertzian.md)); $\nu = 0$ gives $k_t = k_n$ | [Somfai2005], [Shundyak2007] | [`Mindlin()`](options/friction_model/Mindlin.md) |
 
 ## Box, start and compression
 
 | Setting | Default | Meaning | Other choices | Main source | Details |
 |:---|:---|:---|:---|:---|:---|
-| [`boundary`](options/boundary/index.md) | [`Periodic()`](options/boundary/Periodic.md) | periodic square (2D) or cube (3D) box of side $L$, every side scaled by the same factor | [`Walls(friction = true)`](options/boundary/Walls.md): rigid flat walls, with the `contact` law and, when `friction` is set, its friction model; [`Walls(friction = false)`](options/boundary/Walls.md) for normal forces only | [Agnolin2007] (periodic cell); **SoftPack choice** (square or cube, walls) | [`boundary`](options/boundary/index.md) |
-| [`initial_state`](options/initial_state/index.md) | [`Dilute(packing_fraction = 0.25)`](options/initial_state/Dilute.md) | random particles at $\varphi_0 = 0.25$, at rest, placed by random sequential addition so that none touches | any $\varphi_0$ at which the particles fit | [Agnolin2007] (loose start); **SoftPack choice** (value) | [`initial_state`](options/initial_state/index.md) |
+| [`boundary`](options/boundary/index.md) | [`Periodic()`](options/boundary/Periodic.md) | periodic square (2D) or cube (3D) box of side $L$, every side scaled by the same factor | [`Walls(has_friction = true)`](options/boundary/Walls.md): rigid flat walls, with the `law_contact` law and, when `friction_model` is set, its friction model; [`Walls(has_friction = false)`](options/boundary/Walls.md) for normal forces only | [Agnolin2007] (periodic cell); **SoftPack choice** (square or cube, walls) | [`boundary`](options/boundary/index.md) |
+| [`initial_state`](options/initial_state/index.md) | [`Dilute(fraction_packing = 0.25)`](options/initial_state/Dilute.md) | random particles at $\varphi_0 = 0.25$, at rest, placed by random sequential addition so that none touches | any $\varphi_0$ at which the particles fit | [Agnolin2007] (loose start); **SoftPack choice** (value) | [`initial_state`](options/initial_state/index.md) |
 | [`protocol`](options/protocol/index.md) | [`IsotropicCompression(strain_step = 1e-2)`](options/protocol/IsotropicCompression.md) | shrink the box by 1% per step and minimize; accept a step below the pressure band, reject and halve the step above it | any `strain_step` | **SoftPack choice** | [`protocol`](options/protocol/index.md) |
 
 ## Stopping, failure and restarts
 
 | Setting | Default | Meaning | Other choices | Main source | Details |
 |:---|:---|:---|:---|:---|:---|
-| [`convergence`](options/convergence/index.md) | [`RelativeForce(tolerance = 1e-8)`](options/convergence/RelativeForce.md) | $\max_i \lvert\mathbf F_i\rvert < \epsilon_F\langle f_n\rangle$ and, with friction, $\max_i \lvert\mathbf T_i\rvert < \epsilon_F\langle f_n\rangle\langle d\rangle$, with $\epsilon_F = 10^{-8}$ (the rest test only; the pressure row below applies to every option) | [`LeidenAcceleration(tolerance = 1e-10)`](options/convergence/LeidenAcceleration.md), [`KineticEnergy(tolerance = 1e-8)`](options/convergence/KineticEnergy.md), [`RestartTest()`](options/convergence/RestartTest.md), any function | [Agnolin2007], [Gilabert2007] | [`convergence`](options/convergence/index.md) |
-| [`pressure_tolerance`](options/pressure_tolerance.md) | `1e-4` | $\lvert P - P_\text{target}\rvert \le \epsilon_P P_\text{target}$, $\epsilon_P = 10^{-4}$, checked after any `convergence` option | any value | [Agnolin2007] | [`pressure_tolerance`](options/pressure_tolerance.md) |
-| [`steps_max`](options/steps_max.md) | `10^7` | at most $10^7$ steps per call | any value | **SoftPack choice** | [`steps_max`](options/steps_max.md) |
+| [`convergence_criteria`](options/convergence_criteria/index.md) | [`RelativeForce(tolerance_force = 1e-8)`](options/convergence_criteria/RelativeForce.md) | $\max_i \lvert\mathbf F_i\rvert < \epsilon_F\langle f_n\rangle$ and, with friction, $\max_i \lvert\mathbf T_i\rvert < \epsilon_F\langle f_n\rangle\langle d\rangle$, with $\epsilon_F = 10^{-8}$ (the rest test only; the pressure row below applies to every option) | [`LeidenAcceleration(tolerance_acceleration = 1e-10)`](options/convergence_criteria/LeidenAcceleration.md), [`KineticEnergy(tolerance_energy = 1e-8)`](options/convergence_criteria/KineticEnergy.md), [`RestartTest()`](options/convergence_criteria/RestartTest.md), any function | [Agnolin2007], [Gilabert2007] | [`convergence_criteria`](options/convergence_criteria/index.md) |
+| [`tolerance_pressure`](options/tolerance_pressure.md) | `1e-4` | $\lvert P - P_\text{target}\rvert \le \epsilon_P P_\text{target}$, $\epsilon_P = 10^{-4}$, checked after any `convergence_criteria` option | any value | [Agnolin2007] | [`tolerance_pressure`](options/tolerance_pressure.md) |
+| [`steps_number_max`](options/steps_number_max.md) | `10^7` | at most $10^7$ steps per call | any value | **SoftPack choice** | [`steps_number_max`](options/steps_number_max.md) |
 | [`failure_action`](options/failure_action.md) | `:warn` | warn and return the packing with `converged = false` | `:error` | **SoftPack choice** | [`failure_action`](options/failure_action.md) |
 | [`restart_packing`](options/restart_packing.md) | `nothing` | start from scratch | path to a file written by `write_packing` | [LAMMPSreadrestart] (precedent) | [`restart_packing`](options/restart_packing.md) |
 | [`restart_file`](options/restart_file/index.md) | `nothing` | no state saved during the run | [`RestartFile(path; every = interval)`](options/restart_file/RestartFile.md), `every` required | [LAMMPSrestart] (precedent) | [`restart_file`](options/restart_file/index.md) |
@@ -146,36 +146,36 @@ from [Agnolin2007] ([§5](https://github.com/ColtonKawamura/SoftPack/wiki/Conver
 | Setting | Default | Meaning | Other choices | Main source | Details |
 |:---|:---|:---|:---|:---|:---|
 | [`algorithm`](options/algorithm/index.md) | [`FIRE()`](options/algorithm/FIRE.md) | FIRE 2.0 minimization with the LAMMPS defaults (next table) | [`DampedDynamics()`](options/algorithm/DampedDynamics/index.md): $\mathbf M\ddot{\mathbf r} = \mathbf F(\mathbf r) - \boldsymbol\Gamma\dot{\mathbf r}$ | [Bitzek2006], [Guenole2020] | [`algorithm`](options/algorithm/index.md) |
-| [`timestep`](options/timestep/index.md) | [`CollisionTime(fraction = 1/50)`](options/timestep/CollisionTime.md) | $\Delta t = t_\text{col}/50$, with $t_\text{col} = \pi\sqrt{M_n/k_n}$ for the lightest pair and stiffest contact (undamped Hooke) | any fraction, or a fixed number | [Silbert2001] | [`timestep`](options/timestep/index.md) |
+| [`timestep`](options/timestep/index.md) | [`CollisionTime(fraction_collision_time = 1/50)`](options/timestep/CollisionTime.md) | $\Delta t = t_\text{col}/50$, with $t_\text{col} = \pi\sqrt{M_n/k_n}$ for the lightest pair and stiffest contact (undamped Hooke) | any fraction, or a fixed number | [Silbert2001] | [`timestep`](options/timestep/index.md) |
 
 FIRE's parameters ([§14](https://github.com/ColtonKawamura/SoftPack/wiki/FIRE-settings)). The first ten are the LAMMPS FIRE 2.0 defaults
-in [Guenole2020] (Table 1); `integrator`, `displacement_max`, `damping` and `drag` are SoftPack additions. $\Delta t_\text{start}$ is the step from `timestep`:
+in [Guenole2020] (Table 1); `integrator`, `displacement_max`, `damping_model` and `drag_model` are SoftPack additions. $\Delta t_\text{start}$ is the step from `timestep`:
 
 | `FIRE` setting | Default | Meaning | Details |
 |:---|:---|:---|:---|
 | [`timestep_max`](options/algorithm/FIRE.md) | `10` | $\Delta t_\text{max} = 10\,\Delta t_\text{start}$ | [`FIRE()`](options/algorithm/FIRE.md) |
 | [`timestep_min`](options/algorithm/FIRE.md) | `0.02` | $\Delta t_\text{min} = 0.02\,\Delta t_\text{start}$ | [`FIRE()`](options/algorithm/FIRE.md) |
-| [`delay`](options/algorithm/FIRE.md) | `20` | $N_\text{delay} = 20$ downhill steps before the step may grow | [`FIRE()`](options/algorithm/FIRE.md) |
-| [`timestep_grow`](options/algorithm/FIRE.md) | `1.1` | $\Delta t \leftarrow \mathrm{min}(1.1\,\Delta t, \Delta t_\text{max})$ | [`FIRE()`](options/algorithm/FIRE.md) |
-| [`timestep_shrink`](options/algorithm/FIRE.md) | `0.5` | $\Delta t \leftarrow 0.5\,\Delta t$ after an uphill move, if that stays $\ge \Delta t_\text{min}$ | [`FIRE()`](options/algorithm/FIRE.md) |
-| [`mixing_coefficient`](options/algorithm/FIRE.md) | `0.25` | $\alpha_\text{start} = 0.25$ in $\mathbf v \leftarrow (1-\alpha)\mathbf v + \alpha\lvert\mathbf v\rvert\hat{\mathbf F}$ | [`FIRE()`](options/algorithm/FIRE.md) |
-| [`mixing_shrink`](options/algorithm/FIRE.md) | `0.99` | $\alpha \leftarrow 0.99\,\alpha$ on each growth step | [`FIRE()`](options/algorithm/FIRE.md) |
-| [`uphill_max`](options/algorithm/FIRE.md) | `2000` | stop, unconverged, after 2000 consecutive uphill moves | [`FIRE()`](options/algorithm/FIRE.md) |
-| [`inertia_correction`](options/algorithm/FIRE.md) | `true` | move back half a step after an uphill move (LAMMPS `halfstepback`) | [`FIRE()`](options/algorithm/FIRE.md) |
-| [`delay_initial`](options/algorithm/FIRE.md) | `true` | apply the delay at the start of the run too | [`FIRE()`](options/algorithm/FIRE.md) |
+| [`steps_number_delay`](options/algorithm/FIRE.md) | `20` | $N_\text{delay} = 20$ downhill steps before the step may grow | [`FIRE()`](options/algorithm/FIRE.md) |
+| [`factor_timestep_grow`](options/algorithm/FIRE.md) | `1.1` | $\Delta t \leftarrow \mathrm{min}(1.1\,\Delta t, \Delta t_\text{max})$ | [`FIRE()`](options/algorithm/FIRE.md) |
+| [`factor_timestep_shrink`](options/algorithm/FIRE.md) | `0.5` | $\Delta t \leftarrow 0.5\,\Delta t$ after an uphill move, if that stays $\ge \Delta t_\text{min}$ | [`FIRE()`](options/algorithm/FIRE.md) |
+| [`coefficient_mixing`](options/algorithm/FIRE.md) | `0.25` | $\alpha_\text{start} = 0.25$ in $\mathbf v \leftarrow (1-\alpha)\mathbf v + \alpha\lvert\mathbf v\rvert\hat{\mathbf F}$ | [`FIRE()`](options/algorithm/FIRE.md) |
+| [`factor_mixing_shrink`](options/algorithm/FIRE.md) | `0.99` | $\alpha \leftarrow 0.99\,\alpha$ on each growth step | [`FIRE()`](options/algorithm/FIRE.md) |
+| [`uphill_steps_number_max`](options/algorithm/FIRE.md) | `2000` | stop, unconverged, after 2000 consecutive uphill moves | [`FIRE()`](options/algorithm/FIRE.md) |
+| [`use_inertia_correction`](options/algorithm/FIRE.md) | `true` | move back half a step after an uphill move (LAMMPS `halfstepback`) | [`FIRE()`](options/algorithm/FIRE.md) |
+| [`use_initial_delay`](options/algorithm/FIRE.md) | `true` | apply the delay at the start of the run too | [`FIRE()`](options/algorithm/FIRE.md) |
 | [`displacement_max`](options/algorithm/FIRE.md) | `0.1` | cap one step's displacement, in reference diameters | [`FIRE()`](options/algorithm/FIRE.md) |
 | [`integrator`](options/algorithm/FIRE.md) | `:semi_implicit_euler` | semi-implicit (symplectic) Euler; `:velocity_verlet` is the option | [`FIRE()`](options/algorithm/FIRE.md) |
-| [`damping`](options/algorithm/FIRE.md), [`drag`](options/algorithm/FIRE.md) | `nothing`, `nothing` | FIRE removes energy by its own velocity rules | [`FIRE()`](options/algorithm/FIRE.md) |
+| [`damping_model`](options/algorithm/FIRE.md), [`drag_model`](options/algorithm/FIRE.md) | `nothing`, `nothing` | FIRE removes energy by its own velocity rules | [`FIRE()`](options/algorithm/FIRE.md) |
 
 ## Damping (damped dynamics)
 
 | Setting | Default | Meaning | Main source | Details |
 |:---|:---|:---|:---|:---|
-| [`damping`](options/algorithm/DampedDynamics/damping/index.md) | [`ContactDamping(normal = 0.98, tangential = 0.98)`](options/algorithm/DampedDynamics/damping/ContactDamping.md) | $\gamma_n = 0.98 \cdot 2\sqrt{k_n M_n}$, $\gamma_t = 0.98 \cdot 2\sqrt{k_t M_t}$ | [Agnolin2007] (0.98), [Gilabert2007] (ratio form), [Somfai2005] (both directions) | [`ContactDamping()`](options/algorithm/DampedDynamics/damping/ContactDamping.md) |
-| [`tangential_mass`](options/algorithm/DampedDynamics/damping/index.md) | `:with_rotation` | $1/M_t = 1/m_i + 1/m_j + R_i^2/I_i + R_j^2/I_j$ ($M_t = M_n/3$ for equal disks) | **SoftPack choice** | [`ContactDamping()`](options/algorithm/DampedDynamics/damping/ContactDamping.md) |
-| [`attractive`](options/algorithm/DampedDynamics/damping/index.md) | `false` | $F_n = \max(0,\, k_n\delta - \gamma_n v_n)$ | [Somfai2005], [LAMMPSgran] | [`ContactDamping()`](options/algorithm/DampedDynamics/damping/ContactDamping.md) |
-| [`coulomb_limit`](options/algorithm/DampedDynamics/damping/index.md) | `:elastic` | $\lvert F_t^\text{el}\rvert \le \mu F_n^\text{el}$; tangential dashpot off while sliding | [Agnolin2007] | [`ContactDamping()`](options/algorithm/DampedDynamics/damping/ContactDamping.md) |
-| [`drag`](options/algorithm/DampedDynamics/drag/index.md) | `nothing` | no Stokes drag ($a = 0$ in $\boldsymbol\Gamma = a\mathbf M + b\mathbf K_0$) | **SoftPack choice** | [`drag`](options/algorithm/DampedDynamics/drag/index.md) |
+| [`damping_model`](options/algorithm/DampedDynamics/damping_model/index.md) | [`ContactDamping(ratio_damping_normal = 0.98, ratio_damping_tangential = 0.98)`](options/algorithm/DampedDynamics/damping_model/ContactDamping.md) | $\gamma_n = 0.98 \cdot 2\sqrt{k_n M_n}$, $\gamma_t = 0.98 \cdot 2\sqrt{k_t M_t}$ | [Agnolin2007] (0.98), [Gilabert2007] (ratio form), [Somfai2005] (both directions) | [`ContactDamping()`](options/algorithm/DampedDynamics/damping_model/ContactDamping.md) |
+| [`mass_tangential`](options/algorithm/DampedDynamics/damping_model/index.md) | `:with_rotation` | $1/M_t = 1/m_i + 1/m_j + R_i^2/I_i + R_j^2/I_j$ ($M_t = M_n/3$ for equal disks) | **SoftPack choice** | [`ContactDamping()`](options/algorithm/DampedDynamics/damping_model/ContactDamping.md) |
+| [`allow_attraction`](options/algorithm/DampedDynamics/damping_model/index.md) | `false` | $F_n = \max(0,\, k_n\delta - \gamma_n v_n)$ | [Somfai2005], [LAMMPSgran] | [`ContactDamping()`](options/algorithm/DampedDynamics/damping_model/ContactDamping.md) |
+| [`limit_coulomb`](options/algorithm/DampedDynamics/damping_model/index.md) | `:elastic` | $\lvert F_t^\text{el}\rvert \le \mu F_n^\text{el}$; tangential dashpot off while sliding | [Agnolin2007] | [`ContactDamping()`](options/algorithm/DampedDynamics/damping_model/ContactDamping.md) |
+| [`drag_model`](options/algorithm/DampedDynamics/drag_model/index.md) | `nothing` | no Stokes drag ($a = 0$ in $\boldsymbol\Gamma = a\mathbf M + b\mathbf K_0$) | **SoftPack choice** | [`drag_model`](options/algorithm/DampedDynamics/drag_model/index.md) |
 | [`integrator`](options/algorithm/DampedDynamics/integrator/index.md) | `:centered_velocity_verlet` | the dashpot uses the end-of-step velocity $\mathbf v_{n+1}$ (implicit); the options are `:lagged_velocity_verlet` ($\mathbf v_{n+1/2}$) and `:semi_implicit_euler` ($\mathbf v_n$) | **SoftPack choice** | [`integrator`](options/algorithm/DampedDynamics/integrator/index.md) |
 
 With these defaults and Hookean contacts the damping is exactly stiffness-proportional,
@@ -183,17 +183,17 @@ $\boldsymbol\Gamma = b\,\mathbf K_0$ with $b = 2\zeta/\omega_c$, so every underd
 decays at $\beta_\ell = b\,\omega_\ell^2/2$
 ([§8](https://github.com/ColtonKawamura/SoftPack/wiki/Damping#6-when-contactdamping-is-exactly-stiffness-proportional)).
 
-The options' own defaults: `ViscousRate(normal = 0.5, tangential = 0.5)`, rates
+The options' own defaults: `ViscousRate(rate_damping_normal = 0.5, rate_damping_tangential = 0.5)`, rates
 $r = 0.5/\tau$ with $\gamma = m_\text{eff}\,r$ [Santos2024];
-`RelativeVelocityDamping(rate = 0.5)`, $\mathbf F_{ij} = -\gamma(\mathbf v_i - \mathbf v_j)$
-(the CD model of [Vagberg2014]); `StokesDrag(velocity = rate)`, $\mathbf F = -a_v m\mathbf v$,
+`RelativeVelocityDamping(rate_damping = 0.5)`, $\mathbf F_{ij} = -\gamma(\mathbf v_i - \mathbf v_j)$
+(the CD model of [Vagberg2014]); `StokesDrag(rate_drag_velocity = rate)`, $\mathbf F = -a_v m\mathbf v$,
 with no default rate ([§8](https://github.com/ColtonKawamura/SoftPack/wiki/Damping#options)).
 
 ## Rattlers
 
 | Setting | Default | Meaning | Other choices | Main source | Details |
 |:---|:---|:---|:---|:---|:---|
-| [`rattlers`](options/rattlers/index.md) | [`ContactCount(cone_test = true)`](options/rattlers/ContactCount.md) | repeatedly remove particles with fewer than $D + 1$ contacts (frictionless) or fewer than 2 (frictional); with the cone test, also remove two-contact particles that cannot be in balance | [`TwoContact()`](options/rattlers/TwoContact.md), [`ForceFloor(floor = 1e-3)`](options/rattlers/ForceFloor.md), [`Unresolved(floor = :tolerance)`](options/rattlers/Unresolved.md), `nothing`, any function | [Xiong2019], [Gilabert2007] | [`rattlers`](options/rattlers/index.md) |
+| [`rattlers_criteria`](options/rattlers_criteria/index.md) | [`ContactCount(use_cone_test = true)`](options/rattlers_criteria/ContactCount.md) | repeatedly remove particles with fewer than $D + 1$ contacts (frictionless) or fewer than 2 (frictional); with the cone test, also remove two-contact particles that cannot be in balance | [`TwoContact()`](options/rattlers_criteria/TwoContact.md), [`ForceFloor(floor_force = 1e-3)`](options/rattlers_criteria/ForceFloor.md), [`Unresolved(floor_force = :tolerance_force)`](options/rattlers_criteria/Unresolved.md), `nothing`, any function | [Xiong2019], [Gilabert2007] | [`rattlers_criteria`](options/rattlers_criteria/index.md) |
 
 The options' sources: `TwoContact` [Ishima2023], `ForceFloor` [Shundyak2007],
 `Unresolved` [Agnolin2007] ([§9](https://github.com/ColtonKawamura/SoftPack/wiki/Rattler-rules#options)).

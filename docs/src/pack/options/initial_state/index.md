@@ -14,7 +14,7 @@ pack(                         # run the packing
 )                             # end of pack call
 ```
 
-**Default:** `Dilute(packing_fraction = 0.25)`
+**Default:** `Dilute(fraction_packing = 0.25)`
 
 ## Choices
 
@@ -29,12 +29,12 @@ using SoftPack                    # load the package
 
 packing = pack(                   # run the packing
     initial_state = Dilute(       # start from a dilute random placement
-        packing_fraction = 0.20,  # a looser start than the default
+        fraction_packing = 0.20,  # a looser start than the default
     ),                            # end of Dilute call
-    particles_count = 256,        # number of particles
+    particles_number = 256,       # number of particles
     seed = 1,                     # fixed random seed
 )                                 # end of pack call
-packing.packing_fraction          # measured packing fraction
+packing.fraction_packing          # measured packing fraction
 ```
 
 ## References

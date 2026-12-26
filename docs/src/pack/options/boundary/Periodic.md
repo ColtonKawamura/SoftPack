@@ -42,14 +42,14 @@ fraction of the default run, $\phi = 0.8387$, is not depressed by a container.
 ## Example
 
 ```julia
-using SoftPack              # load the package
+using SoftPack               # load the package
 
-packing = pack(             # run the packing
-    boundary = Periodic(),  # periodic square (2D) or cube (3D)
-    particles_count = 256,  # number of particles
-    seed = 1,               # fixed random seed
-)                           # end of pack call
-packing.packing_fraction    # measured packing fraction
+packing = pack(              # run the packing
+    boundary = Periodic(),   # periodic square (2D) or cube (3D)
+    particles_number = 256,  # number of particles
+    seed = 1,                # fixed random seed
+)                            # end of pack call
+packing.fraction_packing     # measured packing fraction
 ```
 
 ## References

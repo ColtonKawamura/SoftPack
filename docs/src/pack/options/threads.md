@@ -6,9 +6,9 @@ How many threads the pair loop runs on. Julia fixes the size of its thread pool 
 process starts, so this setting is a request about the machine, not about the physics.
 
 ```julia
-pack(threads = 1)      # default: one thread, the pair loop serial
-pack(threads = 8)      # eight threads, if this Julia has at least eight
-pack(threads = 0.5)    # half of whatever this Julia has
+pack(threads = 1)    # default: one thread, the pair loop serial
+pack(threads = 8)    # eight threads, if this Julia has at least eight
+pack(threads = 0.5)  # half of whatever this Julia has
 ```
 
 ## Call
@@ -99,10 +99,10 @@ and it sends `0.5` of five to `2`. The shares in common use, on pools from one t
 ## How the number is chosen
 
 The pool is set by `julia -t N`, by `julia -t auto` (one per core), or by the
-`JULIA_NUM_THREADS` environment variable; `available_threads()` reports it, and
+`JULIA_NUM_THREADS` environment variable; `count_available_threads()` reports it, and
 
 ```julia
-pack(threads = round(Int, 0.5 * available_threads()))
+pack(threads = round(Int, 0.5 * count_available_threads()))
 ```
 
 is the same thing as `threads = 0.5` spelled out, and spells it out again on a machine you
@@ -158,11 +158,11 @@ pack(            # run the packing
 ## Example
 
 ```julia
-using SoftPack                    # load the package
-SoftPack.available_threads()      # threads this Julia has
-packing = pack(                   # run the packing
-    particles_count = 256,        # number of particles
-    threads = 0.5,                # half of the threads
-)                                 # end of pack call
-packing.packing_fraction          # measured packing fraction
+using SoftPack                      # load the package
+SoftPack.count_available_threads()  # threads this Julia has
+packing = pack(                     # run the packing
+    particles_number = 256,         # number of particles
+    threads = 0.5,                  # half of the threads
+)                                   # end of pack call
+packing.fraction_packing            # measured packing fraction
 ```

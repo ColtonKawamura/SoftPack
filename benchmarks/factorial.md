@@ -28,11 +28,11 @@ when it should not have).
 | `timestep` | 56 | four collision-time fractions plus three fixed steps x friction x dimension x boundary |
 | `targets` | 48 | target pressure x pressure tolerance x force tolerance x dimension |
 | `sizes` | 70 | bidisperse ratio and small fraction, polydisperse spread and mean, monodisperse diameter, and four explicit diameter patterns, x dimension |
-| `small` | 72 | N = 2, 3, 4, 8, 16, 32 x dimension x boundary x friction, five seeds, and an explicit diameter list whose length differs from `particles_count` |
+| `small` | 72 | N = 2, 3, 4, 8, 16, 32 x dimension x boundary x friction, five seeds, and an explicit diameter list whose length differs from `particles_number` |
 | `stiffness` | 24 | Hookean/Hertzian x three stiffnesses x dimension x friction |
 | `friction` | 40 | contact law x CundallStrack matched/numeric ratio and Mindlin x friction coefficient x dimension |
 | `deep` | 150 | a random sample of the full cross product, with convergence and the step rule held fixed so the sample reaches compression, rattlers and output |
-| `serialization` | 250 | random `PackParams` values through `settings_toml` and back, every field compared structurally |
+| `serialization` | 250 | random `PackParameters` values through `format_settings_toml` and back, every field compared structurally |
 | `recording` | 58 | snapshots, restart file, movie and all three, x boundary x friction x dimension, plus the `write_packing` format/compression/rattlers/overwrite matrix |
 | `restart` | 48 | mid-run restart files and final HDF5 files, x dimension x boundary x friction x FIRE/DD |
 | `determinism` | 10 | every representative setting run twice and compared bit for bit |
@@ -58,15 +58,14 @@ restart settings serializer, which the factorial's `serialization` block and the
 targeted round-trip tests expose:
 
 1. **`ForceFloor` came back as `Unresolved` after a restart.** Both rules serialize a
-   `floor` and a `cone_test`, and the reader could not tell them apart, so a restart
+   `floor_force` and a `use_cone_test`, and the reader could not tell them apart, so a restart
    silently changed the rattler rule. The writer now stores a `type` tag for every
-   rattler rule, and the reader dispatches on it while still reading old untagged files.
-2. **`RestartTest` lost its keywords.** `watch`, `growth` and `energy_tolerance` were
-   written as a bare `restart = true`, so a restart reset them to 2000, 2.0 and 1e-8.
-   All three are now stored and restored.
+   rattler rule, and the reader dispatches on it.
+2. **`RestartTest` lost its keywords.** `steps_number_watched`, `growth_force_max` and
+   `tolerance_energy` were written as a bare `restart = true`, so a restart reset them to
+   2000, 2.0 and 1e-8. All three are now stored and restored.
 3. **`FIRE` lost `displacement_max`.** The setting was written but the reader did not
-   pass it, so a restart silently used the 0.1 default. The reader now restores it, with
-   a fallback for old files.
+   pass it, so a restart silently used the 0.1 default. The reader now restores it.
 
 Each fix has a regression test, including an end-to-end restart file that uses all
 three non-default settings. `Pkg.test()` passes 299 tests.

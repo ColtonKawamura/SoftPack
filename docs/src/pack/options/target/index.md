@@ -35,7 +35,7 @@ pack(                        # run the packing
 ```
 
 - `target = Pressure(1e-2)` — two decades past jamming, where the packing fraction reaches about 0.86 and the coordination number sits well above isostatic.
-- The pressure band is relative, so `pressure_tolerance = 1e-4` is a wider absolute band at this pressure.
+- The pressure band is relative, so `tolerance_pressure = 1e-4` is a wider absolute band at this pressure.
 
 ## Example
 
@@ -44,10 +44,10 @@ using SoftPack                # load the package
 
 packing = pack(               # run the packing
     target = Pressure(1e-3),  # a looser, faster packing
-    particles_count = 256,    # number of particles
+    particles_number = 256,   # number of particles
     seed = 1,                 # fixed random seed
 )                             # end of pack call
-packing.packing_fraction      # measured packing fraction
+packing.fraction_packing      # measured packing fraction
 ```
 
 ## References

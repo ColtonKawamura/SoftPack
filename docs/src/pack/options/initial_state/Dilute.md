@@ -29,7 +29,7 @@ This is the same as calling:
 ```julia
 pack(                             # run the packing
     initial_state = Dilute(       # random non-touching start
-        packing_fraction = 0.25,  # packing fraction of the placement
+        fraction_packing = 0.25,  # packing fraction of the placement
     )                             # end of Dilute call
 )                                 # end of pack call
 ```
@@ -44,19 +44,19 @@ fraction there is room for it.
 
 | Option | Default | Meaning |
 |:---|:---|:---|
-| `packing_fraction` | `0.25` | $\phi_0$ of the placement, between 0 and 1 |
+| `fraction_packing` | `0.25` | $\phi_0$ of the placement, between 0 and 1 |
 
 ## Parameter combinations
 
 ```julia
 pack(                            # run the packing
     initial_state = Dilute(      # random non-touching start
-        packing_fraction = 0.5,  # a denser start
+        fraction_packing = 0.5,  # a denser start
     )                            # end of Dilute call
 )                                # end of pack call
 ```
 
-- `packing_fraction = 0.5` — a denser random start, so the compression has less shrinking to do and reaches the target in fewer steps.
+- `fraction_packing = 0.5` — a denser random start, so the compression has less shrinking to do and reaches the target in fewer steps.
 - Near the random-close-packing fraction the placement cannot avoid overlaps, and the run then starts with contacts.
 
 ## Example
@@ -66,12 +66,12 @@ using SoftPack                    # load the package
 
 packing = pack(                   # run the packing
     initial_state = Dilute(       # random placement at rest
-        packing_fraction = 0.25,  # random start below jamming
+        fraction_packing = 0.25,  # random start below jamming
     ),                            # end of Dilute call
-    particles_count = 256,        # number of particles
+    particles_number = 256,       # number of particles
     seed = 1,                     # fixed random seed
 )                                 # end of pack call
-packing.packing_fraction          # measured packing fraction
+packing.fraction_packing          # measured packing fraction
 ```
 
 ## References

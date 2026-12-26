@@ -4,71 +4,84 @@
 # ---------------------------------------------------------------------------
 
 """
-    place_dilute(Val(D), diameters, packing_fraction, rng, boundary;
-                 trials_max = 10^4) -> (positions, side, trials, trials_most)
+    place_particles_dilute(Val(Dimension), diameters, fraction_packing,
+                           random_number_generator, boundary; trials_number_max = 10^4) ->
+        (positions, length_box_side, trials_number, trials_number_most)
 
 Place the particles one by one, largest first (equal diameters in index order). A trial
-draws one `rand(rng)` per axis, `x` then `y` then `z`, puts the center at `u * side`
-(periodic) or at `d/2 + u (side - d)` (walls), and is kept only if the gap to every placed
-particle is positive. The box side gives the packing fraction `packing_fraction`. After
-`trials_max` failed trials for one particle an `ArgumentError` asks for a lower packing
-fraction. Returns the positions (in index order), the side, the total number of trials and
-the most trials one particle needed.
+draws one `uniform_draw = rand(random_number_generator)` per axis, `x` then `y` then `z`,
+puts the center at `uniform_draw * length_box_side` (periodic) or at
+`diameter / 2 + uniform_draw * (length_box_side - diameter)` (walls), and is kept only if
+the gap to every placed particle is positive. The box side gives the packing fraction
+`fraction_packing`. After `trials_number_max` failed trials for one particle an
+`ArgumentError` asks for a lower packing fraction. Returns the positions (in index order),
+the side, the total number of trials and the most trials one particle needed.
 """
-function place_dilute(::Val{D}, diameters::Vector{Float64}, packing_fraction::Float64,
-                      rng, boundary::Boundary = Periodic();
-                      trials_max::Int = 10^4) where {D}
-    count = length(diameters)
+function place_particles_dilute(::Val{Dimension}, diameters::Vector{Float64},
+                                fraction_packing::Float64, random_number_generator,
+                                boundary::Boundary = Periodic();
+                                trials_number_max::Int = 10^4) where {Dimension}
+    particles_number = length(diameters)
     radii = diameters ./ 2
-    volume = total_volume(diameters, D)
-    side = box_side_for(volume, packing_fraction, D)
+    volume_particles = compute_volume_total(diameters, Dimension)
+    length_box_side = compute_length_box_side(volume_particles, fraction_packing, Dimension)
     is_periodic = boundary isa Periodic
-    order = sortperm(diameters; rev = true, alg = Base.Sort.MergeSort)  # stable
-    positions = fill(zero(SVector{D,Float64}), count)
-    grid = CellGrid(SVector{D,Float64}[], side, maximum(diameters), count)
-    use_grid = grid.cells_per_side >= 3
-    placed = Int[]
-    trials = 0
-    trials_most = 0
-    for i in order
-        tries = 0
+    placement_order = sortperm(diameters; rev = true, alg = Base.Sort.MergeSort)  # stable
+    positions = fill(zero(SVector{Dimension,Float64}), particles_number)
+    cell_grid = CellGrid(SVector{Dimension,Float64}[], length_box_side, maximum(diameters),
+                         particles_number)
+    is_grid_used = cell_grid.cells_number_per_side >= 3
+    particles_placed = Int[]
+    trials_number = 0
+    trials_number_most = 0
+    for index_particle in placement_order
+        trials_number_particle = 0
         while true
-            tries += 1
-            trials += 1
-            trial = SVector{D,Float64}(ntuple(Val(D)) do _
-                u = rand(rng)
-                is_periodic ? u * side : radii[i] + u * (side - diameters[i])
+            trials_number_particle += 1
+            trials_number += 1
+            position_trial = SVector{Dimension,Float64}(ntuple(Val(Dimension)) do _
+                uniform_draw = rand(random_number_generator)
+                is_periodic ? uniform_draw * length_box_side :
+                radii[index_particle] +
+                uniform_draw * (length_box_side - diameters[index_particle])
             end)
-            if gap_is_positive(trial, radii[i], positions, radii, placed, grid, use_grid,
-                               side, is_periodic)
-                positions[i] = trial
-                push!(placed, i)
-                use_grid && insert!(grid, i, trial, side)
+            if is_gap_positive(position_trial, radii[index_particle], positions, radii,
+                               particles_placed, cell_grid, is_grid_used, length_box_side,
+                               is_periodic)
+                positions[index_particle] = position_trial
+                push!(particles_placed, index_particle)
+                is_grid_used &&
+                    insert!(cell_grid, index_particle, position_trial, length_box_side)
                 break
             end
-            tries >= trials_max && throw(ArgumentError(
-                "could not place particle $i after $tries trials at packing_fraction = " *
-                "$packing_fraction; use a lower packing_fraction"))
+            trials_number_particle >= trials_number_max &&
+                throw(ArgumentError("could not place particle $index_particle after " *
+                                    "$trials_number_particle trials at fraction_packing " *
+                                    "= $fraction_packing; use a lower fraction_packing"))
         end
-        trials_most = max(trials_most, tries)
+        trials_number_most = max(trials_number_most, trials_number_particle)
     end
-    return positions, side, trials, trials_most
+    return positions, length_box_side, trials_number, trials_number_most
 end
 
-function gap_is_positive(trial::SVector{D,Float64}, radius::Float64, positions, radii,
-                         placed, grid::CellGrid{D}, use_grid::Bool, side::Float64,
-                         is_periodic::Bool) where {D}
-    clear = true
-    check = j -> begin
-        dx = separation(trial, positions[j], side, is_periodic)
-        if sqrt(dot_in_order(dx, dx)) - (radii[j] + radius) <= 0
-            clear = false
+function is_gap_positive(position_trial::SVector{Dimension,Float64}, radius::Float64,
+                         positions, radii, particles_placed, cell_grid::CellGrid{Dimension},
+                         is_grid_used::Bool, length_box_side::Float64,
+                         is_periodic::Bool) where {Dimension}
+    is_clear = true
+    check_particle = index_placed -> begin
+        displacement = compute_separation(position_trial, positions[index_placed],
+                                          length_box_side, is_periodic)
+        if sqrt(dot_in_order(displacement, displacement)) -
+           (radii[index_placed] + radius) <= 0
+            is_clear = false
         end
     end
-    if use_grid
-        foreach_nearby(check, grid, cell_index(grid, trial, side))
+    if is_grid_used
+        visit_nearby_particles(check_particle, cell_grid,
+                               find_cell_index(cell_grid, position_trial, length_box_side))
     else
-        foreach(check, placed)
+        foreach(check_particle, particles_placed)
     end
-    return clear
+    return is_clear
 end

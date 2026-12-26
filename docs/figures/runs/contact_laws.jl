@@ -7,9 +7,12 @@ include(joinpath(@__DIR__, "..", "common.jl"))
 using SoftPack
 
 overlaps = collect(range(0.0, 0.05; length = 101))
-hookean = [SoftPack.contact_force(Hookean(), δ) for δ in overlaps]
-hertzian = [SoftPack.contact_force(Hertzian(), δ) for δ in overlaps]
+forces_hookean = [SoftPack.compute_force_contact(Hookean(), overlap)
+                  for overlap in overlaps]
+forces_hertzian = [SoftPack.compute_force_contact(Hertzian(), overlap)
+                   for overlap in overlaps]
 
-path = write_table(joinpath(DATA_ROOT, "contact_laws.csv"),
-                   "overlap" => overlaps, "hookean" => hookean, "hertzian" => hertzian)
+path = write_table(joinpath(DATA_ROOT, "contact_laws.csv"), "overlap" => overlaps,
+                   "force_hookean" => forces_hookean,
+                   "force_hertzian" => forces_hertzian)
 println("wrote ", path)

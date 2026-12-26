@@ -1,4 +1,4 @@
-benchmark,dimension,contact,mu,N,seed,P,phi,z,rattlers,steps,converged,seconds
+benchmark,dimension,law_contact,coefficient_friction,particles_number,seed,pressure_target,fraction_packing,contacts_number_per_particle,rattlers_number,steps_number,converged,seconds
 anchor_l1,2,Hookean,none,1024,1,0.0001,0.8410089016886559,4.042944785276074,46,206737,true,14.48
 silbert_l1,2,Hookean,0.1,1024,1,0.0003,0.8248965431392263,3.7817047817047817,62,65922,true,6.2
 silbert_l1,2,Hookean,0.5,1024,1,0.001,0.7947599165412725,3.334056399132321,102,58394,true,3.89

@@ -11,27 +11,28 @@ using Dates: Period
 abstract type SizeDistribution end
 
 """
-    Bidisperse(; diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5)
+    Bidisperse(; diameter_small = 1.0, ratio_diameter = 1.4, fraction_small = 0.5)
 
-Two diameters, `diameter_small` and `diameter_ratio * diameter_small`, with
+Two diameters, `diameter_small` and `ratio_diameter * diameter_small`, with
 `fraction_small` the number fraction of small particles (design §3). The small diameter
 is the reference diameter (the length unit).
 """
 Base.@kwdef struct Bidisperse <: SizeDistribution
     diameter_small::Float64 = 1.0
-    diameter_ratio::Float64 = 1.4
+    ratio_diameter::Float64 = 1.4
     fraction_small::Float64 = 0.5
 end
 
 """
-    UniformPolydisperse(; diameter_mean = 1.0, spread = 0.2)
+    UniformPolydisperse(; diameter_mean = 1.0, spread_diameter = 0.2)
 
-Diameters uniform between `diameter_mean * (1 - spread)` and
-`diameter_mean * (1 + spread)` (design §3). The mean diameter is the reference diameter.
+Diameters uniform between `diameter_mean * (1 - spread_diameter)` and
+`diameter_mean * (1 + spread_diameter)` (design §3). The mean diameter is the reference
+diameter.
 """
 Base.@kwdef struct UniformPolydisperse <: SizeDistribution
     diameter_mean::Float64 = 1.0
-    spread::Float64 = 0.2
+    spread_diameter::Float64 = 0.2
 end
 
 """
@@ -73,28 +74,28 @@ end
 abstract type FrictionModel end
 
 """
-    CundallStrack(; friction_coefficient = 0.5, stiffness_ratio = :matched)
+    CundallStrack(; coefficient_friction = 0.5, ratio_stiffness = :matched)
 
-A linear tangential spring with Coulomb slip (design §13). `stiffness_ratio` is the
+A linear tangential spring with Coulomb slip (design §13). `ratio_stiffness` is the
 tangential over the normal stiffness: `:matched` gives 1/3 in 2D and 2/7 in 3D, which makes
 the tangential contact vibration as fast as the normal one; give a number instead for a
 fixed ratio. With `Hertzian` contacts the ratio multiplies the current normal stiffness.
 """
 Base.@kwdef struct CundallStrack <: FrictionModel
-    friction_coefficient::Float64 = 0.5
-    stiffness_ratio::Union{Symbol,Float64} = :matched
+    coefficient_friction::Float64 = 0.5
+    ratio_stiffness::Union{Symbol,Float64} = :matched
 end
 
 """
-    Mindlin(; friction_coefficient = 0.5, poisson_ratio = 0.0)
+    Mindlin(; coefficient_friction = 0.5, ratio_poisson = 0.0)
 
 The Hertz-Mindlin tangential force, whose stiffness grows with the overlap (design §13):
-`k_t = eta * k_n` with `eta = 2 (1 - nu) / (2 - nu)` and `nu` the `poisson_ratio`. Needs
+`k_t = eta * k_n` with `eta = 2 (1 - nu) / (2 - nu)` and `nu` the `ratio_poisson`. Needs
 `Hertzian` contacts.
 """
 Base.@kwdef struct Mindlin <: FrictionModel
-    friction_coefficient::Float64 = 0.5
-    poisson_ratio::Float64 = 0.0
+    coefficient_friction::Float64 = 0.5
+    ratio_poisson::Float64 = 0.0
 end
 
 # --- Mass (§4) --------------------------------------------------------------
@@ -127,13 +128,13 @@ Density(; density::Float64 = 1.0) = Density(density)
 abstract type Target end
 
 """
-    Pressure(value = 1e-4)
+    Pressure(pressure_target = 1e-4)
 
-Compress until the elastic contact (virial) pressure is `value` (design §2), in units of
-the stiffness (2D) or stiffness per length (3D).
+Compress until the elastic contact (virial) pressure is `pressure_target` (design §2), in
+units of the stiffness (2D) or stiffness per length (3D).
 """
 struct Pressure <: Target
-    value::Float64
+    pressure_target::Float64
 end
 Pressure() = Pressure(1e-4)
 
@@ -147,34 +148,35 @@ A periodic square (2D) or cube (3D) box (design §2).
 struct Periodic <: Boundary end
 
 """
-    Walls(; friction = true)
+    Walls(; has_friction = true)
 
-A flat, rigid wall on every side of the box (design §2), using the particle `contact` law
-and stiffness. With `friction = true` and a `friction` model set, a wall contact carries
-the same model and its own tangential spring; `friction = false` keeps wall contacts
-normal-only. Without a friction model the walls are frictionless either way.
+A flat, rigid wall on every side of the box (design §2), using the particles' `law_contact`
+and its stiffness. With `has_friction = true` and a `friction_model` set, a wall contact
+carries the same model and its own tangential spring; `has_friction = false` keeps wall
+contacts normal-only. Without a friction model the walls are frictionless either way.
 """
 struct Walls <: Boundary
-    friction::Bool
-    function Walls(friction)
-        friction isa Bool ||
-            throw(ArgumentError("Walls friction must be true or false, got $(repr(friction))"))
-        return new(friction)
+    has_friction::Bool
+    function Walls(has_friction)
+        has_friction isa Bool ||
+            throw(ArgumentError("Walls has_friction must be true or false, got " *
+                                "$(repr(has_friction))"))
+        return new(has_friction)
     end
 end
 
-Walls(; friction = true) = Walls(friction)
+Walls(; has_friction = true) = Walls(has_friction)
 
 abstract type InitialState end
 
 """
-    Dilute(; packing_fraction = 0.25)
+    Dilute(; fraction_packing = 0.25)
 
 Random sequential addition of non-touching particles at rest, largest first, at
-`packing_fraction` (design §2).
+`fraction_packing` (design §2).
 """
 Base.@kwdef struct Dilute <: InitialState
-    packing_fraction::Float64 = 0.25
+    fraction_packing::Float64 = 0.25
 end
 
 abstract type Protocol end
@@ -192,38 +194,40 @@ end
 
 # --- Convergence (§5) -------------------------------------------------------
 
-abstract type ConvergenceTest end
+abstract type ConvergenceCriteria end
 
 """
-    RelativeForce(; tolerance = 1e-8)
+    RelativeForce(; tolerance_force = 1e-8)
 
 A minimization has converged when every particle's net elastic force is below
-`tolerance` times the mean normal contact force, and with friction every net torque below
-`tolerance` times the mean force times the mean diameter (design §5). The default 1e-8 is
-provisional until it has been timed on frictional packings (a release timing gate).
+`tolerance_force` times the mean normal contact force, and with friction every net torque
+below `tolerance_force` times the mean force times the mean diameter (design §5). The
+default 1e-8 is provisional until it has been timed on frictional packings (a release timing
+gate).
 """
-Base.@kwdef struct RelativeForce <: ConvergenceTest
-    tolerance::Float64 = 1e-8   # PROVISIONAL: kept until the frictional timing is measured
+Base.@kwdef struct RelativeForce <: ConvergenceCriteria
+    # PROVISIONAL: kept until the frictional timing is measured
+    tolerance_force::Float64 = 1e-8
 end
 
 """
-    LeidenAcceleration(; tolerance = 1e-10)
+    LeidenAcceleration(; tolerance_acceleration = 1e-10)
 
-The Leiden rule: every particle's acceleration below `tolerance`, in reduced units
-(design §5). It replaces the `RelativeForce` test; the pressure band still applies.
+The Leiden rule: every particle's acceleration below `tolerance_acceleration`, in reduced
+units (design §5). It replaces the `RelativeForce` test; the pressure band still applies.
 """
-Base.@kwdef struct LeidenAcceleration <: ConvergenceTest
-    tolerance::Float64 = 1e-10
+Base.@kwdef struct LeidenAcceleration <: ConvergenceCriteria
+    tolerance_acceleration::Float64 = 1e-10
 end
 
 """
-    KineticEnergy(; tolerance = 1e-8)
+    KineticEnergy(; tolerance_energy = 1e-8)
 
 The `RelativeForce` test at its default tolerance and a mean kinetic energy per particle
-below `tolerance * P_target * d_ref^D` (design §5).
+below `tolerance_energy * P_target * d_ref^D` (design §5).
 """
-Base.@kwdef struct KineticEnergy <: ConvergenceTest
-    tolerance::Float64 = 1e-8
+Base.@kwdef struct KineticEnergy <: ConvergenceCriteria
+    tolerance_energy::Float64 = 1e-8
 end
 
 """
@@ -233,15 +237,15 @@ The `RelativeForce` test at its default tolerance, then once on the final packin
 velocities and check that the kinetic energy and the unbalanced forces do not grow back
 (design §5). It is the check for saddles.
 
-`watch` is the number of steps the check relaxes for, `growth` is the factor by which the
-unbalanced force may rise, and `energy_tolerance` is the kinetic-energy scale (the design
-fixes the check but not its length or thresholds, so they are keywords with the values the
-first implementation hard-coded; design §5).
+`steps_number_watched` is the number of steps the check relaxes for, `growth_force_max` is
+the factor by which the unbalanced force may rise, and `tolerance_energy` is the
+kinetic-energy scale (the design fixes the check but not its length or thresholds, so they
+are keywords with the values the first implementation hard-coded; design §5).
 """
-Base.@kwdef struct RestartTest <: ConvergenceTest
-    watch::Int = 2000
-    growth::Float64 = 2.0
-    energy_tolerance::Float64 = 1e-8
+Base.@kwdef struct RestartTest <: ConvergenceCriteria
+    steps_number_watched::Int = 2000
+    growth_force_max::Float64 = 2.0
+    tolerance_energy::Float64 = 1e-8
 end
 
 # --- Algorithms (§7, §8, §14) -----------------------------------------------
@@ -249,51 +253,52 @@ end
 abstract type Algorithm end
 
 """
-    FIRE(; timestep_max = 10, timestep_min = 0.02, delay = 20, timestep_grow = 1.1,
-           timestep_shrink = 0.5, mixing_coefficient = 0.25, mixing_shrink = 0.99,
-           uphill_max = 2000, inertia_correction = true, delay_initial = true,
-           integrator = :semi_implicit_euler, displacement_max = 0.1,
-           damping = nothing, drag = nothing)
+    FIRE(; timestep_max = 10, timestep_min = 0.02, steps_number_delay = 20,
+         factor_timestep_grow = 1.1, factor_timestep_shrink = 0.5,
+         coefficient_mixing = 0.25, factor_mixing_shrink = 0.99,
+         uphill_steps_number_max = 2000, use_inertia_correction = true,
+         use_initial_delay = true, integrator = :semi_implicit_euler,
+         displacement_max = 0.1, damping_model = nothing, drag_model = nothing)
 
 FIRE 2.0 with the LAMMPS `min_style fire` defaults (design §14). `timestep_max` and
-`timestep_min` are multiples of the starting step. The step rules follow Algorithm 2 of
-the wiki's FIRE settings page, which matches LAMMPS `min_fire.cpp` (design §14). With
-friction FIRE also integrates the spins; the design allows the combination and records it
-as non-standard (§7). `damping` and `drag` are accepted but off by default, since FIRE's
-own velocity rules remove energy. `displacement_max` caps how far a particle may move in
-one step, in units of the reference diameter (design §7); the cap only bites in a violent
+`timestep_min` are multiples of the starting step. The step rules follow Algorithm 2 of the
+wiki's FIRE settings page, which matches LAMMPS `min_fire.cpp` (design §14). With friction
+FIRE also integrates the spins; the design allows the combination and records it as
+non-standard (§7). `damping_model` and `drag_model` are accepted but off by default, since
+FIRE's own velocity rules remove energy. `displacement_max` caps how far a particle may move
+in one step, in units of the reference diameter (design §7); the cap only bites in a violent
 step, and 0.1 is the LAMMPS `dmin` default.
 """
 Base.@kwdef struct FIRE <: Algorithm
     timestep_max::Float64 = 10.0
     timestep_min::Float64 = 0.02
-    delay::Int = 20
-    timestep_grow::Float64 = 1.1
-    timestep_shrink::Float64 = 0.5
-    mixing_coefficient::Float64 = 0.25
-    mixing_shrink::Float64 = 0.99
-    uphill_max::Int = 2000
-    inertia_correction::Bool = true
-    delay_initial::Bool = true
+    steps_number_delay::Int = 20
+    factor_timestep_grow::Float64 = 1.1
+    factor_timestep_shrink::Float64 = 0.5
+    coefficient_mixing::Float64 = 0.25
+    factor_mixing_shrink::Float64 = 0.99
+    uphill_steps_number_max::Int = 2000
+    use_inertia_correction::Bool = true
+    use_initial_delay::Bool = true
     integrator::Symbol = :semi_implicit_euler
     displacement_max::Float64 = 0.1
-    damping::Any = nothing
-    drag::Any = nothing
+    damping_model::Any = nothing
+    drag_model::Any = nothing
 end
 
 """
     DampedDynamics(; integrator = :centered_velocity_verlet,
-                     damping = ContactDamping(), drag = nothing)
+                     damping_model = ContactDamping(), drag_model = nothing)
 
 Damped molecular dynamics (design §8). The `integrator` is `:centered_velocity_verlet`
 (default), `:lagged_velocity_verlet` or `:semi_implicit_euler`; they differ in which
-velocity the dashpot uses. `damping` is `ContactDamping`, `ViscousRate`,
-`RelativeVelocityDamping` or `nothing`; `drag` is `StokesDrag(...)` or `nothing`.
+velocity the dashpot uses. `damping_model` is `ContactDamping`, `ViscousRate`,
+`RelativeVelocityDamping` or `nothing`; `drag_model` is `StokesDrag(...)` or `nothing`.
 """
 Base.@kwdef struct DampedDynamics <: Algorithm
     integrator::Symbol = :centered_velocity_verlet
-    damping::Any = ContactDamping()
-    drag::Any = nothing
+    damping_model::Any = ContactDamping()
+    drag_model::Any = nothing
 end
 
 # --- Damping (§8) -----------------------------------------------------------
@@ -301,48 +306,50 @@ end
 abstract type DampingModel end
 
 """
-    ContactDamping(; normal = 0.98, tangential = 0.98, tangential_mass = :with_rotation,
-                     attractive = false, coulomb_limit = :elastic)
+    ContactDamping(; ratio_damping_normal = 0.98, ratio_damping_tangential = 0.98,
+                   mass_tangential = :with_rotation, allow_attraction = false,
+                   limit_coulomb = :elastic)
 
-Contact dashpots, each a `normal` or `tangential` fraction of its own critical value
-(design §8). `tangential_mass = :with_rotation` measures the tangential critical value on
-the true sliding mass (the particle rotation included), `:pair` on the pair's reduced
-mass. `attractive = false` never lets the normal dashpot pull. `coulomb_limit = :elastic`
-caps the friction at the elastic normal force.
+Contact dashpots, each a `ratio_damping_normal` or `ratio_damping_tangential` fraction of
+its own critical value (design §8). `mass_tangential = :with_rotation` measures the
+tangential critical value on the true sliding mass (the particle rotation included), `:pair`
+on the pair's reduced mass. `allow_attraction = false` never lets the normal dashpot pull.
+`limit_coulomb = :elastic` caps the friction at the elastic normal force.
 """
 Base.@kwdef struct ContactDamping <: DampingModel
-    normal::Float64 = 0.98
-    tangential::Float64 = 0.98
-    tangential_mass::Symbol = :with_rotation
-    attractive::Bool = false
-    coulomb_limit::Symbol = :elastic
+    ratio_damping_normal::Float64 = 0.98
+    ratio_damping_tangential::Float64 = 0.98
+    mass_tangential::Symbol = :with_rotation
+    allow_attraction::Bool = false
+    limit_coulomb::Symbol = :elastic
 end
 
 """
-    ViscousRate(; normal = 0.5, tangential = 0.5, attractive = false,
-                  coulomb_limit = :elastic)
+    ViscousRate(; rate_damping_normal = 0.5, rate_damping_tangential = 0.5,
+                allow_attraction = false, limit_coulomb = :elastic)
 
 Raw contact damping rates: dashpot force `-gamma * v` with `gamma = m_eff * rate`, in units
 of `1/tau` with `tau = sqrt(m_ref / k)` (design §8). `m_eff` is the pair's reduced mass in
 both directions, the LAMMPS convention.
 """
 Base.@kwdef struct ViscousRate <: DampingModel
-    normal::Float64 = 0.5
-    tangential::Float64 = 0.5
-    attractive::Bool = false
-    coulomb_limit::Symbol = :elastic
+    rate_damping_normal::Float64 = 0.5
+    rate_damping_tangential::Float64 = 0.5
+    allow_attraction::Bool = false
+    limit_coulomb::Symbol = :elastic
 end
 
 """
-    RelativeVelocityDamping(; rate = 0.5, attractive = false, coulomb_limit = :elastic)
+    RelativeVelocityDamping(; rate_damping = 0.5, allow_attraction = false,
+                            limit_coulomb = :elastic)
 
 One dashpot on the full relative velocity of the two centers,
 `F = -gamma (v_i - v_j)` with `gamma = m_eff * rate` (design §8). It applies no torque.
 """
 Base.@kwdef struct RelativeVelocityDamping <: DampingModel
-    rate::Float64 = 0.5
-    attractive::Bool = false
-    coulomb_limit::Symbol = :elastic
+    rate_damping::Float64 = 0.5
+    allow_attraction::Bool = false
+    limit_coulomb::Symbol = :elastic
 end
 
 # --- Drag (§8) --------------------------------------------------------------
@@ -350,91 +357,94 @@ end
 abstract type DragModel end
 
 """
-    StokesDrag(; velocity, spin = velocity, during = :always)
+    StokesDrag(; rate_drag_velocity, rate_drag_spin = rate_drag_velocity,
+               active_during = :always)
 
-Stokes drag on each particle: force `-velocity * m * v` and torque `-spin * I * omega`,
-with the rates in units of `1/tau` (design §8). `velocity` has no default. `during` is
-`:always` or `:compression` (on until the pressure first lies in the band).
+Stokes drag on each particle: force `-rate_drag_velocity * m * v` and torque
+`-rate_drag_spin * I * omega`, with the rates in units of `1/tau` (design §8).
+`rate_drag_velocity` has no default. `active_during` is `:always` or `:compression` (on
+until the pressure first lies in the band).
 """
 struct StokesDrag <: DragModel
-    velocity::Float64
-    spin::Float64
-    during::Symbol
+    rate_drag_velocity::Float64
+    rate_drag_spin::Float64
+    active_during::Symbol
 end
-StokesDrag(; velocity, spin = velocity, during = :always) =
-    StokesDrag(velocity, spin, during)
+StokesDrag(; rate_drag_velocity, rate_drag_spin = rate_drag_velocity,
+           active_during = :always) =
+    StokesDrag(rate_drag_velocity, rate_drag_spin, active_during)
 
 # --- Time step (§12) --------------------------------------------------------
 
 abstract type TimestepRule end
 
 """
-    CollisionTime(; fraction = 1/50)
+    CollisionTime(; fraction_collision_time = 1/50)
 
-The starting step is `fraction` of the shortest binary collision time
+The starting step is `fraction_collision_time` of the shortest binary collision time
 `pi * sqrt(m_eff / k)`, with `m_eff` the reduced mass of the lightest pair and `k` the
 stiffest contact, tangential with rotation included when friction is on (design §12).
 """
 Base.@kwdef struct CollisionTime <: TimestepRule
-    fraction::Float64 = 1 / 50
+    fraction_collision_time::Float64 = 1 / 50
 end
 
 # --- Rattlers (§9) ----------------------------------------------------------
 
-abstract type RattlerRule end
+abstract type RattlersCriteria end
 
 """
-    ContactCount(; cone_test = true)
+    ContactCount(; use_cone_test = true)
 
 Repeatedly remove particles with fewer than `D + 1` contacts when frictionless (`D` the
 dimension) or fewer than 2 when frictional, until no particle changes (design §9). With
-`cone_test`, a two-contact particle is also removed when no
+`use_cone_test`, a two-contact particle is also removed when no
 forces inside its friction cones can hold it.
 """
-Base.@kwdef struct ContactCount <: RattlerRule
-    cone_test::Bool = true
+Base.@kwdef struct ContactCount <: RattlersCriteria
+    use_cone_test::Bool = true
 end
 
 """
     TwoContact()
 
 Repeatedly remove particles with two or fewer contacts (design §9). It has no
-`cone_test`: a particle with two contacts is removed whether or not its cones could
+`use_cone_test`: a particle with two contacts is removed whether or not its cones could
 hold it, so the test would never be reached.
 """
-struct TwoContact <: RattlerRule end
+struct TwoContact <: RattlersCriteria end
 
 """
-    ForceFloor(; floor = 1e-3, cone_test = true)
+    ForceFloor(; floor_force = 1e-3, use_cone_test = true)
 
-Contacts with force below `floor` times the mean contact force count as broken, then
+Contacts with force below `floor_force` times the mean contact force count as broken, then
 particles with fewer than two contacts are removed (design §9).
 """
-Base.@kwdef struct ForceFloor <: RattlerRule
-    floor::Float64 = 1e-3
-    cone_test::Bool = true
+Base.@kwdef struct ForceFloor <: RattlersCriteria
+    floor_force::Float64 = 1e-3
+    use_cone_test::Bool = true
 end
 
 """
-    Unresolved(; floor = :tolerance, cone_test = true)
+    Unresolved(; floor_force = :tolerance_force, use_cone_test = true)
 
-Remove particles whose contacts all carry less than the packing's force tolerance
-(design §9). `floor = :tolerance` ties the floor to the packing's own stopping rule; give a
-number for a fixed force.
+Remove particles whose contacts all carry less than the packing's force tolerance (design
+§9). `floor_force = :tolerance_force` ties the floor to the packing's own stopping rule;
+give a number for a fixed force.
 """
-Base.@kwdef struct Unresolved <: RattlerRule
-    floor::Union{Symbol,Float64} = :tolerance
-    cone_test::Bool = true
+Base.@kwdef struct Unresolved <: RattlersCriteria
+    floor_force::Union{Symbol,Float64} = :tolerance_force
+    use_cone_test::Bool = true
 end
 
 # --- Recording (§6, §11) ----------------------------------------------------
 
 """
-    Interval
+    RecordingInterval
 
 A recording interval: a number of steps, or a `Dates.Period` of wall-clock time.
 """
-const Interval = Union{Integer,Period}
+const RecordingInterval = Union{Integer,Period}
 
 """
     Snapshots(; every)
@@ -443,16 +453,17 @@ Record the particle positions every `every` steps (or wall-clock `every`, which 
 positive) during the run (design §11). `write_packing` stores them.
 """
 Base.@kwdef struct Snapshots
-    every::Interval
+    every::RecordingInterval
 end
 
 """
-    Movie(path; every, size = 640, fps = 25, shading = :ball, particles_color = :auto)
+    Movie(path; every, size_pixels = 640, frames_per_second = 25, shading = :ball,
+          particles_color = :auto)
 
 Render a frame every `every` steps (or wall-clock `every`, which must be positive) during
 the run and encode them into `path` with ffmpeg at the end (design §11). The image is
-`size` pixels wide and `size` and `fps` must be positive; `.gif` and `.mp4` are
-understood.
+`size_pixels` pixels wide and `size_pixels` and `frames_per_second` must be positive; `.gif`
+and `.mp4` are understood.
 
 `shading` is the shading of every frame, with the same meaning as in
 [`render_frame!`](@ref): `:ball` (the default) lights each particle as a ball, and `:flat`
@@ -466,20 +477,21 @@ diameters, so a polydisperse packing shows one color per diameter, ordered by si
 """
 Base.@kwdef struct Movie
     path::String
-    every::Interval
-    size::Int = 640
-    fps::Int = 25
+    every::RecordingInterval
+    size_pixels::Int = 640
+    frames_per_second::Int = 25
     shading::Symbol = :ball
     particles_color::Symbol = :auto
 end
-Movie(path::AbstractString; every, size::Int = 640, fps::Int = 25,
+Movie(path::AbstractString; every, size_pixels::Int = 640, frames_per_second::Int = 25,
       shading::Symbol = :ball, particles_color::Symbol = :auto) =
-    Movie(path, every, size, fps, shading, particles_color)
-# positional forms without the newer options, so older calls and restart files keep working
-Movie(path::AbstractString, every, size::Int, fps::Int) =
-    Movie(path, every, size, fps, :ball, :auto)
-Movie(path::AbstractString, every, size::Int, fps::Int, shading::Symbol) =
-    Movie(path, every, size, fps, shading, :auto)
+    Movie(path, every, size_pixels, frames_per_second, shading, particles_color)
+# positional forms without the last options
+Movie(path::AbstractString, every, size_pixels::Int, frames_per_second::Int) =
+    Movie(path, every, size_pixels, frames_per_second, :ball, :auto)
+Movie(path::AbstractString, every, size_pixels::Int, frames_per_second::Int,
+      shading::Symbol) =
+    Movie(path, every, size_pixels, frames_per_second, shading, :auto)
 
 """
     RestartFile(path; every)
@@ -490,35 +502,35 @@ from such a file.
 """
 Base.@kwdef struct RestartFile
     path::String
-    every::Interval
+    every::RecordingInterval
 end
 RestartFile(path::AbstractString; every) = RestartFile(path, every)
 
 # --- All settings ------------------------------------------------------------
 
 # The defaults of every setting (design §0). They sit apart from the struct so that the
-# keyword constructor can record which keywords the caller gave (`given`).
-const PACK_PARAMS_DEFAULTS = (
+# keyword constructor can record which keywords the caller gave (`keywords_given`).
+const PACK_PARAMETERS_DEFAULTS = (
     dimension = 2,
-    particles_count = 256,
+    particles_number = 256,
     particles_size_distribution = Bidisperse(),
     particles_diameters = nothing,
-    contact = Hookean(),
-    friction = nothing,
-    mass = EqualMass(1.0),
+    law_contact = Hookean(),
+    friction_model = nothing,
+    mass_rule = EqualMass(1.0),
     target = Pressure(1e-4),
     boundary = Periodic(),
     initial_state = Dilute(),
     protocol = IsotropicCompression(),
-    convergence = RelativeForce(),
-    pressure_tolerance = 1e-4,
-    steps_max = 10^7,
+    convergence_criteria = RelativeForce(),
+    tolerance_pressure = 1e-4,
+    steps_number_max = 10^7,
     failure_action = :warn,
     restart_packing = nothing,
     restart_file = nothing,
     algorithm = FIRE(),
     timestep = CollisionTime(),
-    rattlers = ContactCount(),
+    rattlers_criteria = ContactCount(),
     seed = 1,
     snapshots = nothing,
     movie = nothing,
@@ -526,67 +538,71 @@ const PACK_PARAMS_DEFAULTS = (
 )
 
 """
-    PackParams(; kwargs...)
+    PackParameters(; keywords...)
 
-Every setting of `pack()`, with the design's defaults (design §0). `pack(params)` runs it;
-`pack(; kwargs...)` builds one from keywords. `given` lists the keywords the caller set, in
-the order given. A restart from a `PackParams` checks those keywords (design §6).
+Every setting of `pack()`, with the design's defaults (design §0). `pack(parameters)` runs
+it; `pack(; keywords...)` builds one from keywords. `keywords_given` lists the keywords the
+caller set, in the order given. A restart from a `PackParameters` checks those keywords
+(design §6).
 """
-struct PackParams
+struct PackParameters
     dimension::Int
-    particles_count::Int
+    particles_number::Int
     particles_size_distribution::SizeDistribution
     particles_diameters::Union{Nothing,Vector{Float64}}
-    contact::Any
-    friction::Any
-    mass::Any
+    law_contact::Any
+    friction_model::Any
+    mass_rule::Any
     target::Any
     boundary::Any
     initial_state::Any
     protocol::Any
-    convergence::Any
-    pressure_tolerance::Float64
-    steps_max::Int
+    convergence_criteria::Any
+    tolerance_pressure::Float64
+    steps_number_max::Int
     failure_action::Symbol
     restart_packing::Any
     restart_file::Any
     algorithm::Any
     timestep::Any
-    rattlers::Any
+    rattlers_criteria::Any
     seed::Int
     snapshots::Any
     movie::Any
     threads::Union{Int,Float64}
-    given::Tuple{Vararg{Symbol}}
+    keywords_given::Tuple{Vararg{Symbol}}
 end
 
-"The names of the settings of a `PackParams`: every field except `given`."
-const SETTING_NAMES = Tuple(name for name in fieldnames(PackParams) if name !== :given)
+"The names of the settings of a `PackParameters`: every field except `keywords_given`."
+const SETTING_NAMES = Tuple(setting_name
+                            for setting_name in fieldnames(PackParameters)
+                            if setting_name !== :keywords_given)
 
-function PackParams(; kwargs...)
-    names = keys(kwargs)
-    for name in names
-        name in SETTING_NAMES || throw(ArgumentError("unknown setting $(repr(name))"))
+function PackParameters(; keywords...)
+    setting_names = keys(keywords)
+    for setting_name in setting_names
+        setting_name in SETTING_NAMES ||
+            throw(ArgumentError("unknown setting $(repr(setting_name))"))
     end
-    values = merge(PACK_PARAMS_DEFAULTS, NamedTuple(kwargs))
-    return PackParams(values..., Tuple(names))
+    setting_values = merge(PACK_PARAMETERS_DEFAULTS, NamedTuple(keywords))
+    return PackParameters(setting_values..., Tuple(setting_names))
 end
 
-"A copy of `p` with no keywords recorded, for settings read back from a file."
-settings_without_given(p::PackParams) =
-    PackParams((getfield(p, name) for name in SETTING_NAMES)..., ())
+"A copy of `parameters` with no keywords recorded, for settings read back from a file."
+remove_keywords_given(parameters::PackParameters) = PackParameters(
+    (getfield(parameters, setting_name) for setting_name in SETTING_NAMES)..., ())
 
 """
-    available_threads() -> Int
+    count_available_threads() -> Int
 
 How many threads this Julia was started with (`julia -t N`, or `JULIA_NUM_THREADS`). A
 `pack` run cannot use more than this, whatever `threads` asks for: the pool is fixed when
 the process starts.
 """
-available_threads() = Threads.nthreads()
+count_available_threads() = Threads.nthreads()
 
 """
-    effective_threads(spec) -> Int
+    count_effective_threads(threads_setting) -> Int
 
 What a `threads` setting comes to on this machine. The reading follows the *value*, not
 its type. Zero means every thread Julia has. A value below one is that share of the pool.
@@ -594,246 +610,294 @@ One or more is a count of threads, rounded to the nearest whole number when it h
 fractional part (`1.5` is two). So `1` and `1.0` both mean one thread, and a count larger
 than the pool is clamped to it, since the pool cannot grow at run time.
 """
-function effective_threads(spec::Real)
-    spec >= 0 || throw(ArgumentError(
-        "threads must be 0 (every thread Julia has) or more, got $(spec)"))
-    pool = Threads.nthreads()
-    if spec < 1
-        isinteger(spec) && return pool                      # 0 is every thread Julia has
-        return clamp(round(Int, spec * pool), 1, pool)      # a share of the pool
+function count_effective_threads(threads_setting::Real)
+    threads_setting >= 0 || throw(ArgumentError(
+        "threads must be 0 (every thread Julia has) or more, got $(threads_setting)"))
+    threads_number_available = Threads.nthreads()
+    if threads_setting < 1
+        # 0 is every thread Julia has
+        isinteger(threads_setting) && return threads_number_available
+        # a share of the pool
+        return clamp(round(Int, threads_setting * threads_number_available), 1,
+                     threads_number_available)
     end
-    return min(max(round(Int, spec), 1), pool)              # a count, rounded if fractional
+    # a count, rounded if fractional
+    return min(max(round(Int, threads_setting), 1), threads_number_available)
 end
 
-function not_implemented(setting::AbstractString, value)
-    throw(ArgumentError("$setting = $(repr(value)) is designed but not implemented yet; " *
-                        "see DECISIONS.md for the list of settings."))
+function throw_not_implemented(setting_name::AbstractString, value)
+    throw(ArgumentError(
+              "$setting_name = $(repr(value)) is designed but not implemented yet; " *
+              "see DECISIONS.md for the list of settings."))
 end
 
 """
-    validate(params) -> params
+    validate_pack_parameters(parameters) -> parameters
 
 Check that every setting is one this build implements and that the numbers make sense.
 """
-function validate(p::PackParams)
-    p.dimension in (2, 3) ||
-        throw(ArgumentError("dimension must be 2 or 3, got $(p.dimension)"))
-    t = p.threads
-    isfinite(t) || throw(ArgumentError("threads must be finite, got $(t)"))
-    t >= 0 || throw(ArgumentError(
-        "threads must be 0 (every thread Julia has) or more, got $(t)"))
-    if p.particles_diameters === nothing
-        p.particles_count >= 2 ||
-            throw(ArgumentError("particles_count must be at least 2, got $(p.particles_count)"))
+function validate_pack_parameters(parameters::PackParameters)
+    parameters.dimension in (2, 3) ||
+        throw(ArgumentError("dimension must be 2 or 3, got $(parameters.dimension)"))
+    threads_setting = parameters.threads
+    isfinite(threads_setting) ||
+        throw(ArgumentError("threads must be finite, got $(threads_setting)"))
+    threads_setting >= 0 || throw(ArgumentError(
+        "threads must be 0 (every thread Julia has) or more, got $(threads_setting)"))
+    if parameters.particles_diameters === nothing
+        parameters.particles_number >= 2 ||
+            throw(ArgumentError("particles_number must be at least 2, got " *
+                                "$(parameters.particles_number)"))
     else
-        length(p.particles_diameters) >= 2 ||
+        length(parameters.particles_diameters) >= 2 ||
             throw(ArgumentError("particles_diameters needs at least 2 diameters"))
-        all(>(0), p.particles_diameters) ||
+        all(>(0), parameters.particles_diameters) ||
             throw(ArgumentError("every diameter in particles_diameters must be positive"))
     end
-    validate_distribution(p.particles_size_distribution)
-    (p.contact isa Hookean || p.contact isa Hertzian) || not_implemented("contact", p.contact)
-    p.contact.stiffness > 0 || throw(ArgumentError("stiffness must be positive"))
-    validate_friction(p.friction, p.contact)
-    (p.mass isa EqualMass || p.mass isa Density) || not_implemented("mass", p.mass)
-    p.mass isa EqualMass && p.mass.mass <= 0 &&
+    validate_distribution(parameters.particles_size_distribution)
+    (parameters.law_contact isa Hookean || parameters.law_contact isa Hertzian) ||
+        throw_not_implemented("law_contact", parameters.law_contact)
+    parameters.law_contact.stiffness > 0 ||
+        throw(ArgumentError("stiffness must be positive"))
+    validate_friction_model(parameters.friction_model, parameters.law_contact)
+    (parameters.mass_rule isa EqualMass || parameters.mass_rule isa Density) ||
+        throw_not_implemented("mass_rule", parameters.mass_rule)
+    parameters.mass_rule isa EqualMass && parameters.mass_rule.mass <= 0 &&
         throw(ArgumentError("EqualMass needs a positive mass"))
-    p.mass isa Density && p.mass.density <= 0 &&
+    parameters.mass_rule isa Density && parameters.mass_rule.density <= 0 &&
         throw(ArgumentError("Density needs a positive density"))
-    p.target isa Pressure || not_implemented("target", p.target)
-    p.target.value > 0 || throw(ArgumentError("the target pressure must be positive"))
-    (p.boundary isa Periodic || p.boundary isa Walls) ||
-        not_implemented("boundary", p.boundary)
-    p.initial_state isa Dilute || not_implemented("initial_state", p.initial_state)
-    0 < p.initial_state.packing_fraction < 1 ||
-        throw(ArgumentError("Dilute packing_fraction must lie between 0 and 1"))
-    p.protocol isa IsotropicCompression || not_implemented("protocol", p.protocol)
-    0 < p.protocol.strain_step < 1 ||
+    parameters.target isa Pressure || throw_not_implemented("target", parameters.target)
+    parameters.target.pressure_target > 0 ||
+        throw(ArgumentError("the target pressure must be positive"))
+    (parameters.boundary isa Periodic || parameters.boundary isa Walls) ||
+        throw_not_implemented("boundary", parameters.boundary)
+    parameters.initial_state isa Dilute ||
+        throw_not_implemented("initial_state", parameters.initial_state)
+    0 < parameters.initial_state.fraction_packing < 1 ||
+        throw(ArgumentError("Dilute fraction_packing must lie between 0 and 1"))
+    parameters.protocol isa IsotropicCompression ||
+        throw_not_implemented("protocol", parameters.protocol)
+    0 < parameters.protocol.strain_step < 1 ||
         throw(ArgumentError("strain_step must lie between 0 and 1"))
-    validate_convergence(p.convergence)
-    p.pressure_tolerance > 0 || throw(ArgumentError("pressure_tolerance must be positive"))
-    p.steps_max >= 1 || throw(ArgumentError("steps_max must be at least 1"))
-    p.failure_action in (:warn, :error) ||
+    validate_convergence_criteria(parameters.convergence_criteria)
+    parameters.tolerance_pressure > 0 ||
+        throw(ArgumentError("tolerance_pressure must be positive"))
+    parameters.steps_number_max >= 1 ||
+        throw(ArgumentError("steps_number_max must be at least 1"))
+    parameters.failure_action in (:warn, :error) ||
         throw(ArgumentError("failure_action must be :warn or :error"))
-    (p.restart_packing === nothing || p.restart_packing isa AbstractString) ||
-        not_implemented("restart_packing", p.restart_packing)
-    (p.restart_file === nothing || p.restart_file isa RestartFile) ||
-        not_implemented("restart_file", p.restart_file)
-    validate_algorithm(p.algorithm)
-    p.timestep isa CollisionTime || p.timestep isa Real ||
+    (parameters.restart_packing === nothing ||
+     parameters.restart_packing isa AbstractString) ||
+        throw_not_implemented("restart_packing", parameters.restart_packing)
+    (parameters.restart_file === nothing || parameters.restart_file isa RestartFile) ||
+        throw_not_implemented("restart_file", parameters.restart_file)
+    validate_algorithm(parameters.algorithm)
+    parameters.timestep isa CollisionTime || parameters.timestep isa Real ||
         throw(ArgumentError("timestep must be CollisionTime(...) or a number"))
-    (p.timestep isa CollisionTime ? p.timestep.fraction : p.timestep) > 0 ||
+    (parameters.timestep isa CollisionTime ? parameters.timestep.fraction_collision_time :
+     parameters.timestep) > 0 ||
         throw(ArgumentError("the time step must be positive"))
-    validate_rattlers(p.rattlers)
-    (p.snapshots === nothing || p.snapshots isa Snapshots) ||
-        not_implemented("snapshots", p.snapshots)
-    (p.movie === nothing || p.movie isa Movie) || not_implemented("movie", p.movie)
-    p.snapshots === nothing || validate_interval(p.snapshots.every, "snapshots")
-    if p.movie !== nothing
-        validate_interval(p.movie.every, "movie")
-        p.movie.size > 0 || throw(ArgumentError("movie size must be positive"))
-        p.movie.fps > 0 || throw(ArgumentError("movie fps must be positive"))
-        p.movie.shading in (:ball, :flat) ||
+    validate_rattlers_criteria(parameters.rattlers_criteria)
+    (parameters.snapshots === nothing || parameters.snapshots isa Snapshots) ||
+        throw_not_implemented("snapshots", parameters.snapshots)
+    (parameters.movie === nothing || parameters.movie isa Movie) ||
+        throw_not_implemented("movie", parameters.movie)
+    parameters.snapshots === nothing ||
+        validate_interval(parameters.snapshots.every, "snapshots")
+    if parameters.movie !== nothing
+        validate_interval(parameters.movie.every, "movie")
+        parameters.movie.size_pixels > 0 ||
+            throw(ArgumentError("movie size_pixels must be positive"))
+        parameters.movie.frames_per_second > 0 ||
+            throw(ArgumentError("movie frames_per_second must be positive"))
+        parameters.movie.shading in (:ball, :flat) ||
             throw(ArgumentError("movie shading must be :ball or :flat, got " *
-                                ":$(p.movie.shading)"))
-        p.movie.particles_color in (:auto, :species, :diameter) ||
+                                ":$(parameters.movie.shading)"))
+        parameters.movie.particles_color in (:auto, :species, :diameter) ||
             throw(ArgumentError("movie particles_color must be :auto, :species or " *
-                                ":diameter, got :$(p.movie.particles_color)"))
+                                ":diameter, got :$(parameters.movie.particles_color)"))
     end
-    p.restart_file === nothing || validate_interval(p.restart_file.every, "restart_file")
-    0 <= p.seed <= typemax(Int) ||
-        throw(ArgumentError("seed must lie between 0 and $(typemax(Int)), got $(p.seed)"))
-    # the force tolerance the test applies (design §5), not its `tolerance` field:
-    # KineticEnergy's is a kinetic energy, LeidenAcceleration's an acceleration
-    if p.rattlers isa Unresolved && p.rattlers.floor === :tolerance &&
-       force_tolerance(p.convergence) === nothing
-        throw(ArgumentError("Unresolved(floor = :tolerance) needs a convergence test with " *
-                            "a force tolerance; pass an explicit floor"))
+    parameters.restart_file === nothing ||
+        validate_interval(parameters.restart_file.every, "restart_file")
+    0 <= parameters.seed <= typemax(Int) ||
+        throw(ArgumentError(
+                  "seed must lie between 0 and $(typemax(Int)), got $(parameters.seed)"))
+    # the force tolerance the criteria apply (design §5): KineticEnergy holds a kinetic
+    # energy and LeidenAcceleration an acceleration instead
+    if parameters.rattlers_criteria isa Unresolved &&
+       parameters.rattlers_criteria.floor_force === :tolerance_force &&
+       find_tolerance_force(parameters.convergence_criteria) === nothing
+        throw(ArgumentError(
+            "Unresolved(floor_force = :tolerance_force) needs convergence criteria with " *
+            "a force tolerance; pass floor_force as a number"))
     end
-    return p
+    return parameters
 end
 
-function validate_distribution(d::Bidisperse)
-    d.diameter_small > 0 || throw(ArgumentError("diameter_small must be positive"))
-    d.diameter_ratio > 0 || throw(ArgumentError("diameter_ratio must be positive"))
-    0 <= d.fraction_small <= 1 || throw(ArgumentError("fraction_small must lie in [0, 1]"))
-    return d
+function validate_distribution(distribution::Bidisperse)
+    distribution.diameter_small > 0 ||
+        throw(ArgumentError("diameter_small must be positive"))
+    distribution.ratio_diameter > 0 ||
+        throw(ArgumentError("ratio_diameter must be positive"))
+    0 <= distribution.fraction_small <= 1 ||
+        throw(ArgumentError("fraction_small must lie in [0, 1]"))
+    return distribution
 end
-function validate_distribution(d::UniformPolydisperse)
-    d.diameter_mean > 0 || throw(ArgumentError("diameter_mean must be positive"))
-    0 <= d.spread < 1 || throw(ArgumentError("spread must lie in [0, 1)"))
-    return d
+function validate_distribution(distribution::UniformPolydisperse)
+    distribution.diameter_mean > 0 || throw(ArgumentError("diameter_mean must be positive"))
+    0 <= distribution.spread_diameter < 1 ||
+        throw(ArgumentError("spread_diameter must lie in [0, 1)"))
+    return distribution
 end
-function validate_distribution(d::Monodisperse)
-    d.diameter > 0 || throw(ArgumentError("diameter must be positive"))
-    return d
+function validate_distribution(distribution::Monodisperse)
+    distribution.diameter > 0 || throw(ArgumentError("diameter must be positive"))
+    return distribution
 end
 
-function validate_friction(friction, contact)
-    friction === nothing && return friction
-    (friction isa CundallStrack || friction isa Mindlin) ||
-        not_implemented("friction", friction)
-    friction.friction_coefficient >= 0 ||
-        throw(ArgumentError("friction_coefficient must be non-negative"))
-    if friction isa CundallStrack
-        # :matched picks k_t/k_n from the moment of inertia; any other Symbol used to
-        # pass validation and then fail inside the force loop on `ratio * stiffness`
-        ratio = friction.stiffness_ratio
-        ratio === :matched ||
-            (ratio isa Real && ratio > 0) ||
-            throw(ArgumentError("stiffness_ratio must be :matched or a positive number, " *
-                               "not $(repr(ratio))"))
+function validate_friction_model(friction_model, law_contact)
+    friction_model === nothing && return friction_model
+    (friction_model isa CundallStrack || friction_model isa Mindlin) ||
+        throw_not_implemented("friction_model", friction_model)
+    friction_model.coefficient_friction >= 0 ||
+        throw(ArgumentError("coefficient_friction must be non-negative"))
+    if friction_model isa CundallStrack
+        # :matched picks k_t/k_n from the moment of inertia; any other Symbol used to pass
+        # validation and then fail inside the force loop on `ratio_stiffness * stiffness`
+        ratio_stiffness = friction_model.ratio_stiffness
+        ratio_stiffness === :matched ||
+            (ratio_stiffness isa Real && ratio_stiffness > 0) ||
+            throw(ArgumentError("ratio_stiffness must be :matched or a positive number, " *
+                               "not $(repr(ratio_stiffness))"))
     end
-    friction isa Mindlin && !(contact isa Hertzian) &&
+    friction_model isa Mindlin && !(law_contact isa Hertzian) &&
         throw(ArgumentError("Mindlin friction needs Hertzian contacts (design §13)"))
-    friction isa Mindlin && !(-1 < friction.poisson_ratio < 0.5) &&
-        throw(ArgumentError("poisson_ratio must lie between -1 and 0.5"))
-    return friction
+    friction_model isa Mindlin && !(-1 < friction_model.ratio_poisson < 0.5) &&
+        throw(ArgumentError("ratio_poisson must lie between -1 and 0.5"))
+    return friction_model
 end
 
-function validate_convergence(test)
-    (test isa RelativeForce || test isa LeidenAcceleration || test isa KineticEnergy ||
-     test isa RestartTest || test isa Function) || not_implemented("convergence", test)
-    if test isa RestartTest
-        test.watch >= 1 || throw(ArgumentError("RestartTest watch must be at least 1"))
-        test.growth >= 1 || throw(ArgumentError("RestartTest growth must be at least 1"))
-        test.energy_tolerance > 0 ||
-            throw(ArgumentError("RestartTest energy_tolerance must be positive"))
+function validate_convergence_criteria(convergence_criteria)
+    (convergence_criteria isa RelativeForce ||
+     convergence_criteria isa LeidenAcceleration ||
+     convergence_criteria isa KineticEnergy || convergence_criteria isa RestartTest ||
+     convergence_criteria isa Function) ||
+        throw_not_implemented("convergence_criteria", convergence_criteria)
+    if convergence_criteria isa RestartTest
+        convergence_criteria.steps_number_watched >= 1 ||
+            throw(ArgumentError("RestartTest steps_number_watched must be at least 1"))
+        convergence_criteria.growth_force_max >= 1 ||
+            throw(ArgumentError("RestartTest growth_force_max must be at least 1"))
+        convergence_criteria.tolerance_energy > 0 ||
+            throw(ArgumentError("RestartTest tolerance_energy must be positive"))
     end
-    hasproperty(test, :tolerance) && test.tolerance <= 0 &&
-        throw(ArgumentError("tolerance must be positive"))
-    return test
+    convergence_criteria isa RelativeForce && convergence_criteria.tolerance_force <= 0 &&
+        throw(ArgumentError("RelativeForce tolerance_force must be positive"))
+    convergence_criteria isa LeidenAcceleration &&
+        convergence_criteria.tolerance_acceleration <= 0 &&
+        throw(ArgumentError("LeidenAcceleration tolerance_acceleration must be positive"))
+    convergence_criteria isa KineticEnergy && convergence_criteria.tolerance_energy <= 0 &&
+        throw(ArgumentError("KineticEnergy tolerance_energy must be positive"))
+    return convergence_criteria
 end
 
 function validate_algorithm(algorithm)
     if algorithm isa FIRE
         algorithm.integrator === :semi_implicit_euler ||
-            not_implemented("FIRE integrator", algorithm.integrator)
+            throw_not_implemented("FIRE integrator", algorithm.integrator)
         algorithm.timestep_max > 0 && algorithm.timestep_min > 0 ||
             throw(ArgumentError("FIRE timestep_max and timestep_min must be positive"))
         algorithm.timestep_min <= algorithm.timestep_max ||
             throw(ArgumentError("FIRE needs timestep_min <= timestep_max"))
-        algorithm.timestep_grow >= 1 ||
-            throw(ArgumentError("FIRE timestep_grow must be at least 1"))
-        (0 < algorithm.timestep_shrink <= 1) ||
-            throw(ArgumentError("FIRE timestep_shrink must lie in (0, 1]"))
-        algorithm.delay >= 0 ||
-            throw(ArgumentError("FIRE delay must be non-negative"))
-        algorithm.uphill_max >= 1 ||
-            throw(ArgumentError("FIRE uphill_max must be at least 1"))
+        algorithm.factor_timestep_grow >= 1 ||
+            throw(ArgumentError("FIRE factor_timestep_grow must be at least 1"))
+        (0 < algorithm.factor_timestep_shrink <= 1) ||
+            throw(ArgumentError("FIRE factor_timestep_shrink must lie in (0, 1]"))
+        algorithm.steps_number_delay >= 0 ||
+            throw(ArgumentError("FIRE steps_number_delay must be non-negative"))
+        algorithm.uphill_steps_number_max >= 1 ||
+            throw(ArgumentError("FIRE uphill_steps_number_max must be at least 1"))
         algorithm.displacement_max > 0 ||
             throw(ArgumentError("FIRE displacement_max must be positive"))
-        validate_damping(algorithm.damping)
-        validate_drag(algorithm.drag)
+        validate_damping_model(algorithm.damping_model)
+        validate_drag_model(algorithm.drag_model)
         return algorithm
     end
-    algorithm isa DampedDynamics || not_implemented("algorithm", algorithm)
+    algorithm isa DampedDynamics || throw_not_implemented("algorithm", algorithm)
     algorithm.integrator in (:centered_velocity_verlet, :lagged_velocity_verlet,
                              :semi_implicit_euler) ||
         throw(ArgumentError("integrator must be :centered_velocity_verlet, " *
                             ":lagged_velocity_verlet or :semi_implicit_euler, got " *
                             "$(algorithm.integrator)"))
-    validate_damping(algorithm.damping)
-    validate_drag(algorithm.drag)
+    validate_damping_model(algorithm.damping_model)
+    validate_drag_model(algorithm.drag_model)
     return algorithm
 end
 
-function validate_damping(damping)
-    damping === nothing && return damping
-    (damping isa ContactDamping || damping isa ViscousRate ||
-     damping isa RelativeVelocityDamping) || not_implemented("damping", damping)
-    if damping isa ContactDamping
-        (damping.normal >= 0 && damping.tangential >= 0) ||
+function validate_damping_model(damping_model)
+    damping_model === nothing && return damping_model
+    (damping_model isa ContactDamping || damping_model isa ViscousRate ||
+     damping_model isa RelativeVelocityDamping) ||
+        throw_not_implemented("damping_model", damping_model)
+    if damping_model isa ContactDamping
+        (damping_model.ratio_damping_normal >= 0 &&
+         damping_model.ratio_damping_tangential >= 0) ||
             throw(ArgumentError("damping ratios must be non-negative"))
-        damping.tangential_mass in (:with_rotation, :pair) ||
-            throw(ArgumentError("tangential_mass must be :with_rotation or :pair"))
-    elseif damping isa ViscousRate
-        (damping.normal >= 0 && damping.tangential >= 0) ||
+        damping_model.mass_tangential in (:with_rotation, :pair) ||
+            throw(ArgumentError("mass_tangential must be :with_rotation or :pair"))
+    elseif damping_model isa ViscousRate
+        (damping_model.rate_damping_normal >= 0 &&
+         damping_model.rate_damping_tangential >= 0) ||
             throw(ArgumentError("damping rates must be non-negative"))
     else
-        damping.rate >= 0 || throw(ArgumentError("the damping rate must be non-negative"))
+        damping_model.rate_damping >= 0 ||
+            throw(ArgumentError("rate_damping must be non-negative"))
     end
-    if getproperty(damping, :coulomb_limit) === :total
-        throw(ArgumentError("coulomb_limit = :total is designed but not implemented yet: " *
+    if getproperty(damping_model, :limit_coulomb) === :total
+        throw(ArgumentError("limit_coulomb = :total is designed but not implemented yet: " *
                             "it needs the normal dashpot back from the algorithm (§7). " *
                             "Use the default :elastic."))
     end
-    getproperty(damping, :coulomb_limit) === :elastic ||
-        throw(ArgumentError("coulomb_limit must be :elastic (the only value implemented)"))
-    return damping
+    getproperty(damping_model, :limit_coulomb) === :elastic ||
+        throw(ArgumentError("limit_coulomb must be :elastic (the only value implemented)"))
+    return damping_model
 end
 
-function validate_drag(drag)
-    drag === nothing && return drag
-    drag isa StokesDrag || not_implemented("drag", drag)
-    (drag.velocity >= 0 && drag.spin >= 0) ||
+function validate_drag_model(drag_model)
+    drag_model === nothing && return drag_model
+    drag_model isa StokesDrag || throw_not_implemented("drag_model", drag_model)
+    (drag_model.rate_drag_velocity >= 0 && drag_model.rate_drag_spin >= 0) ||
         throw(ArgumentError("drag rates must be non-negative"))
-    drag.during in (:always, :compression) ||
-        throw(ArgumentError("during must be :always or :compression"))
-    return drag
+    drag_model.active_during in (:always, :compression) ||
+        throw(ArgumentError("active_during must be :always or :compression"))
+    return drag_model
 end
 
-function validate_interval(every::Integer, name)
-    every > 0 || throw(ArgumentError("$name every must be a positive number of steps, " *
-                                     "got $every"))
+function validate_interval(every::Integer, setting_name)
+    every > 0 ||
+        throw(ArgumentError("$setting_name every must be a positive number of steps, " *
+                            "got $every"))
     return every
 end
-function validate_interval(every::Period, name)
+function validate_interval(every::Period, setting_name)
     Dates.Millisecond(every).value > 0 ||
-        throw(ArgumentError("$name every must be a positive duration, got $every"))
+        throw(ArgumentError("$setting_name every must be a positive duration, got $every"))
     return every
 end
 
-function validate_rattlers(rattlers)
-    rattlers === nothing && return rattlers
-    (rattlers isa ContactCount || rattlers isa TwoContact || rattlers isa ForceFloor ||
-     rattlers isa Unresolved || rattlers isa Function) ||
-        not_implemented("rattlers", rattlers)
-    if rattlers isa ForceFloor
-        rattlers.floor >= 0 || throw(ArgumentError("ForceFloor floor must be non-negative"))
-    elseif rattlers isa Unresolved
-        rattlers.floor isa Symbol && rattlers.floor !== :tolerance &&
-            throw(ArgumentError("Unresolved floor must be :tolerance or a force"))
+function validate_rattlers_criteria(rattlers_criteria)
+    rattlers_criteria === nothing && return rattlers_criteria
+    (rattlers_criteria isa ContactCount || rattlers_criteria isa TwoContact ||
+     rattlers_criteria isa ForceFloor || rattlers_criteria isa Unresolved ||
+     rattlers_criteria isa Function) ||
+        throw_not_implemented("rattlers_criteria", rattlers_criteria)
+    if rattlers_criteria isa ForceFloor
+        rattlers_criteria.floor_force >= 0 ||
+            throw(ArgumentError("ForceFloor floor_force must be non-negative"))
+    elseif rattlers_criteria isa Unresolved
+        rattlers_criteria.floor_force isa Symbol &&
+            rattlers_criteria.floor_force !== :tolerance_force &&
+            throw(ArgumentError("Unresolved floor_force must be :tolerance_force or a " *
+                                "number"))
     end
-    return rattlers
+    return rattlers_criteria
 end

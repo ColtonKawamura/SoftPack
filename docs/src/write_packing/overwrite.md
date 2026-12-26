@@ -31,12 +31,12 @@ write_packing("my_packing.h5", my_packing; overwrite = true)  # replace an exist
 ## Example
 
 ```julia
-using SoftPack                                  # load the package
+using SoftPack                                   # load the package
 
-packing = pack(particles_count = 64, seed = 1)  # a small packing to write
-write_packing(                                  # write one Packing to disk
-    "packing.h5",                               # output path; HDF5 from the extension
-    packing;                                    # the Packing; the ; starts the keywords
-    overwrite = true,                           # replace an existing file
-)                                               # end of write_packing call
+packing = pack(particles_number = 64, seed = 1)  # a small packing to write
+write_packing(                                   # write one Packing to disk
+    "packing.h5",                                # output path; HDF5 from the extension
+    packing;                                     # the Packing; the ; starts the keywords
+    overwrite = true,                            # replace an existing file
+)                                                # end of write_packing call
 ```

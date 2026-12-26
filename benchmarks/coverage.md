@@ -36,8 +36,8 @@ refused; no legal combination failed.
 - A restart of a `Walls` run failed with `ArgumentError: no valid permutation of
   dimensions`, because the wall tangential springs were written with `permutedims` on a
   matrix. They are now written as an explicit `(D, walls, particles)` array.
-- The exported `contact_pressure`, `mean_normal_force`, `is_converged` and `run_state`
-  had no method for a `Packing`; they do now.
+- The exported `compute_pressure_contact`, `compute_force_normal_mean`, `is_converged` and
+  `build_run_state` had no method for a `Packing`; they do now.
 - `Density(density = 1.0)` and `EqualMass(mass = 1.0)` were documented but only the
   positional constructors existed; both keyword forms now work.
 - `find_rattlers` accepted a user function only through `pack`, not through the exported

@@ -35,8 +35,8 @@ julia --project -e 'using Pkg; Pkg.test()'        # test suite (CI adds --thread
 julia --project=. benchmarks/factorial.jl all     # every legal combination of options
 julia --project=. benchmarks/coverage.jl          # one run per setting
 julia --project=docs docs/make.jl                 # build the docs site
-julia --project=. docs/figures/fig_steps_max.jl    # redraw one docs figure from its CSV
-julia --project=. docs/figures/runs/steps_max.jl   # remeasure that figure's data
+julia --project=. docs/figures/fig_steps_number_max.jl    # redraw one docs figure from its CSV
+julia --project=. docs/figures/runs/steps_number_max.jl   # remeasure that figure's data
 julia docs/scripts/citations.jl                    # check the "Cited in" lists; --write rewrites them
 ```
 
@@ -51,7 +51,7 @@ julia docs/scripts/citations.jl                    # check the "Cited in" lists;
 3. **North American spelling everywhere**: code, identifiers, docstrings, docs, filenames,
    commit messages. color, neighbor, analyze, behavior, normalize, gray, toward. Verbatim
    quotations and published titles keep the source's spelling.
-4. **A change in behavior changes `DECISIONS.md` in the same PR.** `design_revision()`
+4. **A change in behavior changes `DECISIONS.md` in the same PR.** `read_design_revision()`
    hashes that file and every output file records it, so the document and the code must
    not drift.
 5. **Every default has a reason**: a citation with the quoted sentence, or the words

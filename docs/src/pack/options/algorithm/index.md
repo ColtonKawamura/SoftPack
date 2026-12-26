@@ -17,7 +17,7 @@ path matters, not just the endpoint: it is a real trajectory, so its damping mod
 integrators and drag can be compared with a physical experiment, and its velocity field
 can be read at any step.
 
-Both algorithms take the same optional `damping` and `drag`; FIRE uses them as extra
+Both algorithms take the same optional `damping_model` and `drag_model`; FIRE uses them as extra
 dissipation on top of its own velocity mixing. They are documented under the
 damped-dynamics pages because that is where they are usually used.
 
@@ -58,7 +58,7 @@ packing = pack(                                  # run the packing
     algorithm = DampedDynamics(                  # damped dynamics instead of FIRE
         integrator = :centered_velocity_verlet,  # the default integrator
     ),                                           # end of DampedDynamics call
-    particles_count = 64,                        # small, fast example
+    particles_number = 64,                       # small, fast example
     seed = 1,                                    # fixed random seed
 )                                                # end of pack call
 packing.converged                                # true if the run met the stopping test

@@ -13,265 +13,262 @@ scales and the time step.
 """
 struct RunResults
     pressure::Float64
-    packing_fraction::Float64
-    contact_number::Float64
+    fraction_packing::Float64
+    contacts_number_per_particle::Float64
     force_residual::Float64
     converged::Bool
     stop_reason::Symbol
     diameter_reference::Float64
     diameter_mean::Float64
     mass_reference::Float64
-    time_step::Float64
+    timestep::Float64
 end
+
+"The format tag every restart file carries; a file with another tag is refused."
+const RESTART_FORMAT = "softpack-2"
 
 # --- Settings serialization --------------------------------------------------
 
-setting_dict(x::Union{Number,String,Bool}) = x
-setting_dict(x::Symbol) = string(x)
-setting_dict(::Nothing) = "nothing"
-setting_dict(x::AbstractVector) = collect(x)
-setting_dict(x::Dates.Period) = Dict("seconds" => Dates.Millisecond(x).value / 1000)
-function setting_dict(x)
-    d = Dict{String,Any}()
-    for name in fieldnames(typeof(x))
-        d[string(name)] = setting_dict(getfield(x, name))
+convert_setting_to_dictionary(setting::Union{Number,String,Bool}) = setting
+convert_setting_to_dictionary(setting::Symbol) = string(setting)
+convert_setting_to_dictionary(::Nothing) = "nothing"
+convert_setting_to_dictionary(setting::AbstractVector) = collect(setting)
+convert_setting_to_dictionary(setting::Dates.Period) =
+    Dict("seconds" => Dates.Millisecond(setting).value / 1000)
+function convert_setting_to_dictionary(setting)
+    dictionary = Dict{String,Any}()
+    for name in fieldnames(typeof(setting))
+        dictionary[string(name)] = convert_setting_to_dictionary(getfield(setting, name))
     end
-    return d
+    return dictionary
 end
 
-symbol_or_number(x) = x isa Number ? x : Symbol(x)
+parse_symbol_or_number(value) = value isa Number ? value : Symbol(value)
+is_stored_nothing(dictionary) = dictionary == "nothing"
 
-function contact_from_dict(d)
-    law = d["law"]
-    return law == "Hookean" ? Hookean(stiffness = d["stiffness"]) :
-           Hertzian(stiffness = d["stiffness"])
+function parse_law_contact(dictionary)
+    return dictionary["type"] == "Hookean" ? Hookean(stiffness = dictionary["stiffness"]) :
+           Hertzian(stiffness = dictionary["stiffness"])
 end
 
-function friction_from_dict(d)
-    (d === nothing || d == "nothing") && return nothing
-    if haskey(d, "stiffness_ratio")
-        return CundallStrack(friction_coefficient = d["friction_coefficient"],
-                             stiffness_ratio = symbol_or_number(d["stiffness_ratio"]))
+function parse_friction_model(dictionary)
+    is_stored_nothing(dictionary) && return nothing
+    if haskey(dictionary, "ratio_stiffness")
+        return CundallStrack(coefficient_friction = dictionary["coefficient_friction"],
+                             ratio_stiffness =
+                                 parse_symbol_or_number(dictionary["ratio_stiffness"]))
     end
-    return Mindlin(friction_coefficient = d["friction_coefficient"],
-                   poisson_ratio = d["poisson_ratio"])
+    return Mindlin(coefficient_friction = dictionary["coefficient_friction"],
+                   ratio_poisson = dictionary["ratio_poisson"])
 end
 
-function mass_from_dict(d)
-    haskey(d, "density") && return Density(density = d["density"])
-    return EqualMass(d["mass"])
+function parse_mass_rule(dictionary)
+    haskey(dictionary, "density") && return Density(density = dictionary["density"])
+    return EqualMass(dictionary["mass"])
 end
 
-function distribution_from_dict(d)
-    haskey(d, "diameter_small") &&
-        return Bidisperse(diameter_small = d["diameter_small"],
-                          diameter_ratio = d["diameter_ratio"],
-                          fraction_small = d["fraction_small"])
-    haskey(d, "diameter_mean") &&
-        return UniformPolydisperse(diameter_mean = d["diameter_mean"], spread = d["spread"])
-    return Monodisperse(diameter = d["diameter"])
+function parse_particles_size_distribution(dictionary)
+    haskey(dictionary, "diameter_small") &&
+        return Bidisperse(diameter_small = dictionary["diameter_small"],
+                          ratio_diameter = dictionary["ratio_diameter"],
+                          fraction_small = dictionary["fraction_small"])
+    haskey(dictionary, "diameter_mean") &&
+        return UniformPolydisperse(diameter_mean = dictionary["diameter_mean"],
+                                   spread_diameter = dictionary["spread_diameter"])
+    return Monodisperse(diameter = dictionary["diameter"])
 end
 
-function boundary_from_dict(d)
-    haskey(d, "friction") && return Walls(friction = d["friction"])
+function parse_boundary(dictionary)
+    haskey(dictionary, "has_friction") &&
+        return Walls(has_friction = dictionary["has_friction"])
     return Periodic()
 end
 
-function convergence_from_dict(d)
-    d == "nothing" &&
+function parse_convergence_criteria(dictionary)
+    dictionary == "custom" &&
         throw(ArgumentError("a user convergence function cannot be restarted"))
-    kind = get(d, "type", "")
-    kind == "LeidenAcceleration" && return LeidenAcceleration(tolerance = d["tolerance"])
-    kind == "KineticEnergy" && return KineticEnergy(tolerance = d["tolerance"])
-    kind == "RestartTest" && return RestartTest(watch = Int(get(d, "watch", 2000)),
-                                                growth = Float64(get(d, "growth", 2.0)),
-                                                energy_tolerance = Float64(get(d, "energy_tolerance", 1e-8)))
-    kind == "RelativeForce" && return RelativeForce(tolerance = d["tolerance"])
-    # restart files written before the type tag: identify the test by its fields
-    haskey(d, "accelerations") && return LeidenAcceleration(tolerance = d["tolerance"])
-    haskey(d, "energy") && return KineticEnergy(tolerance = d["tolerance"])
-    haskey(d, "restart") && return RestartTest()
-    return RelativeForce(tolerance = d["tolerance"])
+    type_name = dictionary["type"]
+    type_name == "LeidenAcceleration" &&
+        return LeidenAcceleration(tolerance_acceleration =
+                                      dictionary["tolerance_acceleration"])
+    type_name == "KineticEnergy" &&
+        return KineticEnergy(tolerance_energy = dictionary["tolerance_energy"])
+    type_name == "RestartTest" &&
+        return RestartTest(steps_number_watched = Int(dictionary["steps_number_watched"]),
+                           growth_force_max = Float64(dictionary["growth_force_max"]),
+                           tolerance_energy = Float64(dictionary["tolerance_energy"]))
+    return RelativeForce(tolerance_force = dictionary["tolerance_force"])
 end
 
-function rattlers_from_dict(d)
-    d == "custom" &&
-        throw(ArgumentError("a user rattler rule cannot be restarted; pass rattlers explicitly"))
-    (d === nothing || d == "nothing") && return nothing
-    kind = get(d, "type", "")
-    kind == "TwoContact" && return TwoContact()
-    kind == "ForceFloor" && return ForceFloor(floor = d["floor"],
-                                              cone_test = d["cone_test"])
-    if kind == "Unresolved" || (isempty(kind) && haskey(d, "floor"))
-        floor = d["floor"]
-        return floor == "tolerance" ? Unresolved(floor = :tolerance,
-                                                 cone_test = d["cone_test"]) :
-               Unresolved(floor = Float64(floor), cone_test = d["cone_test"])
-    end
-    # restart files written before the type tag: TwoContact is tagged by its field,
-    # and an untagged floor is read as Unresolved (the pre-tag behavior).
-    haskey(d, "two") && return TwoContact()
-    return ContactCount(cone_test = d["cone_test"])
+function parse_rattlers_criteria(dictionary)
+    dictionary == "custom" &&
+        throw(ArgumentError("a user rattlers criteria function cannot be restarted; " *
+                            "pass rattlers_criteria explicitly"))
+    is_stored_nothing(dictionary) && return nothing
+    type_name = dictionary["type"]
+    type_name == "TwoContact" && return TwoContact()
+    type_name == "ContactCount" &&
+        return ContactCount(use_cone_test = dictionary["use_cone_test"])
+    type_name == "ForceFloor" &&
+        return ForceFloor(floor_force = dictionary["floor_force"],
+                          use_cone_test = dictionary["use_cone_test"])
+    return Unresolved(floor_force = parse_symbol_or_number(dictionary["floor_force"]),
+                      use_cone_test = dictionary["use_cone_test"])
 end
 
-function damping_from_dict(d)
-    (d === nothing || d == "nothing") && return nothing
-    d isa String && (d == "nothing" ? (return nothing) :
-                     throw(ArgumentError("unreadable damping settings")))
-    haskey(d, "rate") && return RelativeVelocityDamping(rate = d["rate"],
-                                                        attractive = d["attractive"],
-                                                        coulomb_limit = Symbol(d["coulomb_limit"]))
-    if haskey(d, "tangential_mass")
-        return ContactDamping(normal = d["normal"], tangential = d["tangential"],
-                              tangential_mass = Symbol(d["tangential_mass"]),
-                              attractive = d["attractive"],
-                              coulomb_limit = Symbol(d["coulomb_limit"]))
-    end
-    return ViscousRate(normal = d["normal"], tangential = d["tangential"],
-                       attractive = d["attractive"],
-                       coulomb_limit = Symbol(d["coulomb_limit"]))
+function parse_damping_model(dictionary)
+    is_stored_nothing(dictionary) && return nothing
+    allow_attraction = dictionary["allow_attraction"]
+    limit_coulomb = Symbol(dictionary["limit_coulomb"])
+    haskey(dictionary, "rate_damping") &&
+        return RelativeVelocityDamping(rate_damping = dictionary["rate_damping"],
+                                       allow_attraction = allow_attraction,
+                                       limit_coulomb = limit_coulomb)
+    haskey(dictionary, "mass_tangential") &&
+        return ContactDamping(ratio_damping_normal = dictionary["ratio_damping_normal"],
+                              ratio_damping_tangential =
+                                  dictionary["ratio_damping_tangential"],
+                              mass_tangential = Symbol(dictionary["mass_tangential"]),
+                              allow_attraction = allow_attraction,
+                              limit_coulomb = limit_coulomb)
+    return ViscousRate(rate_damping_normal = dictionary["rate_damping_normal"],
+                       rate_damping_tangential = dictionary["rate_damping_tangential"],
+                       allow_attraction = allow_attraction, limit_coulomb = limit_coulomb)
 end
 
-function drag_from_dict(d)
-    (d === nothing || d == "nothing") && return nothing
-    return StokesDrag(velocity = d["velocity"], spin = d["spin"],
-                      during = Symbol(d["during"]))
+function parse_drag_model(dictionary)
+    is_stored_nothing(dictionary) && return nothing
+    return StokesDrag(rate_drag_velocity = dictionary["rate_drag_velocity"],
+                      rate_drag_spin = dictionary["rate_drag_spin"],
+                      active_during = Symbol(dictionary["active_during"]))
 end
 
-function algorithm_from_dict(d)
-    if haskey(d, "timestep_max")
-        return FIRE(timestep_max = d["timestep_max"], timestep_min = d["timestep_min"],
-                    delay = Int(d["delay"]), timestep_grow = d["timestep_grow"],
-                    timestep_shrink = d["timestep_shrink"],
-                    mixing_coefficient = d["mixing_coefficient"],
-                    mixing_shrink = d["mixing_shrink"], uphill_max = Int(d["uphill_max"]),
-                    inertia_correction = d["inertia_correction"],
-                    delay_initial = d["delay_initial"],
-                    integrator = Symbol(d["integrator"]),
-                    # files written before displacement_max was serialized fall back
-                    displacement_max = Float64(get(d, "displacement_max", 0.1)),
-                    damping = damping_from_dict(d["damping"]),
-                    drag = drag_from_dict(d["drag"]))
-    end
-    return DampedDynamics(integrator = Symbol(d["integrator"]),
-                          damping = damping_from_dict(d["damping"]),
-                          drag = drag_from_dict(d["drag"]))
+function parse_algorithm(dictionary)
+    integrator = Symbol(dictionary["integrator"])
+    damping_model = parse_damping_model(dictionary["damping_model"])
+    drag_model = parse_drag_model(dictionary["drag_model"])
+    haskey(dictionary, "timestep_max") ||
+        return DampedDynamics(integrator = integrator, damping_model = damping_model,
+                              drag_model = drag_model)
+    return FIRE(timestep_max = dictionary["timestep_max"],
+                timestep_min = dictionary["timestep_min"],
+                steps_number_delay = Int(dictionary["steps_number_delay"]),
+                factor_timestep_grow = dictionary["factor_timestep_grow"],
+                factor_timestep_shrink = dictionary["factor_timestep_shrink"],
+                coefficient_mixing = dictionary["coefficient_mixing"],
+                factor_mixing_shrink = dictionary["factor_mixing_shrink"],
+                uphill_steps_number_max = Int(dictionary["uphill_steps_number_max"]),
+                use_inertia_correction = dictionary["use_inertia_correction"],
+                use_initial_delay = dictionary["use_initial_delay"],
+                integrator = integrator,
+                displacement_max = Float64(dictionary["displacement_max"]),
+                damping_model = damping_model, drag_model = drag_model)
 end
 
-timestep_from_dict(d) = d isa Number ? d : CollisionTime(fraction = d["fraction"])
+parse_timestep_rule(dictionary) =
+    dictionary isa Number ? dictionary :
+    CollisionTime(fraction_collision_time = dictionary["fraction_collision_time"])
 
-restart_file_from_dict(d) =
-    (d isa String) ? nothing :
-    RestartFile(path = d["path"], every = interval_from_value(d["every"]))
+parse_restart_file(dictionary) =
+    is_stored_nothing(dictionary) ? nothing :
+    RestartFile(path = dictionary["path"], every = parse_interval(dictionary["every"]))
 
-snapshots_from_dict(d) =
-    (d isa String) ? nothing : Snapshots(every = interval_from_value(d["every"]))
+parse_snapshots(dictionary) =
+    is_stored_nothing(dictionary) ? nothing :
+    Snapshots(every = parse_interval(dictionary["every"]))
 
-movie_from_dict(d) =
-    (d isa String) ? nothing :
-    Movie(path = d["path"], every = interval_from_value(d["every"]),
-          size = Int(d["size"]), fps = Int(d["fps"]),
-          # a restart file written before the shading option has no such key
-          shading = haskey(d, "shading") ? Symbol(d["shading"]) : :ball,
-          # and one written before particles_color falls back to :auto
-          particles_color = haskey(d, "particles_color") ? Symbol(d["particles_color"]) : :auto)
+parse_movie(dictionary) =
+    is_stored_nothing(dictionary) ? nothing :
+    Movie(path = dictionary["path"], every = parse_interval(dictionary["every"]),
+          size_pixels = Int(dictionary["size_pixels"]),
+          frames_per_second = Int(dictionary["frames_per_second"]),
+          shading = Symbol(dictionary["shading"]),
+          particles_color = Symbol(dictionary["particles_color"]))
 
-interval_from_value(v) = v isa Dict ? Dates.Millisecond(round(Int, 1000 * v["seconds"])) : Int(v)
+parse_interval(value) =
+    value isa Dict ? Dates.Millisecond(round(Int, 1000 * value["seconds"])) : Int(value)
 
-function params_from_dict(d)
-    diameters = d["particles_diameters"] isa Vector ? Float64.(d["particles_diameters"]) :
-        nothing
-    return settings_without_given(PackParams(
-        dimension = Int(d["dimension"]),
-        particles_count = Int(d["particles_count"]),
-        particles_size_distribution = distribution_from_dict(d["particles_size_distribution"]),
-        particles_diameters = diameters,
-        contact = contact_from_dict(d["contact"]),
-        friction = friction_from_dict(d["friction"]),
-        mass = mass_from_dict(d["mass"]),
-        target = Pressure(d["target"]["value"]),
-        boundary = boundary_from_dict(d["boundary"]),
-        initial_state = Dilute(packing_fraction = d["initial_state"]["packing_fraction"]),
-        protocol = IsotropicCompression(strain_step = d["protocol"]["strain_step"]),
-        convergence = convergence_from_dict(d["convergence"]),
-        pressure_tolerance = d["pressure_tolerance"],
-        steps_max = Int(d["steps_max"]),
-        failure_action = Symbol(d["failure_action"]),
-        restart_packing = d["restart_packing"] isa String &&
-                          d["restart_packing"] != "nothing" ? d["restart_packing"] : nothing,
-        restart_file = restart_file_from_dict(d["restart_file"]),
-        algorithm = algorithm_from_dict(d["algorithm"]),
-        timestep = timestep_from_dict(d["timestep"]),
-        rattlers = rattlers_from_dict(d["rattlers"]),
-        seed = Int(d["seed"]),
-        threads = d["threads"],
-        snapshots = snapshots_from_dict(d["snapshots"]),
-        movie = movie_from_dict(d["movie"])))
+function parse_pack_parameters(dictionary)
+    particles_diameters = dictionary["particles_diameters"]
+    restart_packing = dictionary["restart_packing"]
+    return remove_keywords_given(PackParameters(
+        dimension = Int(dictionary["dimension"]),
+        particles_number = Int(dictionary["particles_number"]),
+        particles_size_distribution =
+            parse_particles_size_distribution(dictionary["particles_size_distribution"]),
+        particles_diameters = is_stored_nothing(particles_diameters) ? nothing :
+                              Float64.(particles_diameters),
+        law_contact = parse_law_contact(dictionary["law_contact"]),
+        friction_model = parse_friction_model(dictionary["friction_model"]),
+        mass_rule = parse_mass_rule(dictionary["mass_rule"]),
+        target = Pressure(dictionary["target"]["pressure_target"]),
+        boundary = parse_boundary(dictionary["boundary"]),
+        initial_state =
+            Dilute(fraction_packing = dictionary["initial_state"]["fraction_packing"]),
+        protocol =
+            IsotropicCompression(strain_step = dictionary["protocol"]["strain_step"]),
+        convergence_criteria =
+            parse_convergence_criteria(dictionary["convergence_criteria"]),
+        tolerance_pressure = dictionary["tolerance_pressure"],
+        steps_number_max = Int(dictionary["steps_number_max"]),
+        failure_action = Symbol(dictionary["failure_action"]),
+        restart_packing = is_stored_nothing(restart_packing) ? nothing : restart_packing,
+        restart_file = parse_restart_file(dictionary["restart_file"]),
+        algorithm = parse_algorithm(dictionary["algorithm"]),
+        timestep = parse_timestep_rule(dictionary["timestep"]),
+        rattlers_criteria = parse_rattlers_criteria(dictionary["rattlers_criteria"]),
+        seed = Int(dictionary["seed"]), threads = dictionary["threads"],
+        snapshots = parse_snapshots(dictionary["snapshots"]),
+        movie = parse_movie(dictionary["movie"])))
 end
 
-function settings_toml(p::PackParams)
-    d = setting_dict(p)
-    delete!(d, "given")   # the keywords a call was given are not a setting
-    d["contact"]["law"] = p.contact isa Hookean ? "Hookean" : "Hertzian"
-    d["convergence"] = convergence_dict(p.convergence)
-    d["rattlers"] = rattlers_dict(p.rattlers)
+function format_settings_toml(parameters::PackParameters)
+    dictionary = convert_setting_to_dictionary(parameters)
+    delete!(dictionary, "keywords_given")   # what a call was given is not a setting
+    dictionary["law_contact"] = convert_typed_setting_to_dictionary(parameters.law_contact)
+    dictionary["convergence_criteria"] =
+        parameters.convergence_criteria isa ConvergenceCriteria ?
+        convert_typed_setting_to_dictionary(parameters.convergence_criteria) : "custom"
+    # A user function cannot be serialized; say so on restart instead of silently
+    # dropping it and returning a packing with a different rattler treatment.
+    dictionary["rattlers_criteria"] =
+        parameters.rattlers_criteria === nothing ? "nothing" :
+        parameters.rattlers_criteria isa RattlersCriteria ?
+        convert_typed_setting_to_dictionary(parameters.rattlers_criteria) : "custom"
     io = IOBuffer()
-    TOML.print(io, d)
+    TOML.print(io, dictionary)
     return String(take!(io))
 end
 
-function convergence_dict(test)
-    test isa RelativeForce && return Dict("type" => "RelativeForce",
-                                          "tolerance" => test.tolerance)
-    test isa LeidenAcceleration && return Dict("type" => "LeidenAcceleration",
-                                               "tolerance" => test.tolerance,
-                                               "accelerations" => true)
-    test isa KineticEnergy && return Dict("type" => "KineticEnergy",
-                                          "tolerance" => test.tolerance,
-                                          "energy" => true)
-    test isa RestartTest && return Dict("type" => "RestartTest", "restart" => true,
-                                        "watch" => test.watch, "growth" => test.growth,
-                                        "energy_tolerance" => test.energy_tolerance)
-    return "nothing"
-end
-
-function rattlers_dict(rule)
-    rule === nothing && return "nothing"
-    rule isa ContactCount && return Dict("type" => "ContactCount",
-                                         "cone_test" => rule.cone_test)
-    rule isa TwoContact && return Dict("type" => "TwoContact", "two" => true)
-    rule isa ForceFloor && return Dict("type" => "ForceFloor",
-                                       "cone_test" => rule.cone_test, "floor" => rule.floor)
-    rule isa Unresolved && return Dict("type" => "Unresolved",
-                                       "cone_test" => rule.cone_test,
-                                       "floor" => rule.floor === :tolerance ?
-                                                 "tolerance" : rule.floor)
-    # A user function cannot be serialized; say so on restart instead of silently
-    # dropping it and returning a packing with a different rattler treatment.
-    return "custom"
+"The dictionary of a setting plus its type, for settings that share their field names."
+function convert_typed_setting_to_dictionary(setting)
+    dictionary = Dict{String,Any}(convert_setting_to_dictionary(setting))
+    dictionary["type"] = string(nameof(typeof(setting)))
+    return dictionary
 end
 
 # --- Writing -----------------------------------------------------------------
 
 """
-    _put!(file, name, data, level)
+    write_dataset!(file, name, data, compression_level)
 
-Write one dataset, gzip-compressed at `level` when it is not `nothing` (design §11:
-compression only with gzip/deflate, the filter every HDF5 installation has).
+Write one dataset, gzip-compressed at `compression_level` when it is not `nothing` (design
+§11: compression only with gzip/deflate, the filter every HDF5 installation has).
 """
-function _put!(f, name::AbstractString, data, level)
-    if level === nothing
-        f[name] = data
+function write_dataset!(file, name::AbstractString, data, compression_level)
+    if compression_level === nothing
+        file[name] = data
     else
-        parts = split(name, '/')
-        group = f
-        for part in parts[1:end-1]
-            group = haskey(group, part) ? group[part] : create_group(group, part)
+        path_parts = split(name, '/')
+        group = file
+        for path_part in path_parts[1:end-1]
+            group = haskey(group, path_part) ? group[path_part] :
+                    create_group(group, path_part)
         end
         if isempty(data)
-            group[parts[end]] = data
+            group[path_parts[end]] = data
         else
-            HDF5.write_dataset(group, parts[end], data; deflate = level,
+            HDF5.write_dataset(group, path_parts[end], data; deflate = compression_level,
                                chunk = size(data))
         end
     end
@@ -286,111 +283,150 @@ the same directory is renamed over `path` (design §6, "Safe writes"). With
 `snapshots = false` the collected snapshot frames are not written; mid-run restart files
 use that, since snapshots are output (§11) rather than run state.
 """
-function write_state(path::AbstractString, s::System{D,NR}, control::RunControl{D},
-                     results::RunResults; compression = nothing,
-                     snapshots::Bool = true) where {D,NR}
-    level = compression === nothing ? nothing :
+function write_state(
+    path::AbstractString, system::ParticleSystem{Dimension,RotationComponents},
+    control::RunControl{Dimension}, results::RunResults; compression = nothing,
+    snapshots::Bool = true) where {Dimension,RotationComponents}
+    compression_level = compression === nothing ? nothing :
         (compression isa Tuple ? Int(compression[2]) : 4)
     directory = dirname(abspath(path))
     isdir(directory) || mkpath(directory)
-    temporary, io = mktemp(directory; cleanup = false)
+    temporary_path, io = mktemp(directory; cleanup = false)
     close(io)
     try
-        h5open(temporary, "w") do f
-            attributes(f)["format"] = "softpack-1"
-            attributes(f)["softpack_version"] = softpack_version()
-            attributes(f)["softpack_commit"] = softpack_commit()
-            attributes(f)["design_revision"] = design_revision()
-            attributes(f)["julia_version"] = string(VERSION)
-            attributes(f)["seed"] = control.params.seed
+        h5open(temporary_path, "w") do file
+            attributes(file)["format"] = RESTART_FORMAT
+            attributes(file)["softpack_version"] = read_softpack_version()
+            attributes(file)["softpack_commit"] = read_softpack_commit()
+            attributes(file)["design_revision"] = read_design_revision()
+            attributes(file)["julia_version"] = string(VERSION)
+            attributes(file)["seed"] = control.parameters.seed
             # the resolved count, not what was asked: `threads = 0.5` means something
             # different on a 4-core and a 48-core machine, and a resumed run has to use
             # the count the trajectory was made with
-            attributes(f)["threads_effective"] = s.threads
-            attributes(f)["rng"] = "StableRNGs.LehmerRNG"
-            attributes(f)["rng_version"] = rng_version()
-            attributes(f)["dimension"] = D
-            attributes(f)["settings"] = settings_toml(control.params)
-            attributes(f)["converged"] = results.converged
-            attributes(f)["stop_reason"] = string(results.stop_reason)
-            attributes(f)["step"] = control.step
-            attributes(f)["box_side"] = s.side
-            attributes(f)["pressure"] = results.pressure
-            attributes(f)["packing_fraction"] = results.packing_fraction
-            attributes(f)["contact_number"] = results.contact_number
-            attributes(f)["force_residual"] = results.force_residual
-            attributes(f)["diameter_reference"] = results.diameter_reference
-            attributes(f)["diameter_mean"] = results.diameter_mean
-            attributes(f)["mass_reference"] = results.mass_reference
-            attributes(f)["time_step"] = results.time_step
-            _put!(f, "state/particles/diameter", s.diameters, level)
-            _put!(f, "state/particles/mass", s.masses, level)
-            _put!(f, "state/particles/moment", s.moments, level)
-            _put!(f, "state/positions", positions_matrix(s.positions), level)
-            _put!(f, "state/velocities", positions_matrix(s.velocities), level)
-            _put!(f, "state/rotations", positions_matrix(s.rotations), level)
-            _put!(f, "state/spins", positions_matrix(s.spins), level)
-            _put!(f, "state/accelerations", positions_matrix(s.accelerations), level)
-            _put!(f, "state/angular_accelerations", positions_matrix(s.angular_accelerations), level)
-            table = s.table
-            _put!(f, "state/contacts/first", collect(Int64.(table.first)), level)
-            _put!(f, "state/contacts/second", collect(Int64.(table.second)), level)
-            _put!(f, "state/contacts/wall_id", collect(Int64.(table.wall_id)), level)
-            _put!(f, "state/contacts/sliding", collect(UInt8.(table.sliding)), level)
-            _put!(f, "state/contacts/tangential",
-                  isempty(table.tangential_forces) ? zeros(D, 0) :
-                  positions_matrix(table.tangential_forces), level)
+            attributes(file)["threads_number"] = system.threads_number
+            attributes(file)["random_number_generator"] = "StableRNGs.LehmerRNG"
+            attributes(file)["random_number_generator_version"] =
+                read_random_number_generator_version()
+            attributes(file)["dimension"] = Dimension
+            attributes(file)["settings"] = format_settings_toml(control.parameters)
+            attributes(file)["converged"] = results.converged
+            attributes(file)["stop_reason"] = string(results.stop_reason)
+            attributes(file)["index_step"] = control.index_step
+            attributes(file)["length_box_side"] = system.length_box_side
+            attributes(file)["pressure"] = results.pressure
+            attributes(file)["fraction_packing"] = results.fraction_packing
+            attributes(file)["contacts_number_per_particle"] =
+                results.contacts_number_per_particle
+            attributes(file)["force_residual"] = results.force_residual
+            attributes(file)["diameter_reference"] = results.diameter_reference
+            attributes(file)["diameter_mean"] = results.diameter_mean
+            attributes(file)["mass_reference"] = results.mass_reference
+            attributes(file)["timestep"] = results.timestep
+            write_dataset!(file, "state/particles/diameters", system.diameters,
+                           compression_level)
+            write_dataset!(file, "state/particles/masses", system.masses, compression_level)
+            write_dataset!(file, "state/particles/moments_inertia", system.moments_inertia,
+                           compression_level)
+            write_dataset!(file, "state/positions",
+                           build_matrix_from_vectors(system.positions), compression_level)
+            write_dataset!(file, "state/velocities",
+                           build_matrix_from_vectors(system.velocities), compression_level)
+            write_dataset!(file, "state/rotations",
+                           build_matrix_from_vectors(system.rotations), compression_level)
+            write_dataset!(file, "state/spins", build_matrix_from_vectors(system.spins),
+                           compression_level)
+            write_dataset!(file, "state/accelerations",
+                           build_matrix_from_vectors(system.accelerations),
+                           compression_level)
+            write_dataset!(file, "state/accelerations_angular",
+                           build_matrix_from_vectors(system.accelerations_angular),
+                           compression_level)
+            contacts_table = system.contacts_table
+            write_dataset!(file, "state/contacts_table/particles_first",
+                           collect(Int64.(contacts_table.particles_first)),
+                           compression_level)
+            write_dataset!(file, "state/contacts_table/particles_second",
+                           collect(Int64.(contacts_table.particles_second)),
+                           compression_level)
+            write_dataset!(file, "state/contacts_table/index_wall",
+                           collect(Int64.(contacts_table.index_wall)), compression_level)
+            write_dataset!(file, "state/contacts_table/is_sliding",
+                           collect(UInt8.(contacts_table.is_sliding)), compression_level)
+            write_dataset!(file, "state/contacts_table/forces_tangential",
+                           isempty(contacts_table.forces_tangential) ? zeros(Dimension, 0) :
+                           build_matrix_from_vectors(contacts_table.forces_tangential),
+                           compression_level)
             # The contact history of design §7 and the rebuild schedule both live in the
             # neighbor list, so the list itself is what a restart needs. Its pair order
-            # decides the order the forces are summed in, and its reference positions
-            # decide when it is rebuilt next; a list rebuilt from scratch would give the
-            # same physics but not the same trajectory, and the trajectory is chaotic.
-            # Note the table's `tangential` column is a *force*; only the list holds the
-            # spring's stretch, which is what seeds the next step.
-            put_neighbors!(f, "state/neighbors", s.neighbors, level)
-            state = control.compression
-            if state.mid_trial && state.trial_list !== nothing
+            # decides the order the forces are summed in, and its reference positions decide
+            # when it is rebuilt next; a list rebuilt from scratch would give the same
+            # physics but not the same trajectory, and the trajectory is chaotic. Note the
+            # contact table stores the tangential *force*; only the list holds the spring's
+            # stretch, which is what seeds the next step.
+            write_neighbors_list!(file, "state/neighbors_list", system.neighbors_list,
+                                  compression_level)
+            compression_state = control.compression_state
+            if compression_state.is_mid_trial &&
+               compression_state.neighbors_list_trial_start !== nothing
                 # a mid-trial file is read back as the state the trial started from
-                _put!(f, "state/compression/trial_positions",
-                      positions_matrix(state.trial_positions), level)
-                _put!(f, "state/compression/trial_rotations",
-                      positions_matrix(state.trial_rotations), level)
-                attributes(f)["trial_side"] = state.trial_side
-                put_neighbors!(f, "state/compression/trial_neighbors", state.trial_list,
-                               level)
+                write_dataset!(file, "state/compression_state/positions_trial_start",
+                               build_matrix_from_vectors(
+                                   compression_state.positions_trial_start),
+                               compression_level)
+                write_dataset!(file, "state/compression_state/rotations_trial_start",
+                               build_matrix_from_vectors(
+                                   compression_state.rotations_trial_start),
+                               compression_level)
+                attributes(file)["compression_length_box_side_trial_start"] =
+                    compression_state.length_box_side_trial_start
+                write_neighbors_list!(file,
+                                      "state/compression_state/neighbors_list_trial_start",
+                                      compression_state.neighbors_list_trial_start,
+                                      compression_level)
             end
-            if size(s.wall_tangential, 1) > 0
-                walls, count = size(s.wall_tangential)
-                tangential = Array{Float64}(undef, D, walls, count)
-                for w in 1:walls, i in 1:count, a in 1:D
-                    tangential[a, w, i] = s.wall_tangential[w, i][a]
+            if size(system.springs_wall_tangential, 1) > 0
+                walls_number, particles_number = size(system.springs_wall_tangential)
+                springs_tangential = Array{Float64}(undef, Dimension, walls_number,
+                                                    particles_number)
+                for index_wall in 1:walls_number, index_particle in 1:particles_number,
+                    index_axis in 1:Dimension
+                    springs_tangential[index_axis, index_wall, index_particle] =
+                        system.springs_wall_tangential[index_wall, index_particle][
+                            index_axis]
                 end
-                _put!(f, "state/walls/tangential", tangential, level)
-                _put!(f, "state/walls/sliding", collect(UInt8.(s.wall_sliding)), level)
+                write_dataset!(file, "state/walls/springs_tangential", springs_tangential,
+                               compression_level)
+                write_dataset!(file, "state/walls/is_sliding",
+                               collect(UInt8.(system.is_wall_sliding)), compression_level)
             end
-            compression = control.compression
-            attributes(f)["compression_accepted_side"] = compression.accepted_side
-            attributes(f)["compression_strain"] = compression.strain
-            attributes(f)["compression_accepted"] = compression.accepted
-            attributes(f)["compression_rejected"] = compression.rejected
-            attributes(f)["compression_drag_on"] = compression.drag_on
-            attributes(f)["compression_mid_trial"] = compression.mid_trial
-            attributes(f)["trial_step"] = compression.trial_step
-            f["state/compression/accepted_positions"] =
-                positions_matrix(compression.accepted_positions)
+            attributes(file)["compression_length_box_side_accepted"] =
+                compression_state.length_box_side_accepted
+            attributes(file)["compression_strain_step"] = compression_state.strain_step
+            attributes(file)["compressions_number_accepted"] =
+                compression_state.compressions_number_accepted
+            attributes(file)["compressions_number_rejected"] =
+                compression_state.compressions_number_rejected
+            attributes(file)["compression_is_drag_on"] = compression_state.is_drag_on
+            attributes(file)["compression_is_mid_trial"] = compression_state.is_mid_trial
+            attributes(file)["compression_index_step_trial_start"] =
+                compression_state.index_step_trial_start
+            file["state/compression_state/positions_accepted"] =
+                build_matrix_from_vectors(compression_state.positions_accepted)
             if snapshots && !isempty(control.snapshot_frames)
-                frames = Array{Float64}(undef, D, size(control.snapshot_frames[1], 2),
+                frames = Array{Float64}(undef, Dimension,
+                                        size(control.snapshot_frames[1], 2),
                                         length(control.snapshot_frames))
-                for (k, frame) in enumerate(control.snapshot_frames)
-                    frames[:, :, k] = frame
+                for (index_frame, frame) in enumerate(control.snapshot_frames)
+                    frames[:, :, index_frame] = frame
                 end
-                _put!(f, "snapshots/positions", frames, level)
-                attributes(f["snapshots/positions"])["array_order"] = "column-major"
+                write_dataset!(file, "snapshots/positions", frames, compression_level)
+                attributes(file["snapshots/positions"])["array_order"] = "column-major"
             end
         end
-        mv(temporary, path; force = true)
+        mv(temporary_path, path; force = true)
     catch
-        rm(temporary; force = true)
+        rm(temporary_path; force = true)
         rethrow()
     end
     return nothing
@@ -399,168 +435,181 @@ end
 # --- Reading -----------------------------------------------------------------
 
 """
-    restore_neighbors!(list, columns, f)
+    restore_neighbors_list!(neighbors_list, split_columns, file, group_path)
 
-Fill `list` from the `state/neighbors` group written by `write_state`: the pairs, the
-tangential stretch and sliding flag of each, and the reference positions, side and skin
+Fill `neighbors_list` from the group written by `write_neighbors_list!`: the pairs, the
+tangential stretch and sliding flag of each, and the reference positions, box side and skin
 that `needs_rebuild` reads next.
 """
-function restore_neighbors!(list::NeighborList{D}, columns, f,
-                            path = "state/neighbors") where {D}
-    empty!(list.first)
-    empty!(list.second)
-    empty!(list.tangential)
-    empty!(list.sliding)
-    append!(list.first, Int.(read(f[path * "/first"])))
-    append!(list.second, Int.(read(f[path * "/second"])))
-    stretch = read(f[path * "/tangential"])
-    for p in eachindex(list.first)
-        push!(list.tangential, SVector{D,Float64}(ntuple(a -> stretch[a, p], Val(D))))
+function restore_neighbors_list!(neighbors_list::NeighborList{Dimension}, split_columns,
+                                 file, group_path::AbstractString) where {Dimension}
+    empty!(neighbors_list.particles_first)
+    empty!(neighbors_list.particles_second)
+    empty!(neighbors_list.springs_tangential)
+    empty!(neighbors_list.is_sliding)
+    append!(neighbors_list.particles_first,
+            Int.(read(file[group_path * "/particles_first"])))
+    append!(neighbors_list.particles_second,
+            Int.(read(file[group_path * "/particles_second"])))
+    springs_tangential = read(file[group_path * "/springs_tangential"])
+    for index_pair in eachindex(neighbors_list.particles_first)
+        push!(neighbors_list.springs_tangential,
+              SVector{Dimension,Float64}(
+                  ntuple(index_axis -> springs_tangential[index_axis, index_pair],
+                         Val(Dimension))))
     end
-    append!(list.sliding, Bool.(read(f[path * "/sliding"])))
-    list.reference_positions = columns(read(f[path * "/reference"]))
-    prefix = path == "state/neighbors" ? "neighbors" : "trial_neighbors"
-    list.skin = read(attributes(f)[prefix * "_skin"])
-    list.side = read(attributes(f)[prefix * "_side"])
-    list.periodic = read(attributes(f)[prefix * "_periodic"])
-    return list
+    append!(neighbors_list.is_sliding, Bool.(read(file[group_path * "/is_sliding"])))
+    neighbors_list.positions_reference =
+        split_columns(read(file[group_path * "/positions_reference"]))
+    attribute_prefix = last(split(group_path, '/'))
+    neighbors_list.thickness_skin =
+        read(attributes(file)[attribute_prefix * "_thickness_skin"])
+    neighbors_list.length_box_side =
+        read(attributes(file)[attribute_prefix * "_length_box_side"])
+    neighbors_list.is_periodic = read(attributes(file)[attribute_prefix * "_is_periodic"])
+    return neighbors_list
 end
 
 """
-    put_neighbors!(f, path, list, D, level)
+    write_neighbors_list!(file, group_path, neighbors_list, compression_level)
 
-Write `list` under `path`, with its side, skin and periodic flag as attributes.
+Write `neighbors_list` under `group_path`, with its box side, skin and periodic flag as
+attributes that start with the group's own name.
 """
-function put_neighbors!(f, path::AbstractString, list, level)
-    D = length(first(list.reference_positions))
-    prefix = path == "state/neighbors" ? "neighbors" : "trial_neighbors"
-    _put!(f, path * "/first", collect(Int64.(list.first)), level)
-    _put!(f, path * "/second", collect(Int64.(list.second)), level)
-    _put!(f, path * "/tangential",
-          isempty(list.tangential) ? zeros(D, 0) : positions_matrix(list.tangential), level)
-    _put!(f, path * "/sliding", collect(UInt8.(list.sliding)), level)
-    _put!(f, path * "/reference", positions_matrix(list.reference_positions), level)
-    attributes(f)[prefix * "_skin"] = list.skin
-    attributes(f)[prefix * "_side"] = list.side
-    attributes(f)[prefix * "_periodic"] = list.periodic
+function write_neighbors_list!(file, group_path::AbstractString, neighbors_list,
+                               compression_level)
+    dimension = length(first(neighbors_list.positions_reference))
+    write_dataset!(file, group_path * "/particles_first",
+                   collect(Int64.(neighbors_list.particles_first)), compression_level)
+    write_dataset!(file, group_path * "/particles_second",
+                   collect(Int64.(neighbors_list.particles_second)), compression_level)
+    write_dataset!(file, group_path * "/springs_tangential",
+                   isempty(neighbors_list.springs_tangential) ? zeros(dimension, 0) :
+                   build_matrix_from_vectors(neighbors_list.springs_tangential),
+                   compression_level)
+    write_dataset!(file, group_path * "/is_sliding",
+                   collect(UInt8.(neighbors_list.is_sliding)), compression_level)
+    write_dataset!(file, group_path * "/positions_reference",
+                   build_matrix_from_vectors(neighbors_list.positions_reference),
+                   compression_level)
+    attribute_prefix = last(split(group_path, '/'))
+    attributes(file)[attribute_prefix * "_thickness_skin"] = neighbors_list.thickness_skin
+    attributes(file)[attribute_prefix * "_length_box_side"] = neighbors_list.length_box_side
+    attributes(file)[attribute_prefix * "_is_periodic"] = neighbors_list.is_periodic
     return nothing
 end
 
 """
-    read_state(path) -> (params, system, control, results, provenance)
+    read_state(path) -> (parameters, system, control, results, provenance)
 
-Read a restart file written by `write_state` or `write_packing`.
+Read a restart file written by `write_state` or `write_packing`. A file whose format tag is
+not `RESTART_FORMAT` is refused.
 """
 function read_state(path::AbstractString)
-    h5open(path, "r") do f
-        attrs = Dict(name => read(attributes(f)[name])
-                     for name in keys(attributes(f)))
-        params = params_from_dict(TOML.parse(attrs["settings"]))
-        D = Int(attrs["dimension"])
-        NR = rotation_count(D)
-        diameters = read(f["state/particles/diameter"])
-        masses = read(f["state/particles/mass"])
-        moments = read(f["state/particles/moment"])
+    h5open(path, "r") do file
+        file_attributes = Dict(name => read(attributes(file)[name])
+                               for name in keys(attributes(file)))
+        format = get(file_attributes, "format", "none")
+        format == RESTART_FORMAT || throw(ArgumentError(
+            "$path has the file format $(repr(format)); this version of SoftPack reads " *
+            "$(repr(RESTART_FORMAT)) only"))
+        parameters = parse_pack_parameters(TOML.parse(file_attributes["settings"]))
+        dimension = Int(file_attributes["dimension"])
+        diameters = read(file["state/particles/diameters"])
+        masses = read(file["state/particles/masses"])
+        moments_inertia = read(file["state/particles/moments_inertia"])
         # A file written in the middle of a compression trial holds the state the *trial*
         # started from, because the trial is what the resumed run repeats (see
-        # checkpoint!). Those are the positions, rotations, side and neighbor list read
-        # here; the mid-trial velocities and spins are dropped, since a trial starts from
-        # rest.
-        resume_trial = attrs["compression_mid_trial"] &&
-                       haskey(f, "state/compression/trial_positions")
-        positions_matrix_read = read(f[resume_trial ? "state/compression/trial_positions" :
-                                                     "state/positions"])
-        rotation_matrix_read = read(f[resume_trial ? "state/compression/trial_rotations" :
-                                                   "state/rotations"])
-        count = size(positions_matrix_read, 2)
-        columns(matrix) = [SVector{size(matrix, 1),Float64}(matrix[:, i]) for i in 1:count]
-        positions = columns(positions_matrix_read)
-        side = resume_trial ? attrs["trial_side"] : attrs["box_side"]
-        stored_threads = haskey(attrs, "threads_effective") ?
-            Int(attrs["threads_effective"]) : effective_threads(params.threads)
-        system = System(positions, diameters, masses, side, params.contact, params.friction,
-                        params.boundary; moments = moments, threads = stored_threads)
-        copyto!(system.rotations, columns(rotation_matrix_read))
-        if !resume_trial
-            copyto!(system.velocities, columns(read(f["state/velocities"])))
-            copyto!(system.spins, columns(read(f["state/spins"])))
-            copyto!(system.accelerations, columns(read(f["state/accelerations"])))
-            copyto!(system.angular_accelerations,
-                    columns(read(f["state/angular_accelerations"])))
+        # write_checkpoint!). Those are the positions, rotations, side and neighbor list
+        # read here; the mid-trial velocities and spins are dropped, since a trial starts
+        # from rest.
+        is_trial_resumed = file_attributes["compression_is_mid_trial"] &&
+                           haskey(file, "state/compression_state/positions_trial_start")
+        positions_matrix = read(file[is_trial_resumed ?
+                                     "state/compression_state/positions_trial_start" :
+                                     "state/positions"])
+        rotations_matrix = read(file[is_trial_resumed ?
+                                     "state/compression_state/rotations_trial_start" :
+                                     "state/rotations"])
+        particles_number = size(positions_matrix, 2)
+        split_columns(matrix) = [SVector{size(matrix, 1),Float64}(matrix[:, index_particle])
+                                 for index_particle in 1:particles_number]
+        positions = split_columns(positions_matrix)
+        length_box_side = is_trial_resumed ?
+                          file_attributes["compression_length_box_side_trial_start"] :
+                          file_attributes["length_box_side"]
+        system = ParticleSystem(positions, diameters, masses, length_box_side,
+                                parameters.law_contact, parameters.friction_model,
+                                parameters.boundary; moments_inertia = moments_inertia,
+                                threads_number = Int(file_attributes["threads_number"]))
+        copyto!(system.rotations, split_columns(rotations_matrix))
+        if !is_trial_resumed
+            copyto!(system.velocities, split_columns(read(file["state/velocities"])))
+            copyto!(system.spins, split_columns(read(file["state/spins"])))
+            copyto!(system.accelerations, split_columns(read(file["state/accelerations"])))
+            copyto!(system.accelerations_angular,
+                    split_columns(read(file["state/accelerations_angular"])))
         end
-        # Restore the neighbor list verbatim when the file has it: its pair order and its
-        # reference positions are part of the state a chaotic trajectory needs (see
-        # write_state). A file written before that group existed is rebuilt from the
-        # positions instead, and seeds the contact history from the contact table, whose
-        # `tangential` column is a force rather than a stretch: such a checkpoint still
-        # resumes, but not on the same trajectory.
-        if resume_trial && haskey(f, "state/compression/trial_neighbors/first")
-            restore_neighbors!(system.neighbors, columns, f,
-                               "state/compression/trial_neighbors")
-        elseif haskey(f, "state/neighbors/first")
-            restore_neighbors!(system.neighbors, columns, f)
-        else
-            build!(system.neighbors, system.positions, system.diameters, side,
-                   params.boundary isa Periodic)
-            lookup = Dict((system.neighbors.first[p], system.neighbors.second[p]) => p
-                          for p in eachindex(system.neighbors.first))
-            first = read(f["state/contacts/first"])
-            second = read(f["state/contacts/second"])
-            sliding = Bool.(read(f["state/contacts/sliding"]))
-            tangential = read(f["state/contacts/tangential"])
-            for k in eachindex(first)
-                p = get(lookup, (Int(first[k]), Int(second[k])), 0)
-                p == 0 && continue
-                system.neighbors.tangential[p] =
-                    SVector{D,Float64}(ntuple(a -> tangential[a, k], Val(D)))
-                system.neighbors.sliding[p] = sliding[k]
+        # Restore the neighbor list verbatim: its pair order and its reference positions are
+        # part of the state a chaotic trajectory needs (see write_state).
+        restore_neighbors_list!(system.neighbors_list, split_columns, file,
+                                is_trial_resumed ?
+                                "state/compression_state/neighbors_list_trial_start" :
+                                "state/neighbors_list")
+        if size(system.springs_wall_tangential, 1) > 0
+            springs_wall_tangential = read(file["state/walls/springs_tangential"])
+            for index_wall in axes(system.springs_wall_tangential, 1),
+                index_particle in axes(system.springs_wall_tangential, 2)
+                system.springs_wall_tangential[index_wall, index_particle] =
+                    SVector{dimension,Float64}(
+                        springs_wall_tangential[:, index_wall, index_particle])
             end
+            system.is_wall_sliding .= Bool.(read(file["state/walls/is_sliding"]))
         end
-        if size(system.wall_tangential, 1) > 0
-            wall = read(f["state/walls/tangential"])
-            for w in axes(system.wall_tangential, 1), i in axes(system.wall_tangential, 2)
-                system.wall_tangential[w, i] =
-                    SVector{D,Float64}(ntuple(a -> wall[a, w, i], Val(D)))
-            end
-            system.wall_sliding .= Bool.(read(f["state/walls/sliding"]))
-        end
-        copyto!(system.last_positions, system.positions)
-        copyto!(system.last_rotations, system.rotations)
-        # A file written in the middle of a trial counts from the trial's start step: the trial
-        # is repeated from there, so the steps it took before the checkpoint are not counted twice.
-        start_step = resume_trial && haskey(attrs, "trial_step") ?
-            Int(attrs["trial_step"]) : Int(attrs["step"])
-        control = RunControl(positions, side, params; step = start_step,
-                             timestep = attrs["time_step"])
-        control.compression.trial_step = start_step
-        control.compression.accepted_side = attrs["compression_accepted_side"]
-        control.compression.strain = attrs["compression_strain"]
-        control.compression.accepted = Int(attrs["compression_accepted"])
-        control.compression.rejected = Int(attrs["compression_rejected"])
-        control.compression.drag_on = attrs["compression_drag_on"]
-        control.compression.mid_trial = attrs["compression_mid_trial"]
-        control.compression.resume_trial = resume_trial
-        accepted = read(f["state/compression/accepted_positions"])
-        control.compression.accepted_positions =
-            [SVector{D,Float64}(accepted[:, i]) for i in 1:size(accepted, 2)]
-        results = RunResults(attrs["pressure"], attrs["packing_fraction"],
-                             attrs["contact_number"], attrs["force_residual"],
-                             attrs["converged"], Symbol(attrs["stop_reason"]),
-                             attrs["diameter_reference"], attrs["diameter_mean"],
-                             attrs["mass_reference"], attrs["time_step"])
-        provenance = (softpack_version = attrs["softpack_version"],
-                      softpack_commit = attrs["softpack_commit"],
-                      julia_version = attrs["julia_version"], seed = Int(attrs["seed"]))
-        return params, system, control, results, provenance
+        copyto!(system.positions_last, system.positions)
+        copyto!(system.rotations_last, system.rotations)
+        # A file written in the middle of a trial counts from the trial's start step: the
+        # trial is repeated from there, so the steps it took before the checkpoint are not
+        # counted twice.
+        index_step_start = Int(file_attributes[is_trial_resumed ?
+                                               "compression_index_step_trial_start" :
+                                               "index_step"])
+        control = RunControl(positions, length_box_side, parameters;
+                             index_step = index_step_start,
+                             timestep = file_attributes["timestep"])
+        compression_state = control.compression_state
+        compression_state.index_step_trial_start = index_step_start
+        compression_state.length_box_side_accepted =
+            file_attributes["compression_length_box_side_accepted"]
+        compression_state.strain_step = file_attributes["compression_strain_step"]
+        compression_state.compressions_number_accepted =
+            Int(file_attributes["compressions_number_accepted"])
+        compression_state.compressions_number_rejected =
+            Int(file_attributes["compressions_number_rejected"])
+        compression_state.is_drag_on = file_attributes["compression_is_drag_on"]
+        compression_state.is_mid_trial = file_attributes["compression_is_mid_trial"]
+        compression_state.is_trial_resumed = is_trial_resumed
+        compression_state.positions_accepted =
+            split_columns(read(file["state/compression_state/positions_accepted"]))
+        results = RunResults(
+            file_attributes["pressure"], file_attributes["fraction_packing"],
+            file_attributes["contacts_number_per_particle"],
+            file_attributes["force_residual"], file_attributes["converged"],
+            Symbol(file_attributes["stop_reason"]), file_attributes["diameter_reference"],
+            file_attributes["diameter_mean"], file_attributes["mass_reference"],
+            file_attributes["timestep"])
+        provenance = (softpack_version = file_attributes["softpack_version"],
+                      softpack_commit = file_attributes["softpack_commit"],
+                      julia_version = file_attributes["julia_version"],
+                      seed = Int(file_attributes["seed"]))
+        return parameters, system, control, results, provenance
     end
 end
 
-
 """
-    rng_version()
+    read_random_number_generator_version()
 
 The version of StableRNGs that drew the run; recorded so a packing file says which
 generator produced it (design §10).
 """
-rng_version() = string(Base.pkgversion(StableRNGs))
-# function_rng_version_marker
+read_random_number_generator_version() = string(Base.pkgversion(StableRNGs))

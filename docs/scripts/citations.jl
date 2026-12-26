@@ -25,113 +25,119 @@ The wiki is a separate checkout; pass --wiki when it is not a sibling
 directory of the SoftPack checkout.
 """
 
-const DESIGN_DOC = "https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md"
+const DESIGN_DOCUMENT_URL =
+    "https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md"
 const WIKI_URL = "https://github.com/ColtonKawamura/SoftPack/wiki/"
-const NOT_PAGES = ("References", "Home", "_Sidebar", "AGENTS")
+const WIKI_FILES_SKIPPED = ("References", "Home", "_Sidebar", "AGENTS")
 
 """str.splitlines() for a String: no trailing empty line after a final break.
 
 Built from whole characters rather than byte slices: on Julia 1.12 a String
 slice endpoint must be a codepoint position, but pairs() yields byte offsets.
 """
-function splitlines_py(s::String)
-    isempty(s) && return String[]
-    out = String[]
-    n = ncodeunits(s)
-    chars = Char[]
-    skip = false
-    for (i, c) in pairs(s)
-        if skip
-            skip = false
+function split_lines_like_python(text::String)
+    isempty(text) && return String[]
+    text_lines = String[]
+    bytes_number = ncodeunits(text)
+    line_characters = Char[]
+    is_next_skipped = false
+    for (index_byte, character) in pairs(text)
+        if is_next_skipped
+            is_next_skipped = false
             continue
         end
-        crlf = c == '\r' && i < n && s[i + 1] == '\n'
-        if crlf || c == Char(0x0a) || c == Char(0x0d) || c == Char(0x0b) ||
-            c == Char(0x0c) || c == Char(0x1c) || c == Char(0x1d) ||
-            c == Char(0x1e) || c == Char(0x85) ||
-            c == Char(0x2028) || c == Char(0x2029)
-            push!(out, String(chars))
-            empty!(chars)
-            skip = crlf
+        is_windows_break = character == '\r' && index_byte < bytes_number &&
+                           text[index_byte + 1] == '\n'
+        if is_windows_break || character == Char(0x0a) || character == Char(0x0d) ||
+           character == Char(0x0b) || character == Char(0x0c) || character == Char(0x1c) ||
+           character == Char(0x1d) || character == Char(0x1e) || character == Char(0x85) ||
+           character == Char(0x2028) || character == Char(0x2029)
+            push!(text_lines, String(line_characters))
+            empty!(line_characters)
+            is_next_skipped = is_windows_break
         else
-            push!(chars, c)
+            push!(line_characters, character)
         end
     end
-    if !isempty(chars)
-        push!(out, String(chars))
+    if !isempty(line_characters)
+        push!(text_lines, String(line_characters))
     end
-    return out
+    return text_lines
 end
 
 """The citation keys of docs/references.bib, in file order."""
-function bib_keys(repo)
-    text = read(joinpath(repo, "docs", "references.bib"), String)
-    return [m[1] for m in eachmatch(r"^@\w+\{([^,]+),"m, text)]
+function read_bibliography_keys(repository_path)
+    text = read(joinpath(repository_path, "docs", "references.bib"), String)
+    return [key_match[1] for key_match in eachmatch(r"^@\w+\{([^,]+),"m, text)]
 end
 
 """Home page: | 8 | [Damping](Damping) | ... -> {Damping: "8"}."""
-function section_order(wiki)
-    order = Dict{String,String}()
-    text = read(joinpath(wiki, "Home.md"), String)
-    for line in splitlines_py(text)
-        m = match(r"^\|\s*([0-9]+[a-c]?)\s*\|\s*\[[^\]]*\]\(([^)#]+)\)", line)
-        if !isnothing(m)
-            order[m[2]] = m[1]
+function read_section_order(wiki_path)
+    section_by_page = Dict{String,String}()
+    text = read(joinpath(wiki_path, "Home.md"), String)
+    for line in split_lines_like_python(text)
+        row_match = match(r"^\|\s*([0-9]+[a-c]?)\s*\|\s*\[[^\]]*\]\(([^)#]+)\)", line)
+        if !isnothing(row_match)
+            section_by_page[row_match[2]] = row_match[1]
         end
     end
-    return order
+    return section_by_page
 end
 
 """(page names in sorted-file order, name => text), wiki top level only."""
-function wiki_pages(wiki)
+function read_wiki_pages(wiki_path)
     names = String[]
     pages = Dict{String,String}()
-    for name in sort(filter(fn -> endswith(fn, ".md"), readdir(wiki)))
-        stem = name[1:end - 3]
-        if stem in NOT_PAGES
+    for name in sort(filter(file_name -> endswith(file_name, ".md"), readdir(wiki_path)))
+        page_name = name[1:end - 3]
+        if page_name in WIKI_FILES_SKIPPED
             continue
         end
-        push!(names, stem)
-        pages[stem] = read(joinpath(wiki, name), String)
+        push!(names, page_name)
+        pages[page_name] = read(joinpath(wiki_path, name), String)
     end
     return names, pages
 end
 
 """Compare two relative paths by their components, like pathlib's sort does."""
-function cmp_components(a, b)
-    pa = split(a, '/')
-    pb = split(b, '/')
-    n = min(length(pa), length(pb))
-    for i in 1:n
-        c = cmp(pa[i], pb[i])
-        c != 0 && return c
+function compare_path_components(path_first, path_second)
+    parts_first = split(path_first, '/')
+    parts_second = split(path_second, '/')
+    parts_number_shared = min(length(parts_first), length(parts_second))
+    for index_part in 1:parts_number_shared
+        comparison = cmp(parts_first[index_part], parts_second[index_part])
+        comparison != 0 && return comparison
     end
-    return length(pa) - length(pb)
+    return length(parts_first) - length(parts_second)
 end
 
 """(page paths in nav order, path => text) for docs/src, skipping the references page."""
-function site_pages(repo)
-    root = joinpath(repo, "docs", "src")
-    rels = String[]
-    for (rootdir, _dirs, files) in walkdir(root)
-        for f in files
-            endswith(f, ".md") || continue
-            push!(rels, replace(relpath(joinpath(rootdir, f), root), "\\" => "/"))
+function read_site_pages(repository_path)
+    source_directory = joinpath(repository_path, "docs", "src")
+    relative_paths = String[]
+    for (directory, _subdirectories, files) in walkdir(source_directory)
+        for file_name in files
+            endswith(file_name, ".md") || continue
+            push!(relative_paths,
+                  replace(relpath(joinpath(directory, file_name), source_directory),
+                          "\\" => "/"))
         end
     end
-    sort!(rels, lt=(a, b) -> cmp_components(a, b) < 0)
+    sort!(relative_paths,
+          lt = (path_first, path_second) -> compare_path_components(path_first,
+                                                                    path_second) < 0)
     names = String[]
     pages = Dict{String,String}()
-    for rel in rels
-        startswith(rel, "reference/references") && continue
-        push!(names, rel)
-        pages[rel] = read(joinpath(root, rel), String)
+    for relative_path in relative_paths
+        startswith(relative_path, "reference/references") && continue
+        push!(names, relative_path)
+        pages[relative_path] = read(joinpath(source_directory, relative_path), String)
     end
     return names, pages
 end
 
-function title_of(text::String)
-    for line in splitlines_py(text)
+function find_page_title(text::String)
+    for line in split_lines_like_python(text)
         if startswith(line, "# ")
             return strip(line[3:end])
         end
@@ -144,50 +150,51 @@ end
 An index page is labeled by its folder, which is how the nav reads
 ("pack", "benchmarks"); the site's root index is "Home".
 """
-function page_label(path::String, text::String)
+function choose_page_label(path::String, text::String)
     name = split(path, '/')[end]
-    stem = endswith(name, ".md") ? name[1:end - 3] : name
-    if stem == "index"
+    file_stem = endswith(name, ".md") ? name[1:end - 3] : name
+    if file_stem == "index"
         parts = split(path, '/')
-        parent = length(parts) > 1 ? parts[end - 1] : ""
-        return isempty(parent) ? "Home" : parent
+        parent_name = length(parts) > 1 ? parts[end - 1] : ""
+        return isempty(parent_name) ? "Home" : parent_name
     end
-    t = title_of(text)
-    if !isempty(t) && !startswith(t, '`')
-        return t
+    page_title = find_page_title(text)
+    if !isempty(page_title) && !startswith(page_title, '`')
+        return page_title
     end
-    return stem
+    return file_stem
 end
 
 """Section order: 0, 1, ..., 7, 7a, 7b, 9, ... and unmatched last."""
-function order_key(label::String)
-    m = match(r"(\d+)([a-c]?)", label)
-    if isnothing(m) || length(m.match) != length(label)
+function parse_section_key(label::String)
+    label_match = match(r"(\d+)([a-c]?)", label)
+    if isnothing(label_match) || length(label_match.match) != length(label)
         return (99, label)
     end
-    return (parse(Int, m[1]), m[2])
+    return (parse(Int, label_match[1]), label_match[2])
 end
 
 """The links after 'Cited in:' as (label, url) pairs."""
-function listed(line::String)
+function parse_listed_links(line::String)
     if !occursin("Cited in:", line)
         return Tuple{String,String}[]
     end
-    after = split(line, "Cited in:", limit=2)[2]
-    return [(m[1], m[2]) for m in eachmatch(r"\[([^\]]*)\]\(([^)]+)\)", after)]
+    links_text = split(line, "Cited in:", limit=2)[2]
+    return [(link_match[1], link_match[2])
+            for link_match in eachmatch(r"\[([^\]]*)\]\(([^)]+)\)", links_text)]
 end
 
-function suffix(pairs)
-    return "Cited in: " * join(["[$label]($url)" for (label, url) in pairs], ", ") * "."
+function format_cited_list(links)
+    return "Cited in: " * join(["[$label]($url)" for (label, url) in links], ", ") * "."
 end
 
-function rebuild(line::String, cited, keep)
-    head = split(line, "Cited in:", limit=2)[1]
-    head = rstrip(head)
-    while endswith(head, ".")
-        head = head[1:end - 1]
+function rebuild_entry(line::String, cited_links, kept_links)
+    entry_head = split(line, "Cited in:", limit=2)[1]
+    entry_head = rstrip(entry_head)
+    while endswith(entry_head, ".")
+        entry_head = entry_head[1:end - 1]
     end
-    return head * ". " * suffix(vcat(cited, keep))
+    return entry_head * ". " * format_cited_list(vcat(cited_links, kept_links))
 end
 
 """Links the script does not compute: anything outside this repo.
@@ -195,175 +202,189 @@ end
 A wiki page link and a site page path are both regenerated, so a stale one
 is dropped rather than kept.
 """
-function keep_links(line::String)
-    out = Tuple{String,String}[]
-    for (label, url) in listed(line)
-        if (startswith(url, "http://") || startswith(url, "https://")) && url != DESIGN_DOC
-            push!(out, (label, url))
+function collect_kept_links(line::String)
+    kept_links = Tuple{String,String}[]
+    for (label, url) in parse_listed_links(line)
+        if (startswith(url, "http://") || startswith(url, "https://")) &&
+           url != DESIGN_DOCUMENT_URL
+            push!(kept_links, (label, url))
         end
     end
-    return out
+    return kept_links
 end
 
 """Stable insertion sort, like Python's list.sort() with a key."""
-function stable_sort!(arr, by=identity)
-    for i in 2:length(arr)
-        v = arr[i]
-        k = by(v)
-        j = i - 1
-        while j >= 1 && isless(k, by(arr[j]))
-            arr[j + 1] = arr[j]
-            j -= 1
+function sort_stably!(items, find_key=identity)
+    for index_item in 2:length(items)
+        item = items[index_item]
+        item_key = find_key(item)
+        index_slot = index_item - 1
+        while index_slot >= 1 && isless(item_key, find_key(items[index_slot]))
+            items[index_slot + 1] = items[index_slot]
+            index_slot -= 1
         end
-        arr[j + 1] = v
+        items[index_slot + 1] = item
     end
-    return arr
+    return items
 end
 
 """Check (and, via --write, rebuild) one references file.
 
-Returns (good, problems, no_entry, new_text): problems name the file, line
-and key that drift; no_entry are bib keys cited on the pages but absent
-from the file's list; new_text is the rebuilt file.
+Returns (is_file_up_to_date, problems, keys_without_entry, text_new): problems name the
+file, line and key that drift; keys_without_entry are bib keys cited on the pages but
+absent from the file's list; text_new is the rebuilt file.
 """
-function check_file(path, names, pages, design, order, is_wiki, bibkeys)
+function check_file(path, names, pages, design_text, section_by_page, is_wiki,
+                    bibliography_keys)
     text = read(path, String)
-    lines = splitlines_py(text)
+    lines = split_lines_like_python(text)
     problems = String[]
-    seen = String[]
-    for i in eachindex(lines)
-        m = match(r"^- \*\*\[([A-Za-z0-9_]+)\]\*\*", lines[i])
-        isnothing(m) && continue
-        key = m[1]
-        push!(seen, key)
-        want = String[]
-        for p in names
-            occursin("[$key]", pages[p]) && push!(want, p)
+    keys_seen = String[]
+    for index_line in eachindex(lines)
+        entry_match = match(r"^- \*\*\[([A-Za-z0-9_]+)\]\*\*", lines[index_line])
+        isnothing(entry_match) && continue
+        citation_key = entry_match[1]
+        push!(keys_seen, citation_key)
+        pages_citing = String[]
+        for page_name in names
+            occursin("[$citation_key]", pages[page_name]) && push!(pages_citing, page_name)
         end
         if is_wiki
-            stable_sort!(want, p -> order_key(get(order, p, "")))
+            sort_stably!(pages_citing, page_name -> parse_section_key(get(section_by_page,
+                                                                          page_name, "")))
         else
-            stable_sort!(want)
+            sort_stably!(pages_citing)
         end
-        cited = Tuple{String,String}[]
-        if occursin("[$key]", design)
-            push!(cited, ("design doc", DESIGN_DOC))
+        cited_links = Tuple{String,String}[]
+        if occursin("[$citation_key]", design_text)
+            push!(cited_links, ("design doc", DESIGN_DOCUMENT_URL))
         end
         if is_wiki
-            for p in want
-                section = get(order, p, "")
-                sm = match(r"(\d+)([a-c]?)", section)
-                if isnothing(sm) || length(sm.match) != length(section)
-                    push!(cited, (page_label(p, pages[p]), p))
+            for page_name in pages_citing
+                section = get(section_by_page, page_name, "")
+                section_match = match(r"(\d+)([a-c]?)", section)
+                if isnothing(section_match) ||
+                   length(section_match.match) != length(section)
+                    push!(cited_links,
+                          (choose_page_label(page_name, pages[page_name]), page_name))
                 else
-                    push!(cited, (section, p))
+                    push!(cited_links, (section, page_name))
                 end
             end
         else
-            for p in want
-                push!(cited, (page_label(p, pages[p]), "../" * p))
+            for page_name in pages_citing
+                push!(cited_links,
+                      (choose_page_label(page_name, pages[page_name]), "../" * page_name))
             end
         end
-        keep = keep_links(lines[i])
-        new = rebuild(lines[i], cited, keep)
-        if new != lines[i]
+        kept_links = collect_kept_links(lines[index_line])
+        entry_new = rebuild_entry(lines[index_line], cited_links, kept_links)
+        if entry_new != lines[index_line]
             push!(problems,
-                  "$(basename(path)):$i  $key\n  now: $(strip(lines[i]))\n  want: $(strip(new))")
-            lines[i] = new
+                  "$(basename(path)):$index_line  $citation_key\n  now: " *
+                  "$(strip(lines[index_line]))\n  want: $(strip(entry_new))")
+            lines[index_line] = entry_new
         end
     end
-    corpus = join((pages[p] for p in names), " ")
-    no_entry = String[k for k in bibkeys if occursin("[$k]", corpus) && !(k in seen)]
-    return isempty(problems), problems, no_entry, join(lines, "\n") * "\n"
+    pages_text = join((pages[page_name] for page_name in names), " ")
+    keys_without_entry =
+        String[citation_key for citation_key in bibliography_keys if occursin(
+            "[$citation_key]", pages_text) && !(citation_key in keys_seen)]
+    return isempty(problems), problems, keys_without_entry, join(lines, "\n") * "\n"
 end
 
-function parse_args(args)
-    repo = nothing
-    wiki = nothing
-    do_write = false
-    i = 1
-    n = length(args)
-    while i <= n
-        a = args[i]
-        if a == "--write"
-            do_write = true
-        elseif a == "--repo" || a == "--wiki"
-            i += 1
-            if i > n
+function parse_arguments(arguments)
+    repository_path = nothing
+    wiki_path = nothing
+    is_write_requested = false
+    index_argument = 1
+    arguments_number = length(arguments)
+    while index_argument <= arguments_number
+        argument = arguments[index_argument]
+        if argument == "--write"
+            is_write_requested = true
+        elseif argument == "--repo" || argument == "--wiki"
+            index_argument += 1
+            if index_argument > arguments_number
                 print(stderr, "usage: citations.jl [--repo REPO] [--wiki WIKI] [--write]\n")
                 exit(2)
             end
-            if a == "--repo"
-                repo = args[i]
+            if argument == "--repo"
+                repository_path = arguments[index_argument]
             else
-                wiki = args[i]
+                wiki_path = arguments[index_argument]
             end
         else
             print(stderr, "usage: citations.jl [--repo REPO] [--wiki WIKI] [--write]\n")
             exit(2)
         end
-        i += 1
+        index_argument += 1
     end
-    return repo, wiki, do_write
+    return repository_path, wiki_path, is_write_requested
 end
 
 """Absolute, normalized path without a trailing slash, like pathlib's resolve()."""
-function canon_path(p)
-    p = normpath(abspath(p))
-    while p != "/" && endswith(p, "/")
-        p = p[1:end - 1]
+function normalize_path(path)
+    path = normpath(abspath(path))
+    while path != "/" && endswith(path, "/")
+        path = path[1:end - 1]
     end
-    return p
+    return path
 end
 
 function main()
-    repo_s, wiki_s, do_write = parse_args(ARGS)
-    script = abspath(@__FILE__)
-    default_repo = normpath(joinpath(dirname(script), "..", ".."))
-    repo = canon_path(isnothing(repo_s) ? default_repo : repo_s)
-    wiki = canon_path(isnothing(wiki_s) ? joinpath(dirname(repo), "SoftPack.wiki") : wiki_s)
-    if !isfile(joinpath(wiki, "References.md"))
-        println(stderr, "no wiki checkout at $wiki; pass --wiki")
+    repository_argument, wiki_argument, is_write_requested = parse_arguments(ARGS)
+    script_path = abspath(@__FILE__)
+    repository_path_default = normpath(joinpath(dirname(script_path), "..", ".."))
+    repository_path = normalize_path(
+        isnothing(repository_argument) ? repository_path_default : repository_argument)
+    wiki_path = normalize_path(isnothing(wiki_argument) ? joinpath(dirname(repository_path),
+                                                                   "SoftPack.wiki") :
+                               wiki_argument)
+    if !isfile(joinpath(wiki_path, "References.md"))
+        println(stderr, "no wiki checkout at $wiki_path; pass --wiki")
         return 2
     end
 
-    bibkeys = bib_keys(repo)
-    design = read(joinpath(repo, "DECISIONS.md"), String)
-    order = section_order(wiki)
-    wpages = wiki_pages(wiki)
-    spages = site_pages(repo)
+    bibliography_keys = read_bibliography_keys(repository_path)
+    design_text = read(joinpath(repository_path, "DECISIONS.md"), String)
+    section_by_page = read_section_order(wiki_path)
+    wiki_pages = read_wiki_pages(wiki_path)
+    site_pages = read_site_pages(repository_path)
 
-    ok = true
+    is_up_to_date = true
     for (path, (names, pages), is_wiki) in (
-        (joinpath(wiki, "References.md"), wpages, true),
-        (joinpath(repo, "docs", "src", "reference", "references.md"), spages, false),
-    )
-        good, problems, no_entry, new = check_file(path, names, pages, design, order,
-                                                   is_wiki, bibkeys)
-        ok = ok && good
-        if !isempty(no_entry)
+        (joinpath(wiki_path, "References.md"), wiki_pages, true),
+        (joinpath(repository_path, "docs", "src", "reference", "references.md"), site_pages,
+         false),)
+        is_file_up_to_date, problems, keys_without_entry, text_new = check_file(
+            path, names, pages, design_text, section_by_page, is_wiki, bibliography_keys)
+        is_up_to_date = is_up_to_date && is_file_up_to_date
+        if !isempty(keys_without_entry)
             println(basename(path) * ": keys from references.bib with no entry: " *
-                    join(no_entry, ", "))
+                    join(keys_without_entry, ", "))
         end
-        for p in problems
-            println(p)
+        for problem in problems
+            println(problem)
         end
-        if do_write && !isempty(problems)
-            write(path, new)
+        if is_write_requested && !isempty(problems)
+            write(path, text_new)
             println("rewrote $path")
         end
     end
-    wcorpus = join((wpages[2][p] for p in wpages[1]), " ")
-    scorpus = join((spages[2][p] for p in spages[1]), " ")
-    uncited = String[k for k in bibkeys
-                     if !occursin("[$k]", wcorpus) && !occursin("[$k]", scorpus) &&
-                        !occursin("[$k]", design)]
+    wiki_text = join((wiki_pages[2][page_name] for page_name in wiki_pages[1]), " ")
+    site_text = join((site_pages[2][page_name] for page_name in site_pages[1]), " ")
+    uncited =
+        String[citation_key for citation_key in bibliography_keys if !occursin(
+            "[$citation_key]",
+            wiki_text) && !occursin("[$citation_key]",
+                                    site_text) && !occursin("[$citation_key]", design_text)]
     if !isempty(uncited)
         println("keys cited nowhere: " * join(uncited, ", "))
     end
-    if ok
+    if is_up_to_date
         println("Cited-in lists match the pages.")
-    elseif !do_write
+    elseif !is_write_requested
         println("Cited-in lists are stale; run with --write.")
         return 1
     end

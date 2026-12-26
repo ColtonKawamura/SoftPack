@@ -7,7 +7,7 @@ keeps everything about it. This page is about the step after that: starting a *d
 study from the packing, in LAMMPS, without retyping anything.
 
 ```julia
-packing = pack(dimension = 3, particles_count = 512)
+packing = pack(dimension = 3, particles_number = 512)
 write_lammps("packing.lammps", packing)
 ```
 
@@ -31,7 +31,7 @@ law, so the receiving input script cannot quietly use a different one:
 
 ```
 # SoftPack 0.1.0-DEV e1caa76..., design a182e1f...
-# diameter_reference 1.0 packing_fraction 0.6354 pressure 0.0001 contact_number 6.1 seed 1
+# diameter_reference 1.0 fraction_packing 0.6354 pressure 0.0001 contacts_number_per_particle 6.1 seed 1
 # pair_style granular
 # pair_coeff 1 1 hooke 1.0 0.0 tangential linear_nohistory 0.0 0.0
 ```

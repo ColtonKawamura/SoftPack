@@ -7,9 +7,9 @@ pushed back by the same contact law, with the wall as an infinite-mass partner; 
 contact's branch vector is the distance from the particle's center to the wall, and its
 lever arm is the particle radius.
 
-`Walls(friction = true)` is the default for the type: wall contacts then carry a
+`Walls(has_friction = true)` is the default for the type: wall contacts then carry a
 tangential spring and a Coulomb cap like particle contacts, using the same friction model.
-`Walls(friction = false)` keeps the normal force only, which is the cleaner choice when
+`Walls(has_friction = false)` keeps the normal force only, which is the cleaner choice when
 wall friction would confuse a measurement of the bulk.
 
 The pressure includes the wall virial,
@@ -45,45 +45,45 @@ pack(                   # run the packing
 This is the same as calling:
 
 ```julia
-pack(                     # run the packing
-    boundary = Walls(     # rigid walls
-        friction = true,  # wall contacts carry the tangential model
-    )                     # end of Walls call
-)                         # end of pack call
+pack(                         # run the packing
+    boundary = Walls(         # rigid walls
+        has_friction = true,  # wall contacts carry the tangential model
+    )                         # end of Walls call
+)                             # end of pack call
 ```
 
 ## Options
 
 | Option | Default | Meaning |
 |:---|:---|:---|
-| `friction` | `true` | whether wall contacts carry the tangential model |
+| `has_friction` | `true` | whether wall contacts carry the tangential model |
 
 ## Parameter combinations
 
 ```julia
-pack(                      # run the packing
-    boundary = Walls(      # rigid walls
-        friction = false,  # frictionless walls
-    )                      # end of Walls call
-)                          # end of pack call
+pack(                          # run the packing
+    boundary = Walls(          # rigid walls
+        has_friction = false,  # frictionless walls
+    )                          # end of Walls call
+)                              # end of pack call
 ```
 
-- `friction = false` — the walls carry no tangential model, so a frictional packing slides freely along them.
+- `has_friction = false` — the walls carry no tangential model, so a frictional packing slides freely along them.
 - Particles then order in layers against a wall that cannot hold them.
 
 ## Example
 
 ```julia
-using SoftPack              # load the package
+using SoftPack                 # load the package
 
-packing = pack(             # run the packing
-    boundary = Walls(       # rigid walls on every side
-        friction = false,   # normal wall contacts only
-    ),                      # end of Walls call
-    particles_count = 256,  # number of particles
-    seed = 1,               # fixed random seed
-)                           # end of pack call
-packing.packing_fraction    # measured packing fraction
+packing = pack(                # run the packing
+    boundary = Walls(          # rigid walls on every side
+        has_friction = false,  # normal wall contacts only
+    ),                         # end of Walls call
+    particles_number = 256,    # number of particles
+    seed = 1,                  # fixed random seed
+)                              # end of pack call
+packing.fraction_packing       # measured packing fraction
 ```
 
 ## References

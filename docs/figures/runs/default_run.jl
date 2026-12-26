@@ -14,8 +14,8 @@ packing = pack(seed = 1)  # every setting at its default: 256 disks
 path = write_trace(joinpath(DATA_ROOT, "default_run.csv"), packing)
 
 println("converged        = ", packing.converged)
-println("steps            = ", packing.steps)
-println("packing fraction = ", packing.packing_fraction)
+println("steps            = ", packing.steps_number)
+println("packing fraction = ", packing.fraction_packing)
 println("pressure         = ", packing.pressure)
 println("residual         = ", packing.force_residual)
 println("wrote            = ", path)

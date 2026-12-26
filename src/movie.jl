@@ -14,8 +14,8 @@
 #  polydisperse packing shows its size distribution (see `particles_color`).
 # ---------------------------------------------------------------------------
 
-const SMALL_COLOR = (UInt8(70), UInt8(130), UInt8(180))
-const LARGE_COLOR = (UInt8(235), UInt8(145), UInt8(60))
+const PARTICLE_SMALL_COLOR = (UInt8(70), UInt8(130), UInt8(180))
+const PARTICLE_LARGE_COLOR = (UInt8(235), UInt8(145), UInt8(60))
 const MARKER_COLOR = (UInt8(30), UInt8(30), UInt8(30))
 const FRAME_COLOR = (UInt8(60), UInt8(60), UInt8(60))
 const RING_COLOR = (UInt8(200), UInt8(40), UInt8(40))
@@ -23,20 +23,20 @@ const BACKGROUND_COLOR = (UInt8(255), UInt8(255), UInt8(255))
 
 # the two colors above split a two-size packing at this fraction of the largest
 # diameter, which is what makes a bidisperse packing read as two populations
-const SPECIES_SPLIT = 0.9
+const FRACTION_DIAMETER_SPECIES_SPLIT = 0.9
 
 # light from the upper left and in front of the page, unit length
-const LIGHT = (-0.42, 0.55, 0.72)
-# the half vector between LIGHT and the view direction (0, 0, 1)
-const HALF = (-0.226, 0.297, 0.928)
+const LIGHT_DIRECTION = (-0.42, 0.55, 0.72)
+# the half vector between LIGHT_DIRECTION and the view direction (0, 0, 1)
+const HALFWAY_DIRECTION = (-0.226, 0.297, 0.928)
 
 """
-    render_frame!(path, system, size; markers = nothing, margin = 0.0,
+    render_frame!(path, system, size_pixels; markers = nothing, margin = 0.0,
                   shading = :ball, background = (255, 255, 255),
                   particles_color = :auto)
 
-Draw the current state as a `size` by `size` PPM image: disks (2D) or spheres seen from
-above (3D), colored by diameter, with a frame for walls. No axes, no labels.
+Draw the current state as a `size_pixels` by `size_pixels` PPM image: disks (2D) or spheres
+seen from above (3D), colored by diameter, with a frame for walls. No axes, no labels.
 
 `particles_color` decides how a diameter becomes a color. `:auto` (the default) keeps the
 two named colors while the packing has at most two distinct diameters, and switches to a
@@ -68,7 +68,7 @@ diameter, at the particle's own rotation angle, so the rotation is visible in a 
 a still. A sphere whose diameter line points at the camera is foreshortened; when it is
 shorter than a sixth of the diameter the frame draws a small dot instead, because the
 line would vanish. `markers = true` or `false` forces the lines on or off; the default
-`nothing` draws them exactly when `system.friction !== nothing`.
+`nothing` draws them exactly when `system.friction_model !== nothing`.
 
 `margin` widens the frame beyond the box by that many length units on every side, which
 is how a rotated view of a periodic packing is drawn without cutting its corners off.
@@ -79,100 +79,109 @@ The geometry comes from the rotation itself: in 2D the angle of the line is the 
 angle, and in 3D the line is the body-fixed diameter along `x`, rotated by the rotation
 vector with Rodrigues' formula and then projected on the image plane.
 """
-function render_frame!(path::AbstractString, s::System{D}, size::Int;
-                       markers::Union{Bool,Nothing} = nothing,
-                       margin::Float64 = 0.0,
-                       shading::Symbol = :ball,
-                       background::NTuple{3,<:Integer} = BACKGROUND_COLOR,
-                       particles_color::Symbol = :auto,
-                       rings::AbstractVector{<:Integer} = Int[]) where {D}
-    draw_markers = markers === nothing ? s.friction !== nothing : markers
+function render_frame!(
+    path::AbstractString, system::ParticleSystem{Dimension}, size_pixels::Int;
+    markers::Union{Bool,Nothing} = nothing, margin::Float64 = 0.0, shading::Symbol = :ball,
+    background::NTuple{3,<:Integer} = BACKGROUND_COLOR, particles_color::Symbol = :auto,
+    rings::AbstractVector{<:Integer} = Int[]) where {Dimension}
+    is_marker_drawn = markers === nothing ? system.friction_model !== nothing : markers
     shading in (:ball, :flat) ||
         throw(ArgumentError("shading must be :ball or :flat, got :$shading"))
     validate_particles_color(particles_color)
-    image = Array{Float32}(undef, 3, size, size)
+    image = Array{Float32}(undef, 3, size_pixels, size_pixels)
     image[1, :, :] .= Float32(background[1])
     image[2, :, :] .= Float32(background[2])
     image[3, :, :] .= Float32(background[3])
-    scale = size / (s.side + 2 * margin)
-    order = collect(eachindex(s.positions))
-    if D == 3
-        sort!(order; by = i -> s.positions[i][3])
+    pixels_per_length = size_pixels / (system.length_box_side + 2 * margin)
+    drawing_order = collect(eachindex(system.positions))
+    if Dimension == 3
+        sort!(drawing_order; by = index_particle -> system.positions[index_particle][3])
     end
-    colors = particle_colors(s.diameters, particles_color)
-    for i in order
-        x = (s.positions[i][1] + margin) * scale
-        y = (s.positions[i][2] + margin) * scale
-        radius = 0.5 * s.diameters[i] * scale
-        color = colors[i]
+    colors = choose_particle_colors(system.diameters, particles_color)
+    for index_particle in drawing_order
+        x_center = (system.positions[index_particle][1] + margin) * pixels_per_length
+        y_center = (system.positions[index_particle][2] + margin) * pixels_per_length
+        radius_pixels = 0.5 * system.diameters[index_particle] * pixels_per_length
+        color = colors[index_particle]
         # in 3D the far spheres fade a little toward the background; the fade is
         # small, because the shading already carries the depth
-        fade = D == 3 ? 0.12 * (1 - s.positions[i][3] / s.side) : 0.0
+        fraction_fade = Dimension == 3 ?
+            0.12 * (1 - system.positions[index_particle][3] / system.length_box_side) :
+            0.0
         # a periodic box wraps particles that cross the frame, so draw the copies too;
         # with a margin the frame is wider than the box, so the copies would be dishonest
-        xs = Float64[x]
-        ys = Float64[y]
-        if margin == 0 && s.boundary isa Periodic
-            x - radius < 1 && push!(xs, x + size)
-            x + radius > size && push!(xs, x - size)
-            y - radius < 1 && push!(ys, y + size)
-            y + radius > size && push!(ys, y - size)
+        x_centers = Float64[x_center]
+        y_centers = Float64[y_center]
+        if margin == 0 && system.boundary isa Periodic
+            x_center - radius_pixels < 1 && push!(x_centers, x_center + size_pixels)
+            x_center + radius_pixels > size_pixels &&
+                push!(x_centers, x_center - size_pixels)
+            y_center - radius_pixels < 1 && push!(y_centers, y_center + size_pixels)
+            y_center + radius_pixels > size_pixels &&
+                push!(y_centers, y_center - size_pixels)
         end
-        ux, uy, visibility = draw_markers ? marker_direction(s, i) : (1.0, 0.0, 0.0)
-        thickness = max(1, round(Int, radius / 12))
-        for dx in xs, dy in ys
-            draw_ball!(image, dx, dy, radius, color, size, shading, fade, background)
-            draw_markers || continue
+        x_direction, y_direction, visibility = is_marker_drawn ?
+            compute_direction_marker(system, index_particle) :
+            (1.0, 0.0, 0.0)
+        line_thickness = max(1, round(Int, radius_pixels / 12))
+        for x_copy in x_centers, y_copy in y_centers
+            draw_ball!(image, x_copy, y_copy, radius_pixels, color, size_pixels, shading,
+                       fraction_fade, background)
+            is_marker_drawn || continue
             if visibility < 1 / 6
-                draw_ball!(image, dx, dy, max(1.0, 0.18 * radius), MARKER_COLOR, size,
-                           :flat, fade, background)
+                draw_ball!(image, x_copy, y_copy, max(1.0, 0.18 * radius_pixels),
+                           MARKER_COLOR, size_pixels, :flat, fraction_fade, background)
             else
-                half = radius * min(visibility, 1.0)
-                draw_segment!(image, dx - half * ux, dy - half * uy,
-                              dx + half * ux, dy + half * uy, MARKER_COLOR,
-                              thickness, size, fade, background)
+                length_half = radius_pixels * min(visibility, 1.0)
+                draw_segment!(image, x_copy - length_half * x_direction,
+                              y_copy - length_half * y_direction,
+                              x_copy + length_half * x_direction,
+                              y_copy + length_half * y_direction, MARKER_COLOR,
+                              line_thickness, size_pixels, fraction_fade, background)
             end
         end
     end
-    if s.boundary isa Walls
-        low = round(Int, margin * scale) + 1
-        high = round(Int, (margin + s.side) * scale)
-        draw_rectangle!(image, low, low, high, high, FRAME_COLOR,
-                        max(1, round(Int, size / 480)), size)
+    if system.boundary isa Walls
+        pixel_low = round(Int, margin * pixels_per_length) + 1
+        pixel_high = round(Int, (margin + system.length_box_side) * pixels_per_length)
+        draw_rectangle!(image, pixel_low, pixel_low, pixel_high, pixel_high, FRAME_COLOR,
+                        max(1, round(Int, size_pixels / 480)), size_pixels)
     end
     # a ring marks one particle for the reader, the way the boundary pages mark the disk
     # that crosses an edge; it is drawn on the wrapped copies too
-    for i in rings
-        x = (s.positions[i][1] + margin) * scale
-        y = (s.positions[i][2] + margin) * scale
-        radius = 0.5 * s.diameters[i] * scale + 4
-        xs = Float64[x]
-        ys = Float64[y]
-        if margin == 0 && s.boundary isa Periodic
-            x - radius < 1 && push!(xs, x + size)
-            x + radius > size && push!(xs, x - size)
-            y - radius < 1 && push!(ys, y + size)
-            y + radius > size && push!(ys, y - size)
+    for index_particle in rings
+        x_center = (system.positions[index_particle][1] + margin) * pixels_per_length
+        y_center = (system.positions[index_particle][2] + margin) * pixels_per_length
+        radius_pixels = 0.5 * system.diameters[index_particle] * pixels_per_length + 4
+        x_centers = Float64[x_center]
+        y_centers = Float64[y_center]
+        if margin == 0 && system.boundary isa Periodic
+            x_center - radius_pixels < 1 && push!(x_centers, x_center + size_pixels)
+            x_center + radius_pixels > size_pixels &&
+                push!(x_centers, x_center - size_pixels)
+            y_center - radius_pixels < 1 && push!(y_centers, y_center + size_pixels)
+            y_center + radius_pixels > size_pixels &&
+                push!(y_centers, y_center - size_pixels)
         end
-        for dx in xs, dy in ys
-            draw_ring!(image, dx, dy, radius, RING_COLOR, max(2, round(Int, size / 320)), size,
-                       0.0, background)
+        for x_copy in x_centers, y_copy in y_centers
+            draw_ring!(image, x_copy, y_copy, radius_pixels, RING_COLOR,
+                       max(2, round(Int, size_pixels / 320)), size_pixels, 0.0, background)
         end
     end
     open(path, "w") do io
-        write(io, "P6\n", string(size), " ", string(size), "\n255\n")
-        bytes = Vector{UInt8}(undef, 3 * size * size)
-        k = 1
-        @inbounds for row in 1:size, column in 1:size
+        write(io, "P6\n", string(size_pixels), " ", string(size_pixels), "\n255\n")
+        bytes = Vector{UInt8}(undef, 3 * size_pixels * size_pixels)
+        index_byte = 1
+        @inbounds for row in 1:size_pixels, column in 1:size_pixels
             # `blend_pixel!` already stores row 1 (the bottom of the box) at the last
             # image row, so the file is written in that order: the first row of the
             # file is the top of the box. Flipping again here would mirror the image
             # and turn the light upside down.
             pixel_row = row
             for channel in 1:3
-                value = round(Int, image[channel, pixel_row, column])
-                bytes[k] = UInt8(clamp(value, 0, 255))
-                k += 1
+                byte_value = round(Int, image[channel, pixel_row, column])
+                bytes[index_byte] = UInt8(clamp(byte_value, 0, 255))
+                index_byte += 1
             end
         end
         write(io, bytes)                            # row-major, red-green-blue
@@ -181,249 +190,298 @@ function render_frame!(path::AbstractString, s::System{D}, size::Int;
 end
 
 """
-    validate_particles_color(scheme)
+    validate_particles_color(color_scheme)
 
 Reject a `particles_color` other than `:auto`, `:species` or `:diameter`.
 """
-function validate_particles_color(scheme::Symbol)
-    scheme in (:auto, :species, :diameter) ||
-        throw(ArgumentError("particles_color must be :auto, :species or :diameter, got :$scheme"))
+function validate_particles_color(color_scheme::Symbol)
+    color_scheme in (:auto, :species, :diameter) ||
+    throw(ArgumentError(
+              "particles_color must be :auto, :species or :diameter, got :$color_scheme"))
     return nothing
 end
 
 """
-    diameter_classes(diameters) -> Int
+    count_distinct_diameters(diameters) -> Int
 
 How many distinct diameters the packing holds: 1 for a monodisperse packing, 2 for a
 bidisperse one, more once the size distribution is continuous.
 """
-diameter_classes(diameters) = length(unique(diameters))
+count_distinct_diameters(diameters) = length(unique(diameters))
 
 """
-    particle_colors(diameters, scheme) -> Vector{NTuple{3,UInt8}}
+    choose_particle_colors(diameters, color_scheme) -> Vector{NTuple{3,UInt8}}
 
 The color of every particle, in particle order. `:species` uses the two named colors of a
 two-size packing, `:diameter` runs the continuous size scale, and `:auto` picks the two
 colors while the packing has at most two distinct diameters and the scale once it has more.
 """
-function particle_colors(diameters, scheme::Symbol)
+function choose_particle_colors(diameters, color_scheme::Symbol)
     isempty(diameters) && return NTuple{3,UInt8}[]
-    d_min, d_max = extrema(diameters)
-    species = scheme === :species ||
-              (scheme === :auto && diameter_classes(diameters) <= 2)
+    diameter_min, diameter_max = extrema(diameters)
+    is_by_species = color_scheme === :species ||
+                    (color_scheme === :auto && count_distinct_diameters(diameters) <= 2)
     colors = Vector{NTuple{3,UInt8}}(undef, length(diameters))
-    for i in eachindex(diameters)
-        d = diameters[i]
-        colors[i] = species ? (d >= SPECIES_SPLIT * d_max ? LARGE_COLOR : SMALL_COLOR) :
-                              size_color(d, d_min, d_max)
+    for index_particle in eachindex(diameters)
+        diameter = diameters[index_particle]
+        colors[index_particle] = is_by_species ?
+            (diameter >= FRACTION_DIAMETER_SPECIES_SPLIT * diameter_max ?
+             PARTICLE_LARGE_COLOR :
+             PARTICLE_SMALL_COLOR) :
+            choose_size_color(diameter, diameter_min, diameter_max)
     end
     return colors
 end
 
 """
-    size_color(diameter, d_min, d_max) -> NTuple{3,UInt8}
+    choose_size_color(diameter, diameter_min, diameter_max) -> NTuple{3,UInt8}
 
-The color of one diameter on the continuous size scale: `d_min` is the darkest end of the
-scale and `d_max` the brightest. A packing whose diameters are all equal gets the middle of
-the scale, so it still reads as one population.
+The color of one diameter on the continuous size scale: `diameter_min` is the darkest end of
+the scale and `diameter_max` the brightest. A packing whose diameters are all equal gets the
+middle of the scale, so it still reads as one population.
 """
-function size_color(diameter::Real, d_min::Real, d_max::Real)
-    t = d_max > d_min ? (diameter - d_min) / (d_max - d_min) : 0.5
-    return viridis_color(t)
+function choose_size_color(diameter::Real, diameter_min::Real, diameter_max::Real)
+    fraction_diameter = diameter_max > diameter_min ?
+                        (diameter - diameter_min) / (diameter_max - diameter_min) :
+                        0.5
+    return compute_viridis_color(fraction_diameter)
 end
 
 """
-    viridis_color(t) -> NTuple{3,UInt8}
+    compute_viridis_color(fraction) -> NTuple{3,UInt8}
 
-The viridis color at `t` in `[0, 1]`, as the published sixth-order polynomial fit (the
-table-free approximation of the matplotlib colormap). Viridis is perceptually uniform and
-safe for the common forms of color blindness, so a continuous size scale stays readable as
-a rank order and not only as a bright-to-dark gradient.
+The viridis color at `fraction` in `[0, 1]`, as the published sixth-order polynomial fit
+(the table-free approximation of the matplotlib colormap). Viridis is perceptually uniform
+and safe for the common forms of color blindness, so a continuous size scale stays readable
+as a rank order and not only as a bright-to-dark gradient.
 """
-function viridis_color(t::Real)
-    x = clamp(Float64(t), 0.0, 1.0)
-    r = 0.2777273272234177 + x * (0.1050930431085774 + x * (-0.3308618287255563 +
-        x * (-4.634230498983486 + x * (6.228269936347081 + x * (4.776384997670288 +
-        x * -5.435455855934631)))))
-    g = 0.005407344544966578 + x * (1.404613529898575 + x * (0.214847559468213 +
-        x * (-5.799100973351585 + x * (14.17993336680509 + x * (-13.74514537774601 +
-        x * 4.645852612178535)))))
-    b = 0.3340998053353061 + x * (1.384590162594685 + x * (0.09509516302823659 +
-        x * (-19.33244095627987 + x * (56.69055260068105 + x * (-65.35303263337234 +
-        x * 26.3124352495832)))))
-    return (color_byte(r), color_byte(g), color_byte(b))
+function compute_viridis_color(fraction::Real)
+    fraction_clamped = clamp(Float64(fraction), 0.0, 1.0)
+    red = 0.2777273272234177 +
+          fraction_clamped *
+          (0.1050930431085774 +
+           fraction_clamped *
+           (-0.3308618287255563 +
+            fraction_clamped *
+            (-4.634230498983486 +
+             fraction_clamped *
+             (6.228269936347081 +
+              fraction_clamped *
+              (4.776384997670288 + fraction_clamped * -5.435455855934631)))))
+    green = 0.005407344544966578 +
+            fraction_clamped *
+            (1.404613529898575 +
+             fraction_clamped *
+             (0.214847559468213 +
+              fraction_clamped *
+              (-5.799100973351585 +
+               fraction_clamped *
+               (14.17993336680509 +
+                fraction_clamped *
+                (-13.74514537774601 + fraction_clamped * 4.645852612178535)))))
+    blue = 0.3340998053353061 +
+           fraction_clamped *
+           (1.384590162594685 +
+            fraction_clamped *
+            (0.09509516302823659 +
+             fraction_clamped *
+             (-19.33244095627987 +
+              fraction_clamped *
+              (56.69055260068105 +
+               fraction_clamped *
+               (-65.35303263337234 + fraction_clamped * 26.3124352495832)))))
+    return (convert_color_to_byte(red), convert_color_to_byte(green),
+            convert_color_to_byte(blue))
 end
 
-color_byte(value::Float64) = UInt8(round(Int, clamp(255 * value, 0.0, 255.0)))
+convert_color_to_byte(value::Float64) = UInt8(round(Int, clamp(255 * value, 0.0, 255.0)))
 
 """
-    marker_direction(system, i)
+    compute_direction_marker(system, index_particle)
 
-Unit image-plane direction of the diameter line drawn on particle `i`, and how much of it
-the projection keeps (1 in 2D, the length of the projected unit vector in 3D). The line
-is body-fixed: in 2D it turns with the rotation angle, and in 3D it is the particle's
-`x` diameter rotated by the rotation vector, then projected on the image plane.
+Unit image-plane direction of the diameter line drawn on particle `index_particle`, and how
+much of it the projection keeps (1 in 2D, the length of the projected unit vector in 3D).
+The line is body-fixed: in 2D it turns with the rotation angle, and in 3D it is the
+particle's `x` diameter rotated by the rotation vector, then projected on the image plane.
 """
-function marker_direction(s::System, i::Int)
-    w = s.rotations[i]
-    if length(w) == 1
-        angle = w[1]
+function compute_direction_marker(system::ParticleSystem, index_particle::Int)
+    rotation = system.rotations[index_particle]
+    if length(rotation) == 1
+        angle = rotation[1]
         return (cos(angle), sin(angle), 1.0)
     end
-    angle = sqrt(w[1]^2 + w[2]^2 + w[3]^2)
+    angle = sqrt(rotation[1]^2 + rotation[2]^2 + rotation[3]^2)
     if angle < 1e-12
         return (1.0, 0.0, 1.0)
     end
-    kx, ky, kz = w[1] / angle, w[2] / angle, w[3] / angle
-    c, sn = cos(angle), sin(angle)
+    axis_x, axis_y, axis_z = rotation[1] / angle, rotation[2] / angle, rotation[3] / angle
+    cosine, sine = cos(angle), sin(angle)
     # Rodrigues: rotate the x axis about k by the rotation angle
-    ux = c + kx * kx * (1 - c)
-    uy = kz * sn + kx * ky * (1 - c)
-    visibility = sqrt(ux * ux + uy * uy)
+    x_direction = cosine + axis_x * axis_x * (1 - cosine)
+    y_direction = axis_z * sine + axis_x * axis_y * (1 - cosine)
+    visibility = sqrt(x_direction * x_direction + y_direction * y_direction)
     visibility < 1e-12 && return (1.0, 0.0, 0.0)
-    return (ux / visibility, uy / visibility, visibility)
+    return (x_direction / visibility, y_direction / visibility, visibility)
 end
 
 """
-    blend_pixel!(image, column, row, color, alpha, size)
+    blend_pixel!(image, column, row, color, opacity, size_pixels)
 
-Blend one pixel with `alpha` in `[0, 1]`; `row` counts up from the bottom.
+Blend one pixel with `opacity` in `[0, 1]`; `row` counts up from the bottom.
 """
-@inline function blend_pixel!(image, column::Int, row::Int, color, alpha::Float64,
-                              size::Int)
-    if 1 <= column <= size && 1 <= row <= size
-        pixel_row = size - row + 1
-        stay = 1 - alpha
-        @inbounds image[1, pixel_row, column] = alpha * color[1] + stay * image[1, pixel_row, column]
-        @inbounds image[2, pixel_row, column] = alpha * color[2] + stay * image[2, pixel_row, column]
-        @inbounds image[3, pixel_row, column] = alpha * color[3] + stay * image[3, pixel_row, column]
+@inline function blend_pixel!(image, column::Int, row::Int, color, opacity::Float64,
+                              size_pixels::Int)
+    if 1 <= column <= size_pixels && 1 <= row <= size_pixels
+        pixel_row = size_pixels - row + 1
+        opacity_behind = 1 - opacity
+        @inbounds image[1, pixel_row, column] =
+            opacity * color[1] + opacity_behind * image[1, pixel_row, column]
+        @inbounds image[2, pixel_row, column] =
+            opacity * color[2] + opacity_behind * image[2, pixel_row, column]
+        @inbounds image[3, pixel_row, column] =
+            opacity * color[3] + opacity_behind * image[3, pixel_row, column]
     end
     return nothing
 end
 
 """
-    draw_ring!(image, x, y, radius, color, thickness, size, fade, background)
+    draw_ring!(image, x_center, y_center, radius_pixels, color, thickness, size_pixels,
+               fraction_fade, background)
 
-Draw a circle outline of `radius` pixels, `thickness` pixels wide, as a run of short
+Draw a circle outline of `radius_pixels` pixels, `thickness` pixels wide, as a run of short
 segments so it anti-aliases through the same coverage rule as the marker lines.
 """
-function draw_ring!(image, x::Float64, y::Float64, radius::Float64, color, thickness::Int,
-                   size::Int, fade::Float64, background)
-    segments = max(32, round(Int, 3 * radius))
-    for k in 0:(segments - 1)
-        a0 = 2π * k / segments
-        a1 = 2π * (k + 1) / segments
-        draw_segment!(image, x + radius * cos(a0), y + radius * sin(a0),
-                      x + radius * cos(a1), y + radius * sin(a1), color, thickness, size,
-                      fade, background)
+function draw_ring!(image, x_center::Float64, y_center::Float64, radius_pixels::Float64,
+                    color, thickness::Int, size_pixels::Int, fraction_fade::Float64,
+                    background)
+    segments_number = max(32, round(Int, 3 * radius_pixels))
+    for index_segment in 0:(segments_number - 1)
+        angle_start = 2π * index_segment / segments_number
+        angle_end = 2π * (index_segment + 1) / segments_number
+        draw_segment!(image, x_center + radius_pixels * cos(angle_start),
+                      y_center + radius_pixels * sin(angle_start),
+                      x_center + radius_pixels * cos(angle_end),
+                      y_center + radius_pixels * sin(angle_end), color, thickness,
+                      size_pixels, fraction_fade, background)
     end
     return nothing
 end
 
 """
-    draw_ball!(image, x, y, radius, color, size, shading, fade, background)
+    draw_ball!(image, x_center, y_center, radius_pixels, color, size_pixels, shading,
+               fraction_fade, background)
 
-Fill one particle, anti-aliased at the rim. With `shading = :ball` the fill is the light
-on a sphere whose silhouette is the disc: the surface normal is recovered from the
-distance to the center, a diffuse term follows `LIGHT`, a specular highlight follows
-`HALF`, and a thin darker rim separates the particle from its neighbors.
+Fill one particle, anti-aliased at the rim. With `shading = :ball` the fill is the light on
+a sphere whose silhouette is the disc: the surface normal is recovered from the distance to
+the center, a diffuse term follows `LIGHT_DIRECTION`, a specular highlight follows
+`HALFWAY_DIRECTION`, and a thin darker rim separates the particle from its neighbors.
 """
-function draw_ball!(image, x::Float64, y::Float64, radius::Float64, color, size::Int,
-                    shading::Symbol, fade::Float64, background)
-    x_min = max(1, floor(Int, x - radius - 1))
-    x_max = min(size, ceil(Int, x + radius + 1))
-    y_min = max(1, floor(Int, y - radius - 1))
-    y_max = min(size, ceil(Int, y + radius + 1))
+function draw_ball!(image, x_center::Float64, y_center::Float64, radius_pixels::Float64,
+                    color, size_pixels::Int, shading::Symbol, fraction_fade::Float64,
+                    background)
+    x_min = max(1, floor(Int, x_center - radius_pixels - 1))
+    x_max = min(size_pixels, ceil(Int, x_center + radius_pixels + 1))
+    y_min = max(1, floor(Int, y_center - radius_pixels - 1))
+    y_max = min(size_pixels, ceil(Int, y_center + radius_pixels + 1))
     x_min > x_max && return nothing
     y_min > y_max && return nothing
-    ball = shading === :ball && radius >= 2.0
+    is_ball = shading === :ball && radius_pixels >= 2.0
     @inbounds for row in y_min:y_max, column in x_min:x_max
-        dx = column - x
-        dy = row - y
-        distance = sqrt(dx * dx + dy * dy)
-        alpha = radius + 0.5 - distance          # one-pixel coverage ramp at the rim
-        alpha <= 0 && continue
-        alpha > 1 && (alpha = 1.0)
-        r = Float32(color[1])
-        g = Float32(color[2])
-        b = Float32(color[3])
-        if ball
-            u = dx / radius
-            v = dy / radius
-            inside = 1 - (u * u + v * v)
-            nz = inside > 0 ? sqrt(inside) : 0.0
-            diffuse = u * LIGHT[1] + v * LIGHT[2] + nz * LIGHT[3]
-            diffuse > 0 || (diffuse = 0.0)
-            half = u * HALF[1] + v * HALF[2] + nz * HALF[3]
-            specular = half > 0 ? 0.30 * half^22 : 0.0
-            lambert = (0.30 + 0.70 * diffuse) * (0.80 + 0.20 * nz)
-            r = r * Float32(lambert) + Float32(255 * specular)
-            g = g * Float32(lambert) + Float32(255 * specular)
-            b = b * Float32(lambert) + Float32(255 * specular)
+        x_offset = column - x_center
+        y_offset = row - y_center
+        distance = sqrt(x_offset * x_offset + y_offset * y_offset)
+        # one-pixel coverage ramp at the rim
+        opacity = radius_pixels + 0.5 - distance
+        opacity <= 0 && continue
+        opacity > 1 && (opacity = 1.0)
+        red = Float32(color[1])
+        green = Float32(color[2])
+        blue = Float32(color[3])
+        if is_ball
+            normal_x = x_offset / radius_pixels
+            normal_y = y_offset / radius_pixels
+            normal_z_squared = 1 - (normal_x * normal_x + normal_y * normal_y)
+            normal_z = normal_z_squared > 0 ? sqrt(normal_z_squared) : 0.0
+            light_diffuse = normal_x * LIGHT_DIRECTION[1] + normal_y * LIGHT_DIRECTION[2] +
+                            normal_z * LIGHT_DIRECTION[3]
+            light_diffuse > 0 || (light_diffuse = 0.0)
+            alignment_halfway = normal_x * HALFWAY_DIRECTION[1] +
+                                normal_y * HALFWAY_DIRECTION[2] +
+                                normal_z * HALFWAY_DIRECTION[3]
+            light_specular = alignment_halfway > 0 ? 0.30 * alignment_halfway^22 : 0.0
+            brightness = (0.30 + 0.70 * light_diffuse) * (0.80 + 0.20 * normal_z)
+            red = red * Float32(brightness) + Float32(255 * light_specular)
+            green = green * Float32(brightness) + Float32(255 * light_specular)
+            blue = blue * Float32(brightness) + Float32(255 * light_specular)
         end
-        if fade > 0
-            r = Float32((1 - fade) * r + fade * background[1])
-            g = Float32((1 - fade) * g + fade * background[2])
-            b = Float32((1 - fade) * b + fade * background[3])
+        if fraction_fade > 0
+            red = Float32((1 - fraction_fade) * red + fraction_fade * background[1])
+            green = Float32((1 - fraction_fade) * green + fraction_fade * background[2])
+            blue = Float32((1 - fraction_fade) * blue + fraction_fade * background[3])
         end
-        blend_pixel!(image, column, row, (r, g, b), alpha, size)
+        blend_pixel!(image, column, row, (red, green, blue), opacity, size_pixels)
     end
     return nothing
 end
 
 """
-    draw_segment!(image, x0, y0, x1, y1, color, thickness, size, fade, background)
+    draw_segment!(image, x_start, y_start, x_end, y_end, color, thickness, size_pixels,
+                  fraction_fade, background)
 
 Draw a straight segment `thickness` pixels wide between two points, anti-aliased by
 covering each pixel in proportion to its distance from the segment.
 """
-function draw_segment!(image, x0::Float64, y0::Float64, x1::Float64, y1::Float64,
-                       color, thickness::Int, size::Int, fade::Float64, background)
+function draw_segment!(image, x_start::Float64, y_start::Float64, x_end::Float64,
+                       y_end::Float64, color, thickness::Int, size_pixels::Int,
+                       fraction_fade::Float64, background)
     half_width = max(0.5, thickness / 2)
-    reach = half_width + 1
-    x_min = max(1, floor(Int, min(x0, x1) - reach))
-    x_max = min(size, ceil(Int, max(x0, x1) + reach))
-    y_min = max(1, floor(Int, min(y0, y1) - reach))
-    y_max = min(size, ceil(Int, max(y0, y1) + reach))
-    ex = x1 - x0
-    ey = y1 - y0
-    length_squared = ex * ex + ey * ey
-    rgb = (Float32((1 - fade) * color[1] + fade * background[1]),
-           Float32((1 - fade) * color[2] + fade * background[2]),
-           Float32((1 - fade) * color[3] + fade * background[3]))
+    half_width_outer = half_width + 1
+    x_min = max(1, floor(Int, min(x_start, x_end) - half_width_outer))
+    x_max = min(size_pixels, ceil(Int, max(x_start, x_end) + half_width_outer))
+    y_min = max(1, floor(Int, min(y_start, y_end) - half_width_outer))
+    y_max = min(size_pixels, ceil(Int, max(y_start, y_end) + half_width_outer))
+    x_extent = x_end - x_start
+    y_extent = y_end - y_start
+    length_squared = x_extent * x_extent + y_extent * y_extent
+    color_faded = (Float32((1 - fraction_fade) * color[1] + fraction_fade * background[1]),
+                   Float32((1 - fraction_fade) * color[2] + fraction_fade * background[2]),
+                   Float32((1 - fraction_fade) * color[3] + fraction_fade * background[3]))
     @inbounds for row in y_min:y_max, column in x_min:x_max
-        px = column - x0
-        py = row - y0
-        t = length_squared > 0 ? clamp((px * ex + py * ey) / length_squared, 0.0, 1.0) : 0.0
-        distance = hypot(px - t * ex, py - t * ey)
-        alpha = half_width + 0.5 - distance
-        alpha <= 0 && continue
-        alpha > 1 && (alpha = 1.0)
-        blend_pixel!(image, column, row, rgb, alpha, size)
+        x_offset = column - x_start
+        y_offset = row - y_start
+        fraction_along = length_squared > 0 ?
+            clamp((x_offset * x_extent + y_offset * y_extent) / length_squared, 0.0, 1.0) :
+            0.0
+        distance = hypot(x_offset - fraction_along * x_extent,
+                         y_offset - fraction_along * y_extent)
+        opacity = half_width + 0.5 - distance
+        opacity <= 0 && continue
+        opacity > 1 && (opacity = 1.0)
+        blend_pixel!(image, column, row, color_faded, opacity, size_pixels)
     end
     return nothing
 end
 
 """
-    draw_rectangle!(image, x_min, y_min, x_max, y_max, color, thickness, size)
+    draw_rectangle!(image, x_min, y_min, x_max, y_max, color, thickness, size_pixels)
 
 A `thickness` pixel rectangle at the image border.
 """
 function draw_rectangle!(image, x_min::Int, y_min::Int, x_max::Int, y_max::Int, color,
-                         thickness::Int, size::Int)
-    for k in 0:(thickness - 1)
-        for column in x_min:x_max, row in (y_min + k, y_max - k)
-            blend_pixel!(image, column, row, color, 1.0, size)
+                         thickness::Int, size_pixels::Int)
+    for index_line in 0:(thickness - 1)
+        for column in x_min:x_max, row in (y_min + index_line, y_max - index_line)
+            blend_pixel!(image, column, row, color, 1.0, size_pixels)
         end
-        for row in y_min:y_max, column in (x_min + k, x_max - k)
-            blend_pixel!(image, column, row, color, 1.0, size)
+        for row in y_min:y_max, column in (x_min + index_line, x_max - index_line)
+            blend_pixel!(image, column, row, color, 1.0, size_pixels)
         end
     end
     return nothing
 end
 
 """
-    render_packing(path, packing; size = 1024, markers = nothing, margin = 0.0,
+    render_packing(path, packing; size_pixels = 1024, markers = nothing, margin = 0.0,
                    shading = :ball, background = (255, 255, 255),
                    particles_color = :auto)
 
@@ -431,14 +489,14 @@ Draw a finished packing to a PPM image `path`. The marker, `shading`, `backgroun
 `particles_color` rules are the ones of [`render_frame!`](@ref), so a still and a movie
 frame of the same packing are colored the same way.
 """
-function render_packing(path::AbstractString, p::Packing; size::Int = 1024,
+function render_packing(path::AbstractString, packing::Packing; size_pixels::Int = 1024,
                         markers::Union{Bool,Nothing} = nothing,
                         margin::Float64 = 0.0,
                         shading::Symbol = :ball,
                         background::NTuple{3,<:Integer} = BACKGROUND_COLOR,
                         particles_color::Symbol = :auto,
                         rings::AbstractVector{<:Integer} = Int[])
-    render_frame!(path, p.system, size; markers = markers, margin = margin,
+    render_frame!(path, packing.system, size_pixels; markers = markers, margin = margin,
                   shading = shading, background = background,
                   particles_color = particles_color, rings = rings)
     return nothing

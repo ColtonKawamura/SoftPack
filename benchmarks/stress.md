@@ -58,29 +58,30 @@ printed digits.
 
 ## Failure points found and fixed
 
-1. **Frictional starting time step used the wrong tangential mass.** `timestep_start` used
-   `M_t = M_n/(1 + 1/inertia_ratio)` instead of `M_t = M_n/(1 + inertia_ratio)` (design
-   §8: `M_t = M_n/3` in 2D, `M_n/3.5` in 3D). The tangential collision time was therefore
-   1.41 times too long in 2D and 1.58 in 3D, so every frictional run started with too large
-   a step. Fixed; frictional traversals changed (step counts and end states), frictionless
-   trajectories are bit-identical.
+1. **Frictional starting time step used the wrong tangential mass.**
+   `compute_timestep_start` used `M_t = M_n/(1 + 1/ratio_inertia)` instead of
+   `M_t = M_n/(1 + ratio_inertia)` (design §8: `M_t = M_n/3` in 2D, `M_n/3.5` in 3D). The
+   tangential collision time was therefore 1.41 times too long in 2D and 1.58 in 3D, so
+   every frictional run started with too large a step. Fixed; frictional traversals changed
+   (step counts and end states), frictionless trajectories are bit-identical.
 2. **3D Hertzian expected overlap used the 2D force formula.** The typical force at the
    target is `P pi d/(z phi)` in 2D but `P pi d^2/(z phi)` in 3D, so non-unit diameters got
    the wrong starting step. Fixed; unit diameters are unchanged.
-3. **`TwoContact` crashed every write.** `rattlers_dict` read `rule.cone_test`, a field the
+3. **`TwoContact` crashed every write.** The settings writer read `use_cone_test`, a field the
    type does not have, so `write_packing` and any restart file threw a `FieldError`. Fixed
    and covered by a write + restart test.
-4. **Wall-clock recording intervals crashed.** `Schedule` had no three-argument method for
-   `Dates.Period`, so `Snapshots`, `RestartFile` and `Movie` with a `Millisecond`/`Second`
-   interval threw a `MethodError` before the run started. Fixed and tested.
+4. **Wall-clock recording intervals crashed.** `RecordingSchedule` had no three-argument
+   method for `Dates.Period`, so `Snapshots`, `RestartFile` and `Movie` with a
+   `Millisecond`/`Second` interval threw a `MethodError` before the run started. Fixed and
+   tested.
 5. **Unreachable target pressures produced nonsense or a misleading error.** `P = 1` at
    N = 32 returned `converged = true` with phi = 2.19 (particles overlapping more than their
    diameter), while a very soft law or `P = 100` died inside the neighbor list's
    nearest-image guard with "use more particles". A trial at phi >= 1 is now rejected and
    the strain halved, like an over-pressure trial; if the step cannot shrink the run ends
-   with `stop_reason = :packing_fraction_max`, `converged = false` and a warning, on the
+   with `stop_reason = :fraction_packing_max`, `converged = false` and a warning, on the
    last accepted packing. Large `strain_step` values (0.5) still work.
-6. **CSV export was not atomic.** `write_csv` wrote straight to the target, so a killed
+6. **CSV export was not atomic.** `write_packing_csv` wrote straight to the target, so a killed
    export truncated the existing file, contradicting the safe-write contract in §11. It now
    writes a temporary file and renames it.
 7. **Mid-run restart files rewrote every snapshot frame.** `record_step!` passed the whole
@@ -108,5 +109,5 @@ printed digits.
 - **`DampedDynamics` needs a looser tolerance or always-on drag** to finish; this matches
   the existing benchmark note in `results.md`.
 - **The Float64 force floor** still limits very large N at low target pressure, as
-  documented for the convergence test (design §5); `float64_floor_warning` announces it at
-  run start.
+  documented for the convergence test (design §5); `warn_tolerance_below_float64_floor`
+  announces it at run start.

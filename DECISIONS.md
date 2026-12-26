@@ -18,7 +18,7 @@ $\boldsymbol\Gamma = a\mathbf M + b\mathbf K$. The full derivations are in the
 
 Status: pre-release (`0.1.0-DEV`). The engine in `src/` implements every setting of this
 document; choices still open are coded provisionally and marked `PROVISIONAL` in the source
-(`grep -rn PROVISIONAL src`). Last updated 2026-11-29. Every setting has a default and a
+(`grep -rn PROVISIONAL src`). Last updated 2026-12-25. Every setting has a default and a
 reason (§0), including how `pack()` reaches the target pressure (the boundary, the initial
 state and the compression protocol, §2).
 
@@ -33,30 +33,30 @@ mixture, §3), contact stiffness 1, reference mass $m_\text{ref} = 1$ (§4).
 | Setting | Default | Other choices | § |
 |---|---|---|---|
 | `dimension` | `2` | `3` | 2 |
-| `particles_count` | `256` | any number ≥ 2 | 2 |
-| `particles_size_distribution` | `Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5)` | `UniformPolydisperse(diameter_mean = 1.0, spread = 0.2)`, `Monodisperse(diameter = 1.0)` | 2, 3 |
+| `particles_number` | `256` | any number ≥ 2 | 2 |
+| `particles_size_distribution` | `Bidisperse(diameter_small = 1.0, ratio_diameter = 1.4, fraction_small = 0.5)` | `UniformPolydisperse(diameter_mean = 1.0, spread_diameter = 0.2)`, `Monodisperse(diameter = 1.0)` | 2, 3 |
 | `particles_diameters` | `nothing` (drawn from the distribution) | a vector with one diameter per particle | 3 |
-| `contact` | `Hookean(stiffness = 1.0)` | `Hertzian(stiffness = 1.0)` | 2 |
-| `friction` | `nothing` (frictionless) | `CundallStrack(friction_coefficient = 0.5, stiffness_ratio = :matched)`, `Mindlin(friction_coefficient = 0.5, poisson_ratio = 0.0)` | 2, 13 |
-| `mass` | `EqualMass(1.0)` | `Density(1.0)` (disk area in 2D, sphere volume in 3D) | 4 |
+| `law_contact` | `Hookean(stiffness = 1.0)` | `Hertzian(stiffness = 1.0)` | 2 |
+| `friction_model` | `nothing` (frictionless) | `CundallStrack(coefficient_friction = 0.5, ratio_stiffness = :matched)`, `Mindlin(coefficient_friction = 0.5, ratio_poisson = 0.0)` | 2, 13 |
+| `mass_rule` | `EqualMass(1.0)` | `Density(1.0)` (disk area in 2D, sphere volume in 3D) | 4 |
 | `target` | `Pressure(1e-4)` | | 2 |
-| `boundary` | `Periodic()` | `Walls(friction = true)` (rigid flat walls), `Walls(friction = false)` | 2 |
-| `initial_state` | `Dilute(packing_fraction = 0.25)` | any packing fraction at which the particles fit | 2 |
+| `boundary` | `Periodic()` | `Walls(has_friction = true)` (rigid flat walls), `Walls(has_friction = false)` | 2 |
+| `initial_state` | `Dilute(fraction_packing = 0.25)` | any packing fraction at which the particles fit | 2 |
 | `protocol` | `IsotropicCompression(strain_step = 1e-2)` | any `strain_step` | 2 |
-| `convergence` | `RelativeForce(tolerance = 1e-8)` | `LeidenAcceleration(tolerance = 1e-10)`, `KineticEnergy(tolerance = 1e-8)`, `RestartTest()`, any function | 5 |
-| `pressure_tolerance` | `1e-4` | any value | 5 |
-| `steps_max` | `10^7` | any value | 5 |
+| `convergence_criteria` | `RelativeForce(tolerance_force = 1e-8)` | `LeidenAcceleration(tolerance_acceleration = 1e-10)`, `KineticEnergy(tolerance_energy = 1e-8)`, `RestartTest()`, any function | 5 |
+| `tolerance_pressure` | `1e-4` | any value | 5 |
+| `steps_number_max` | `10^7` | any value | 5 |
 | `failure_action` | `:warn` | `:error` | 6 |
 | `restart_packing` | `nothing` | path to a file written by `write_packing` | 6 |
 | `restart_file` | `nothing` | `RestartFile(path; every = interval)` | 6 |
 | `algorithm` | `FIRE()` | `DampedDynamics()` | 7, 14 |
-| `timestep` | `CollisionTime(fraction = 1/50)` | any fraction, or a fixed number | 12 |
-| `DampedDynamics` `damping` | `ContactDamping(normal = 0.98, tangential = 0.98)` | other ratios, `ViscousRate(normal = 0.5, tangential = 0.5)`, `RelativeVelocityDamping(rate = 0.5)`, `nothing` | 8 |
-| `DampedDynamics` `drag` | `nothing` | `StokesDrag(velocity = rate)`, with `spin` and `during` | 8 |
+| `timestep` | `CollisionTime(fraction_collision_time = 1/50)` | any fraction, or a fixed number | 12 |
+| `DampedDynamics` `damping_model` | `ContactDamping(ratio_damping_normal = 0.98, ratio_damping_tangential = 0.98)` | other ratios, `ViscousRate(rate_damping_normal = 0.5, rate_damping_tangential = 0.5)`, `RelativeVelocityDamping(rate_damping = 0.5)`, `nothing` | 8 |
+| `DampedDynamics` `drag_model` | `nothing` | `StokesDrag(rate_drag_velocity = rate)`, with `rate_drag_spin` and `active_during` | 8 |
 | `DampedDynamics` `integrator` | `:centered_velocity_verlet` | `:lagged_velocity_verlet`, `:semi_implicit_euler` | 8 |
-| `FIRE` `damping`, `drag` | `nothing`, `nothing` | same as `DampedDynamics` | 8 |
+| `FIRE` `damping_model`, `drag_model` | `nothing`, `nothing` | same as `DampedDynamics` | 8 |
 | FIRE parameters | LAMMPS FIRE 2.0 defaults | any value | 14 |
-| `rattlers` | `ContactCount(cone_test = true)` | `TwoContact()`, `ForceFloor(floor = 1e-3)`, `Unresolved(floor = :tolerance)`, `nothing`, any function | 9 |
+| `rattlers_criteria` | `ContactCount(use_cone_test = true)` | `TwoContact()`, `ForceFloor(floor_force = 1e-3)`, `Unresolved(floor_force = :tolerance_force)`, `nothing`, any function | 9 |
 | `seed` | `1` | any integer | 10 |
 | `threads` | `1` | `0` (every thread Julia has), any count (a fractional count rounds), or a share of the pool below one (splits the pair loop) | 7 |
 | `snapshots`, `movie` | `nothing` | `Snapshots(every = interval)`, `Movie(path; every = interval)` | 11 |
@@ -69,20 +69,33 @@ mixture, §3), contact stiffness 1, reference mass $m_\text{ref} = 1$ (§4).
 
 ```julia
 pack()                                                  # every default
-pack(particles_count = 2000, target = Pressure(1e-4))   # keywords
-pack(params)                                            # a reusable PackParams value
+pack(particles_number = 2000, target = Pressure(1e-4))  # keywords
+pack(parameters)                                        # a reusable PackParameters value
 ```
 
 **Decision.** `pack()` runs with no arguments. Settings are keywords or a reusable
-`PackParams` value. Any setting with its own sub-settings is a small type
+`PackParameters` value. Any setting with its own sub-settings is a small type
 (`Pressure`, `FIRE`, `CundallStrack`, ...) so algorithms, force laws and rules can be
 swapped by dispatch. Names follow the Julia style guide: CamelCase types, snake_case
-functions and keywords, `!` for functions that mutate an argument. Keywords are full
-English words, never a symbol from one paper's notation or an abbreviation:
-`friction_coefficient`, not `mu` or `friction_coeff`. Multi-word keywords read like
-`Object.member`, the thing first and then its property: `friction_coefficient`
-(friction.coefficient), `particles_count`, `timestep_max`. Functions keep verb-first
-names (`find_rattlers`, `write_packing`).
+functions and keywords, `!` for functions that mutate an argument.
+
+**Decision (December 2026).** Every name, public or internal, is written out in full words
+and follows one order:
+
+- A quantity starts with its kind: `coefficient_friction`, `tolerance_force`,
+  `pressure_target`, `fraction_packing`, `stiffness_normal`, `factor_timestep_grow`.
+- A count is the thing and then `number`: `particles_number`, `steps_number_max`,
+  `contacts_number_per_particle`. No name contains "of".
+- A choice starts with its subject: `convergence_criteria`, `friction_model`,
+  `damping_model`, `mass_rule`, `rattlers_criteria`. The contact law is `law_contact`.
+- A yes-or-no setting reads as a statement: `use_cone_test`, `has_friction`,
+  `allow_attraction`, `is_rattler`.
+- A function starts with a verb: `find_rattlers`, `write_packing`,
+  `compute_pressure_contact`. An index says what it counts: `index_particle`.
+- One quantity has one name everywhere: the keyword, the field of `Packing`, the entry in
+  an HDF5 file and the column of a table.
+
+This replaces the object-then-property order (`friction_coefficient`, `particles_count`).
 
 - [JuliaStyle] "modules and type names use capitalization and camel case"
 - [JuliaStyle] "Function names should be written in snake case"
@@ -94,12 +107,12 @@ names (`find_rattlers`, `write_packing`).
   that we include sliding friction between the particles", where [Silbert2001] write
   $k_t$ and $\gamma_t$ for the same springs and dashpots; LAMMPS calls the friction
   coefficient `xmu` [LAMMPSgran]. **SoftPack choice.**
-- Object-then-property order: **SoftPack choice**, so a keyword reads like a struct
-  field (`timestep_max` as timestep.max) and related settings sit together
-  (`timestep_max`, `timestep_min`, `timestep_grow`, `timestep_shrink`;
-  `particles_count`, `particles_diameters`, `particles_size_distribution`). Function
-  names follow the style guide's verb-first examples: [JuliaStyle] "Function names
-  should be written in snake case (minimum, count_zeros, escape_string)."
+- The order of the words: **SoftPack choice**. With the kind first, the settings of one
+  kind sort together (`timestep_max`, `timestep_min`; `particles_number`,
+  `particles_diameters`, `particles_size_distribution`; every `tolerance_`), and a name
+  says what sort of number it is before it says which one. Function names follow the style
+  guide's verb-first examples: [JuliaStyle] "Function names should be written in snake case
+  (minimum, count_zeros, escape_string)."
 
 ## 2. Default packing
 
@@ -120,7 +133,7 @@ pack(dimension = 2)
 - The dimension also fixes the particle shape: disks in 2D, spheres in 3D (§4).
 
 ```julia
-pack(particles_count = 256)
+pack(particles_number = 256)
 ```
 
 **Decision.** 256 particles.
@@ -129,10 +142,10 @@ pack(particles_count = 256)
   seconds, and inside the range of jamming studies: [OHern2003] "We
   have studied the finite-size effects by varying the number of particles in the
   sample between 4 < N < 4096 in 2D and 3D." Production runs should set
-  `particles_count`.
+  `particles_number`.
 
 ```julia
-pack(particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5))
+pack(particles_size_distribution = Bidisperse(diameter_small = 1.0, ratio_diameter = 1.4, fraction_small = 0.5))
 ```
 
 **Decision.** A 50:50 mixture of two diameters with ratio 1.4 (the distribution's
@@ -143,7 +156,7 @@ settings are in §3).
   prevent crystallization".
 
 ```julia
-pack(contact = Hookean())
+pack(law_contact = Hookean())
 ```
 
 **Decision.** Hookean (harmonic) contacts. Two particles $i$ and $j$ with diameters
@@ -179,7 +192,7 @@ $$V(r_{ij}) = \frac{\epsilon}{\alpha}\left(1 - \frac{r_{ij}}{\sigma_{ij}}\right)
   whole run.
 
 ```julia
-pack(contact = Hookean(stiffness = 1.0))
+pack(law_contact = Hookean(stiffness = 1.0))
 ```
 
 **Decision.** $k = 1$ sets the force unit. With the reference diameter $d_\text{ref} = 1$
@@ -256,7 +269,7 @@ pack(boundary = Periodic())
 ```
 
 **Decision.** The box is a square (2D) or a cube (3D) of side $L$, and its boundaries are
-periodic. `Walls(friction = true)` is the option for a non-periodic packing: a flat, rigid
+periodic. `Walls(has_friction = true)` is the option for a non-periodic packing: a flat, rigid
 wall on every side of the box.
 
 - Periodic is the default because it leaves no surface layer, as in the standard
@@ -267,14 +280,14 @@ wall on every side of the box.
   change of aspect, no shear).
 - `Walls`: a particle whose center is a distance $h$ from a wall overlaps it by
   $\delta = d_i/2 - h$. While $\delta > 0$ the wall pushes it along the wall normal with
-  the `contact` law above ($f = k\delta$ for `Hookean`). **SoftPack choice**: the wall
+  the `law_contact` law above ($f = k\delta$ for `Hookean`). **SoftPack choice**: the wall
   is a flat surface of infinite mass with the same law and stiffness as a
   particle-particle contact; a separate wall law may be added later. The effective mass
   of a wall contact is $m_i$, where a pair has the reduced mass $m_i m_j/(m_i + m_j)$.
-- `friction = true`, the `Walls` default: with `friction` set (§13), a wall contact has
+- `has_friction = true`, the `Walls` default: with `friction_model` set (§13), a wall contact has
   the same friction model and coefficients as a particle-particle contact, and its own
-  tangential spring. `Walls(friction = false)` makes wall contacts carry the normal force
-  only. With `friction = nothing` the walls are frictionless either way.
+  tangential spring. `Walls(has_friction = false)` makes wall contacts carry the normal force
+  only. With `friction_model = nothing` the walls are frictionless either way.
   **SoftPack choice.**
 - The pressure below needs no extra term: a wall contact counts like a pair contact, with
   $\ell^{c} = h$, the distance from the particle's center to the wall, and $\Omega = L^{D}$
@@ -294,11 +307,11 @@ $$P = \frac{1}{D\,\Omega}\left(\sum_{\text{pairs}} f_n^{c}\,\ell^{c} + \sum_{\te
   (2 × pair contacts + wall contacts) / remaining particles.
 
 ```julia
-pack(initial_state = Dilute(packing_fraction = 0.25))
+pack(initial_state = Dilute(fraction_packing = 0.25))
 ```
 
 **Decision.** Start from random, non-touching particles at a low packing fraction
-$\varphi_0$ = `packing_fraction`, all at rest. No two particles overlap, so every force
+$\varphi_0$ = `fraction_packing`, all at rest. No two particles overlap, so every force
 and the pressure are zero at the start.
 
 - A loose start is the usual one: [Agnolin2007] "Numerical samples are most often
@@ -310,10 +323,11 @@ and the pressure are zero at the start.
   decreasing diameter (equal diameters in index order). A trial position is drawn
   uniformly in the box and kept only if the gap to every placed particle is positive,
   $r_{ij} > (d_i + d_j)/2$; otherwise it is drawn again. A trial draws one number
-  $u_a \in [0, 1)$ per axis, in the order $x$, $y$, $z$, with `rand(rng)`, and puts the
-  center at $u_a L_0$ along axis $a$ (periodic) or at $d_i/2 + u_a\,(L_0 - d_i)$ (walls).
+  $u_a \in [0, 1)$ per axis, in the order $x$, $y$, $z$, with
+  `rand(random_number_generator)`, and puts the center at $u_a L_0$ along axis $a$
+  (periodic) or at $d_i/2 + u_a\,(L_0 - d_i)$ (walls).
   After $10^4$ failed trials for one particle `pack()` throws an `ArgumentError` that
-  asks for a lower `packing_fraction`.
+  asks for a lower `fraction_packing`.
 - The draws of a run, in order (§10): the diameters (§3; none when `particles_diameters`
   is given), then the trials above. Nothing else in `pack()` is random.
 - Largest first: **SoftPack choice**, so the particles that need the most room are placed
@@ -332,21 +346,21 @@ pack(protocol = IsotropicCompression(strain_step = 1e-2))
 ```
 
 **Decision.** Compress the box in isotropic steps until the pressure is within
-`pressure_tolerance` of the target (§5). Call $\epsilon$ the step, starting at
+`tolerance_pressure` of the target (§5). Call $\epsilon$ the step, starting at
 `strain_step`, and the accepted state the box side $L_a$ and positions $\mathbf r_{a,i}$,
 starting as the initial state. Repeat:
 
 1. Trial. Set $L = (1 - \epsilon)\,L_a$ and $\mathbf r_i = (1 - \epsilon)\,\mathbf r_{a,i}$
    (the walls move with the box), with every velocity zero.
 2. Minimize at this $L$ with `algorithm`, from rest with its counters reset, until
-   `convergence` holds (§5).
+   `convergence_criteria` holds (§5).
 3. Read $P$ (§2). Within the band, which is
    $\lvert P - P_\text{target}\rvert \le \epsilon_P\,P_\text{target}$: done, and the trial
    is the returned packing. Below the band: the trial becomes the accepted state. Above
    the band: the trial is rejected, $\epsilon \to \epsilon/2$, and the step starts again
    from the same accepted state.
 
-- **SoftPack choice** for the rule. It needs only the target and `pressure_tolerance`,
+- **SoftPack choice** for the rule. It needs only the target and `tolerance_pressure`,
   gives the same steps for the same inputs, and approaches the target from below, since
   the accepted state always lies below the band. $\epsilon$ is not enlarged again.
 - Dense limit. A trial that would put the packing fraction at or above 1 is rejected
@@ -354,11 +368,11 @@ starting as the initial state. Repeat:
   their diameter and the contact model no longer describes a packing. It counts as a
   rejection and $\epsilon \to \epsilon/2$, like an over-pressure trial, so a large
   `strain_step` still works. If the step cannot shrink below the dense limit, the run
-  ends with `stop_reason = :packing_fraction_max` and `converged = false`, on the last
+  ends with `stop_reason = :fraction_packing_max` and `converged = false`, on the last
   accepted state, whose pressure is below the target. **SoftPack choice**, so an
   out-of-reach target fails visibly instead of returning a box smaller than its
   particles.
-- Every minimization counts toward `steps_max` (§5). A run that reaches it, or one
+- Every minimization counts toward `steps_number_max` (§5). A run that reaches it, or one
   whose $\epsilon$ falls below $10^{-14}$, is returned with `converged = false` (§6).
 - Force floor. With no contact, $\langle f_n\rangle = 0$ and the test of
   `RelativeForce` (§5) can never hold; with a few contacts $\langle f_n\rangle$ is
@@ -369,19 +383,19 @@ starting as the initial state. Repeat:
   minimization used its whole $2\times10^{6}$-step cap at the first contacts, with
   $P$ below $2\times10^{-17}$ (5 to 12 contacts). At the target the floor does not act:
   $\langle f_n\rangle \approx 1.1\times10^{-4}$ against $f_\text{floor} = 10^{-5}$.
-- The other `convergence` options end the minimization as §5 says, each deciding rest at
+- The other `convergence_criteria` options end the minimization as §5 says, each deciding rest at
   the trial box; the band above decides the rest. `RestartTest` runs its watch once, on
   the trial that lies in the band, before it is returned. **SoftPack note.** Not probed:
-  friction, drag, 3D, `DampedDynamics` and the other `convergence` options.
+  friction, drag, 3D, `DampedDynamics` and the other `convergence_criteria` options.
 - `strain_step = 1e-2`: **SoftPack choice**. **SoftPack note.** On the worked example
   below (periodic) the compression steps and FIRE steps were 222 and 72 561 at
   $\epsilon = 0.003$, 88 and 67 242 at 0.01, 47 and 105 379 at 0.03, and 37 and 48 735 at
   0.1: the cost has no clear trend in $\epsilon$. The end packing changes with it,
   $\varphi$ from 0.8358 to 0.8417 with no trend, so `strain_step` is a setting that every
   output records (§11).
-- `StokesDrag(during = :compression)` (§8) is on in every minimization of this protocol,
+- `StokesDrag(active_during = :compression)` (§8) is on in every minimization of this protocol,
   for velocity and spin together, and goes off when the pressure first lies within the
-  band. The run then minimizes once more with drag off until `convergence` holds, and
+  band. The run then minimizes once more with drag off until `convergence_criteria` holds, and
   `RestartTest` (§5) then runs its watch. If the pressure has left the band by then, the
   packing is returned with `converged = false`.
 - The state a restart needs (§6): the accepted state, $\epsilon$, the counts of accepted
@@ -410,7 +424,7 @@ pack(algorithm = FIRE())
   (§7, §8).
 
 ```julia
-pack(friction = nothing)
+pack(friction_model = nothing)
 ```
 
 **Decision.** Frictionless contacts.
@@ -438,7 +452,7 @@ $d_\text{ref}$ and $\langle d\rangle$.
   particle (distance units)"
 
 ```julia
-pack(particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5))
+pack(particles_size_distribution = Bidisperse(diameter_small = 1.0, ratio_diameter = 1.4, fraction_small = 0.5))
 ```
 
 **Decision.** The default (§2). `fraction_small` is the number fraction of small
@@ -447,20 +461,20 @@ particles.
 - `diameter_small = 1.0`, the small diameter as the length unit: [OHern2003] "The
   diameter of the smaller particle
   is denoted by σ." ... "lengths are measured in units of σ"
-- `diameter_ratio = 1.4`, `fraction_small = 0.5`: the [OHern2003] mixture (§2).
+- `ratio_diameter = 1.4`, `fraction_small = 0.5`: the [OHern2003] mixture (§2).
 
 ```julia
-pack(particles_size_distribution = UniformPolydisperse(diameter_mean = 1.0, spread = 0.2))
+pack(particles_size_distribution = UniformPolydisperse(diameter_mean = 1.0, spread_diameter = 0.2))
 ```
 
 **Decision.** Diameters uniform between $d_\text{mean}(1 - s)$ and
-$d_\text{mean}(1 + s)$, with $d_\text{mean}$ = `diameter_mean` and $s$ = `spread`.
+$d_\text{mean}(1 + s)$, with $d_\text{mean}$ = `diameter_mean` and $s$ = `spread_diameter`.
 
 - `diameter_mean = 1.0`, the mean diameter as the length unit: [Somfai2005] "Our unit
   of length is the average grain
   diameter." [Shundyak2007] "our units are such that the mass density, the average
   particle diameter, and the Young's modulus of the grains are 1."
-- `spread = 0.2`: [Somfai2005] "For the 2D simulations the spheres have
+- `spread_diameter = 0.2`: [Somfai2005] "For the 2D simulations the spheres have
   polydispersity to avoid crystallization: the diameters are uniformly distributed
   between 0.8 and 1.2 times their average."
 - The drawn diameters are not rescaled to make their sample mean exactly
@@ -487,7 +501,7 @@ pack(particles_diameters = [1.0, 1.4, 1.0, 1.4])  # exactly these diameters
 
 **Decision.** By default the diameters are drawn from `particles_size_distribution`.
 Giving `particles_diameters` uses exactly those diameters instead, one per particle,
-and `particles_count` is then their number. Give a distribution or the diameters, not
+and `particles_number` is then their number. Give a distribution or the diameters, not
 both. **SoftPack choice**: an exact list is how a packing is matched to an experiment
 or to another code's particles. The reference diameter $d_\text{ref}$ is the mean of the
 list: **SoftPack choice**, because no cited paper defines a scale for an arbitrary list and the
@@ -500,7 +514,7 @@ Per-particle masses are stored in the output so spectra computed later use the s
 masses.
 
 ```julia
-pack(mass = EqualMass(1.0))
+pack(mass_rule = EqualMass(1.0))
 ```
 
 **Decision.** Equal masses, each 1.
@@ -510,7 +524,7 @@ pack(mass = EqualMass(1.0))
 - The value 1.0 sets the mass unit: **SoftPack choice**.
 
 ```julia
-pack(mass = Density(1.0))
+pack(mass_rule = Density(1.0))
 ```
 
 **Decision.** The option: mass from a material density times the particle's area in 2D
@@ -563,12 +577,12 @@ ratio (§13) and the time step with friction (§12).
 ## 5. Convergence (stopping) criterion
 
 One rule for frictionless and frictional packings. A packing is accepted, and returned
-with `converged = true`, only when two things hold in the same state: the `convergence`
+with `converged = true`, only when two things hold in the same state: the `convergence_criteria`
 option says it is at rest at the current box, and the pressure (§2) is within
-`pressure_tolerance` of the target. The option decides rest only, force balance or
+`tolerance_pressure` of the target. The option decides rest only, force balance or
 motion. The pressure check is part of no option: the compression protocol (§2) reads $P$
 after every minimization, so it applies to every option, a user function included. A run
-stops after `steps_max` steps at most. Options: `LeidenAcceleration`, `KineticEnergy`,
+stops after `steps_number_max` steps at most. Options: `LeidenAcceleration`, `KineticEnergy`,
 `RestartTest`, or any function of the run state that returns true when the packing is at
 rest.
 
@@ -583,10 +597,10 @@ rest.
   test measures").
 
 ```julia
-pack(convergence = RelativeForce(tolerance = 1e-8))
+pack(convergence_criteria = RelativeForce(tolerance_force = 1e-8))
 ```
 
-**Decision.** With $\epsilon_F$ = `tolerance`, a packing has converged when
+**Decision.** With $\epsilon_F$ = `tolerance_force`, a packing has converged when
 
 $$\max_i \left|\mathbf{F}_i\right| < \epsilon_F\,\langle f_n\rangle \qquad \text{and, with friction,} \qquad \max_i \left|\mathbf{T}_i\right| < \epsilon_F\,\langle f_n\rangle\,\langle d\rangle,$$
 
@@ -605,7 +619,7 @@ packing (§3).
 - The torque scale $\langle f_n\rangle\langle d\rangle$ follows [Gilabert2007]'s
   force times diameter; using the mean diameter for polydisperse packings is a
   **SoftPack choice**.
-- `tolerance = 1e-8`, tighter than the $10^{-4}$ above: provisional **SoftPack
+- `tolerance_force = 1e-8`, tighter than the $10^{-4}$ above: provisional **SoftPack
   choice**, to be timed on frictional packings.
 - During the compression (§2) the same test ends the minimization after every step. Its
   scale $\langle f_n\rangle$ has a floor $P_\text{target}\,d^{D-1}/10$ there, because
@@ -614,10 +628,10 @@ packing (§3).
   0, so the floor sets the scale and the test holds when every force is zero.
 
 ```julia
-pack(pressure_tolerance = 1e-4)
+pack(tolerance_pressure = 1e-4)
 ```
 
-**Decision.** With $\epsilon_P$ = `pressure_tolerance`, the pressure $P$ defined in
+**Decision.** With $\epsilon_P$ = `tolerance_pressure`, the pressure $P$ defined in
 §2 must satisfy
 
 $$\left|P - P_\text{target}\right| \le \epsilon_P\,P_\text{target}.$$
@@ -627,7 +641,7 @@ $$\left|P - P_\text{target}\right| \le \epsilon_P\,P_\text{target}.$$
   the pressure, scaled by their typical force $F_1$.
 
 ```julia
-pack(steps_max = 10^7)
+pack(steps_number_max = 10^7)
 ```
 
 **Decision.** At most $10^7$ steps per call.
@@ -639,7 +653,7 @@ pack(steps_max = 10^7)
   here).
 
 ```julia
-pack(convergence = LeidenAcceleration(tolerance = 1e-10))
+pack(convergence_criteria = LeidenAcceleration(tolerance_acceleration = 1e-10))
 ```
 
 **Decision.** The option's default: every particle's acceleration below
@@ -653,10 +667,10 @@ it.
   reproduces the Leiden rule in Leiden units ($E^* = 1$, mean diameter 1, density 1).
 
 ```julia
-pack(convergence = KineticEnergy(tolerance = 1e-8))
+pack(convergence_criteria = KineticEnergy(tolerance_energy = 1e-8))
 ```
 
-**Decision.** The option's default: with $\epsilon_K$ = `tolerance`, the packing is at
+**Decision.** The option's default: with $\epsilon_K$ = `tolerance_energy`, the packing is at
 rest when the `RelativeForce` test (default tolerance $10^{-8}$) holds and the mean
 kinetic energy per particle satisfies
 $\frac{1}{N}\sum_i E_i^\text{kin} < \epsilon_K\,P_\text{target}\,d_\text{ref}^{D}$
@@ -675,7 +689,7 @@ $\frac{1}{N}\sum_i E_i^\text{kin} < \epsilon_K\,P_\text{target}\,d_\text{ref}^{D
   another pair of tolerances is a user function. **SoftPack choice.**
 
 ```julia
-pack(convergence = RestartTest())
+pack(convergence_criteria = RestartTest())
 ```
 
 **Decision.** The option: the `RelativeForce` test (default tolerance) ends every
@@ -689,13 +703,13 @@ kinetic energy and the unbalanced forces do not grow back. It has no settings.
   criterion) and has no threshold that could end a minimization. **SoftPack choice.**
 - It runs after the force test and the pressure band hold with drag off (§2). If the
   energy or the forces grow back, the packing is not accepted and the run continues from
-  the state where the watch ended. Every step of the watch counts toward `steps_max`.
+  the state where the watch ended. Every step of the watch counts toward `steps_number_max`.
   **SoftPack choice.**
 - It is the check for saddles: a rest state is a stationary point of the energy, a
   minimum unless it is a saddle, and no force test can tell the two apart.
 
 ```julia
-pack(convergence = my_test)   # my_test(state) returns true when the packing is at rest
+pack(convergence_criteria = my_test)   # my_test(state) returns true when the packing is at rest
 ```
 
 **Option.** Any function of the run state that returns true when the packing is at rest
@@ -735,7 +749,7 @@ pack(restart_packing = nothing)
 continues the run from the step where it stopped:
 
 ```julia
-packing = pack(steps_max = 10^6)                # returns with converged = false
+packing = pack(steps_number_max = 10^6)         # returns with converged = false
 write_packing("packing.h5", packing)
 packing = pack(restart_packing = "packing.h5")  # continues where it stopped
 ```
@@ -772,20 +786,26 @@ packing = pack(restart_packing = "packing.h5")  # continues where it stopped
   be exact, as LAMMPS does: [LAMMPSreadrestart] "Several things can prevent exact
   restarts due to round-off effects, in which case the trajectories in the 2 runs will
   slowly diverge."
-- Only run-control settings may change on a restart: `steps_max` (a new budget of that
+- Only run-control settings may change on a restart: `steps_number_max` (a new budget of that
   many steps counted from the step the restart stopped at, never a cap on the whole run,
   so the number stored in the file is a fresh budget for every continuation),
-  `failure_action`, `convergence`, `restart_file`,
-  `snapshots` and `movie`, e.g. `pack(restart_packing = "packing.h5", steps_max = 2 * 10^7)`. Any other keyword
+  `failure_action`, `convergence_criteria`, `restart_file`,
+  `snapshots` and `movie`, e.g. `pack(restart_packing = "packing.h5", steps_number_max = 2 * 10^7)`. Any other keyword
   raises an error, because it would change the protocol halfway through and the
   packing would match neither setting. This includes `integrator`: a file written with
   one integrator is refused by a run that asks for another. **SoftPack choice.**
-- A `PackParams` records the keywords it was built with, in `given`, because a value set to
-  its default cannot otherwise be told from an unset one. A restart from a `PackParams` checks
+- A `PackParameters` records the keywords it was built with, in `keywords_given`, because a value set to
+  its default cannot otherwise be told from an unset one. A restart from a `PackParameters` checks
   those keywords as it checks keywords: a run-control setting is applied, and any other setting
   raises an error, even at its default value. The record is not written to the file.
   **SoftPack choice.**
-- A converged packing can be restarted too, for example with a tighter `convergence`
+- **Decision (December 2026).** The file carries a format tag, `softpack-2`, and a file
+  with any other tag is refused with an error that names both tags. The entries of the
+  file are spelled like the fields they fill (§1), so a file from before the names
+  changed cannot be read: rerun the packing, or read the file with the version that wrote
+  it. **SoftPack choice**: one spelling per quantity, instead of a second reader that
+  translates the old one.
+- A converged packing can be restarted too, for example with a tighter `convergence_criteria`
   tolerance. The test of §5 runs at step 0, so the same settings stop at once. The output
   records each restart (file and step).
 
@@ -801,7 +821,7 @@ limit:
 
 ```julia
 # job 1: stopped by the time limit
-pack(particles_count = 10^5, restart_file = RestartFile("restart.h5"; every = Hour(1)))
+pack(particles_number = 10^5, restart_file = RestartFile("restart.h5"; every = Hour(1)))
 # job 2: continues from the last save
 pack(restart_packing = "restart.h5")
 ```
@@ -903,7 +923,7 @@ columns, with what needs each:
   Euler only evaluate each dashpot with the velocity they use.
 - The table is not part of the restart state (§6): it is a function of the positions, the
   box and the contact history, and the force model rebuilds it at every evaluation.
-- Not designed: `coulomb_limit = :total` (§8) caps the tangential force with the total
+- Not designed: `limit_coulomb = :total` (§8) caps the tangential force with the total
   normal force, which includes the normal dashpot that the algorithm computes, and the
   table does not carry it back. One way is a second call to the force model that passes
   the normal dashpot forces back.
@@ -919,14 +939,14 @@ Coulomb cap. The rules:
 - Reset: $\xi$ is created at 0 when the contact forms ($\delta > 0$) and set to 0 when the
   two particles stop overlapping ($\delta \le 0$). It is not reset when the total normal
   force reaches zero. **SoftPack choice.**
-  - With the default `attractive = false` the total normal force of a damped collision at
+  - With the default `allow_attraction = false` the total normal force of a damped collision at
     $\zeta = 0.98$ reaches zero while $\delta > 0$ (§8), and a reset there would erase the
     spring while the particles still overlap.
   - [Xiong2019]: the displacement "is set to zero when the pair of disks i and j is no
     longer in contact". LAMMPS also zeroes the history of every pair that is not touching
     (our reading of `pair_granular.cpp`, 2026-11-24).
 - Cap: the clip is at $\mu F_n^\text{el}$ with $F_n^\text{el} = k_n\delta$ under
-  `coulomb_limit = :elastic` (the default, §8), and at $\mu F_n$ with the total normal
+  `limit_coulomb = :elastic` (the default, §8), and at $\mu F_n$ with the total normal
   force under `:total`. Under `:elastic` a contact whose total normal force is clipped to
   zero while it still overlaps therefore still carries tangential force.
 - Slip and sticking: while the update is clipped, $\xi$ sits at the cap,
@@ -1003,11 +1023,11 @@ accepts the same settings (§7: any combination is allowed).
 
 | Channel | What it damps | Setting |
 |---|---|---|
-| Normal contact dashpot | Approach and separation speed of touching particles | `ContactDamping(normal = ...)` |
-| Tangential contact dashpot | Sliding speed at the contact point (friction on only) | `ContactDamping(tangential = ...)` |
-| Relative-velocity dashpot | Full relative velocity of the two centers, one rate for both directions (friction on or off) | `RelativeVelocityDamping(rate = ...)` |
-| Stokes drag on velocity | Each particle's absolute velocity | `StokesDrag(velocity = ...)` |
-| Stokes drag on spin | Each particle's absolute spin | `StokesDrag(spin = ...)` |
+| Normal contact dashpot | Approach and separation speed of touching particles | `ContactDamping(ratio_damping_normal = ...)` |
+| Tangential contact dashpot | Sliding speed at the contact point (friction on only) | `ContactDamping(ratio_damping_tangential = ...)` |
+| Relative-velocity dashpot | Full relative velocity of the two centers, one rate for both directions (friction on or off) | `RelativeVelocityDamping(rate_damping = ...)` |
+| Stokes drag on velocity | Each particle's absolute velocity | `StokesDrag(rate_drag_velocity = ...)` |
+| Stokes drag on spin | Each particle's absolute spin | `StokesDrag(rate_drag_spin = ...)` |
 | Coulomb sliding | Built into friction | not a setting |
 
 Contact damping and Stokes drag fail in opposite ways on the slow, collective (soft)
@@ -1029,7 +1049,7 @@ so while underdamped it decays at $\beta_\ell = -\mathrm{Re}\,\lambda_\ell = (a 
   mode and $\zeta_\ell = a/(2\,\omega_\ell)$: soft modes are overdamped and creep,
   relaxing at about $\omega_\ell^2/a$.
 - A particle touching nothing is a zero mode of $\mathbf K_0$, so the $b$ term gives it
-  no damping at all: its velocity is constant. With `drag = nothing` such a particle
+  no damping at all: its velocity is constant. With `drag_model = nothing` such a particle
   drifts forever, and a `KineticEnergy()` test can never pass (the force tests do not
   see a uniform drift). Drag, the $a$ term, damps every particle.
 
@@ -1037,8 +1057,8 @@ so while underdamped it decays at $\beta_\ell = -\mathrm{Re}\,\lambda_\ell = (a 
 paper).
 
 The $b$ result is exact for `ContactDamping` with its defaults and Hookean contacts:
-normal-only without friction, and with friction because `stiffness_ratio = :matched`
-and `tangential_mass = :with_rotation` give both directions the same $b$.
+normal-only without friction, and with friction because `ratio_stiffness = :matched`
+and `mass_tangential = :with_rotation` give both directions the same $b$.
 `RelativeVelocityDamping` is not proportional. Without friction its damping matrix is
 $\boldsymbol\Gamma = b\,(\mathbf K_0 + \mathbf K_\perp)$, with $b = \gamma/k$ ($\gamma$ the
 dashpot coefficient, $k$ the contact stiffness) and $\mathbf K_\perp$ the same sum over
@@ -1064,22 +1084,22 @@ All damping defaults together:
 
 ```julia
 DampedDynamics(
-    damping = ContactDamping(
-        normal          = 0.98,            # fraction of critical damping
-        tangential      = 0.98,            # fraction of critical damping
-        tangential_mass = :with_rotation,  # critical value includes particle rotation
-        attractive      = false,           # dashpot never makes a contact pull
-        coulomb_limit   = :elastic,        # friction limit on spring forces only
+    damping_model = ContactDamping(
+        ratio_damping_normal     = 0.98,             # fraction of critical damping
+        ratio_damping_tangential = 0.98,             # fraction of critical damping
+        mass_tangential          = :with_rotation,   # critical value includes particle rotation
+        allow_attraction         = false,            # dashpot never makes a contact pull
+        limit_coulomb            = :elastic,         # friction limit on spring forces only
     ),
-    drag = nothing,                        # no Stokes drag
+    drag_model = nothing,                            # no Stokes drag
 )
-FIRE(damping = nothing, drag = nothing)    # FIRE's own velocity rules remove energy
+FIRE(damping_model = nothing, drag_model = nothing)  # FIRE's own velocity rules remove energy
 ```
 
 Each default and the reason for it:
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98)))
+pack(algorithm = DampedDynamics(damping_model = ContactDamping(ratio_damping_normal = 0.98)))
 ```
 
 **Decision.** Each contact's normal dashpot is 0.98 of its critical value.
@@ -1096,7 +1116,7 @@ pack(algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98)))
   choosing ζ < 1 is the computational inefficiency of overdamped contacts with ζ > 1 in
   the case of linear contact elasticity." For Hooke contacts, $\zeta = 0.98$ gives a restitution
   coefficient $e = \exp\left(-\pi\zeta/\sqrt{1-\zeta^2}\right) \approx 2\times10^{-7}$ if
-  the dashpot may pull; with the default `attractive = false` (§8, "No attractive
+  the dashpot may pull; with the default `allow_attraction = false` (§8, "No attractive
   force") the contact ends when the total force first turns tensile, and $e = 0.139$
   (our integration, §8 "Restitution"). Either way a loose particle is nearly stopped
   after one or two impacts.
@@ -1107,7 +1127,7 @@ pack(algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98)))
   quite similar configuration properties".
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(tangential = 0.98)))
+pack(algorithm = DampedDynamics(damping_model = ContactDamping(ratio_damping_tangential = 0.98)))
 ```
 
 **Decision.** Tangential dashpot on, with the same ratio as the normal one.
@@ -1128,7 +1148,7 @@ pack(algorithm = DampedDynamics(damping = ContactDamping(tangential = 0.98)))
 - The same ratio makes the damping exactly proportional to the stiffness. A
   contact's dashpot over its spring is $b = \gamma/k = 2\zeta/\omega$, with
   $\omega = \sqrt{k_n/m_n}$ for the normal direction and $\sqrt{k_t/m_t}$ for the
-  tangential one. With `stiffness_ratio = :matched` (§13) and `tangential_mass =
+  tangential one. With `ratio_stiffness = :matched` (§13) and `mass_tangential =
   :with_rotation` (below), the two frequencies are equal, so one $\zeta$ gives one $b$
   in both directions and $\boldsymbol\Gamma = b\,\mathbf K_0$, with $\mathbf K_0$ the
   unstressed stiffness matrix. The modes then decouple, and every underdamped mode
@@ -1142,7 +1162,7 @@ pack(algorithm = DampedDynamics(damping = ContactDamping(tangential = 0.98)))
   tangential dashpot without friction is `RelativeVelocityDamping` (Options).
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(tangential_mass = :with_rotation)))
+pack(algorithm = DampedDynamics(damping_model = ContactDamping(mass_tangential = :with_rotation)))
 ```
 
 **Decision.** The tangential critical value uses the true sliding mass.
@@ -1160,7 +1180,7 @@ $$\frac{1}{M_t} = \frac{1}{m_i} + \frac{1}{m_j} + \frac{R_i^2}{I_i} + \frac{R_j^
 $$\gamma_{n,\text{crit}} = 2\sqrt{k_n M_n}, \qquad \gamma_{t,\text{crit}} = 2\sqrt{k_t M_t},$$
 
   so one $\zeta$ does not mean one coefficient. For equal disks ($M_n = m/2$,
-  $M_t = m/6$) with `stiffness_ratio = :matched` ($k_t = k_n/3$, §13),
+  $M_t = m/6$) with `ratio_stiffness = :matched` ($k_t = k_n/3$, §13),
 
 $$\frac{\gamma_t}{\gamma_n} = \sqrt{\frac{k_t M_t}{k_n M_n}} = \frac{1}{3}.$$
 
@@ -1182,7 +1202,7 @@ $$\frac{\gamma_t}{\gamma_n} = \sqrt{\frac{k_t M_t}{k_n M_n}} = \frac{1}{3}.$$
   stiffness, as the normal one does for Hertz.
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(attractive = false)))
+pack(algorithm = DampedDynamics(damping_model = ContactDamping(allow_attraction = false)))
 ```
 
 **Decision.** The dashpot never makes a contact pull.
@@ -1198,7 +1218,7 @@ pack(algorithm = DampedDynamics(damping = ContactDamping(attractive = false)))
   artifact of the dashpot, not physics.
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(coulomb_limit = :elastic)))
+pack(algorithm = DampedDynamics(damping_model = ContactDamping(limit_coulomb = :elastic)))
 ```
 
 **Decision.** The friction limit applies to the spring forces only.
@@ -1224,7 +1244,7 @@ pack(algorithm = DampedDynamics(damping = ContactDamping(coulomb_limit = :elasti
   keeps the sliding force at the Coulomb limit.
 
 ```julia
-pack(algorithm = DampedDynamics(drag = nothing))
+pack(algorithm = DampedDynamics(drag_model = nothing))
 ```
 
 **Decision.** No Stokes drag.
@@ -1241,7 +1261,7 @@ pack(algorithm = DampedDynamics(drag = nothing))
   structure within a reasonable timescale."
 
 ```julia
-pack(algorithm = FIRE(damping = nothing, drag = nothing))
+pack(algorithm = FIRE(damping_model = nothing, drag_model = nothing))
 ```
 
 **Decision.** FIRE runs without contact damping or drag.
@@ -1259,24 +1279,24 @@ contact law and friction model.
 
 | Option | Setting | Used by |
 |---|---|---|
-| Any other contact damping ratios | `ContactDamping(normal = ratio, tangential = ratio)` | |
-| Moderate contact damping (restitution 0.57) | `ContactDamping(normal = 0.2, tangential = 0.2)` | $\zeta = 0.2$; [Santos2024]'s rate 0.5 is the same strength, $\zeta = 0.177$, restitution 0.61 |
-| Normal damping only | `ContactDamping(normal = 0.98, tangential = 0)` | [Agnolin2007] |
-| Tangential ratio on the pair mass | `ContactDamping(tangential_mass = :pair)` | the usual raw-coefficient convention |
-| Raw damping rates instead of ratios | `ViscousRate(normal = 0.5, tangential = 0.5)` | [Santos2024], [LAMMPSgran] |
-| One rate on the full relative velocity, friction on or off | `RelativeVelocityDamping(rate = 0.5)` | CD model of [Vagberg2014], after Durian's bubble model |
-| No contact damping | `damping = nothing` | FIRE default |
-| Dashpot allowed to pull | `attractive = true` | LAMMPS without `limit_damping` [LAMMPSgran] |
-| Friction limit on total forces | `coulomb_limit = :total` | [LAMMPSgran] |
-| Stokes drag, always on | `drag = StokesDrag(velocity = rate)` | [Shimada2026], [Xiong2019] |
-| Stokes drag while compressing only | `drag = StokesDrag(velocity = rate, during = :compression)` | Leiden-style, [Somfai2007] |
-| Overdamped Stokes drag | `drag = StokesDrag(velocity = rate)` with a rate large compared with the soft-mode frequencies | [Xiong2019] |
-| Spin drag only (for rolling) | `drag = StokesDrag(velocity = 0, spin = rate)` | |
+| Any other contact damping ratios | `ContactDamping(ratio_damping_normal = ratio, ratio_damping_tangential = ratio)` | |
+| Moderate contact damping (restitution 0.57) | `ContactDamping(ratio_damping_normal = 0.2, ratio_damping_tangential = 0.2)` | $\zeta = 0.2$; [Santos2024]'s rate 0.5 is the same strength, $\zeta = 0.177$, restitution 0.61 |
+| Normal damping only | `ContactDamping(ratio_damping_normal = 0.98, ratio_damping_tangential = 0)` | [Agnolin2007] |
+| Tangential ratio on the pair mass | `ContactDamping(mass_tangential = :pair)` | the usual raw-coefficient convention |
+| Raw damping rates instead of ratios | `ViscousRate(rate_damping_normal = 0.5, rate_damping_tangential = 0.5)` | [Santos2024], [LAMMPSgran] |
+| One rate on the full relative velocity, friction on or off | `RelativeVelocityDamping(rate_damping = 0.5)` | CD model of [Vagberg2014], after Durian's bubble model |
+| No contact damping | `damping_model = nothing` | FIRE default |
+| Dashpot allowed to pull | `allow_attraction = true` | LAMMPS without `limit_damping` [LAMMPSgran] |
+| Friction limit on total forces | `limit_coulomb = :total` | [LAMMPSgran] |
+| Stokes drag, always on | `drag_model = StokesDrag(rate_drag_velocity = rate)` | [Shimada2026], [Xiong2019] |
+| Stokes drag while compressing only | `drag_model = StokesDrag(rate_drag_velocity = rate, active_during = :compression)` | Leiden-style, [Somfai2007] |
+| Overdamped Stokes drag | `drag_model = StokesDrag(rate_drag_velocity = rate)` with a rate large compared with the soft-mode frequencies | [Xiong2019] |
+| Spin drag only (for rolling) | `drag_model = StokesDrag(rate_drag_velocity = 0, rate_drag_spin = rate)` | |
 
 The options' own defaults and the reasons:
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ViscousRate(normal = 0.5, tangential = 0.5)))
+pack(algorithm = DampedDynamics(damping_model = ViscousRate(rate_damping_normal = 0.5, rate_damping_tangential = 0.5)))
 ```
 
 **Decision.** The option's defaults: dashpot force $-\gamma\,v$ with coefficient
@@ -1288,14 +1308,14 @@ $\tau = \sqrt{m_\text{ref}/k}$ for Hookean contacts (Hertzian: $\sqrt{m_\text{re
   $\gamma_s$, LAMMPS rates) with $\tau = \sqrt{m/k_n}$, as are the equal values for
   both directions (quote above). For equal masses ($m_\text{eff} = m/2$) this is
   $\zeta = \tfrac{r}{2}\sqrt{m_\text{eff}/k} = 0.177$, a restitution coefficient of
-  0.61 with the default `attractive = false` (our integration, §8 "Restitution";
+  0.61 with the default `allow_attraction = false` (our integration, §8 "Restitution";
   without the clip the dashpot would give $\exp(-\pi\zeta/\sqrt{1-\zeta^2}) = 0.57$).
 - A raw rate damps Hertz contacts less as they compress; use `ContactDamping` for a
-  fixed ratio. `ViscousRate` takes the same `attractive` and `coulomb_limit` keywords
+  fixed ratio. `ViscousRate` takes the same `allow_attraction` and `limit_coulomb` keywords
   with the same defaults.
 
 ```julia
-pack(algorithm = DampedDynamics(damping = RelativeVelocityDamping(rate = 0.5)))
+pack(algorithm = DampedDynamics(damping_model = RelativeVelocityDamping(rate_damping = 0.5)))
 ```
 
 **Decision.** The option's defaults: one dashpot on the full relative velocity of the
@@ -1321,14 +1341,14 @@ with rate $r = 0.5$ in units of $1/\tau$, as for `ViscousRate`.
   soft modes creep (channels above). Without friction its tangential half damps a
   direction with no spring, so there is no critical value and a ratio like 0.98 has no
   meaning; that is why it takes a raw rate. **SoftPack choice.**
-- `rate = 0.5` is the `ViscousRate` default [Santos2024], so on frictionless particles
-  swapping `ViscousRate(normal = 0.5)` for this option only adds the tangential half.
+- `rate_damping = 0.5` is the `ViscousRate` default [Santos2024], so on frictionless particles
+  swapping `ViscousRate(rate_damping_normal = 0.5)` for this option only adds the tangential half.
   **SoftPack choice.**
-- It takes the same `attractive` and `coulomb_limit` keywords with the same defaults,
+- It takes the same `allow_attraction` and `limit_coulomb` keywords with the same defaults,
   applied to the normal and tangential parts of its force.
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(coulomb_limit = :total)))
+pack(algorithm = DampedDynamics(damping_model = ContactDamping(limit_coulomb = :total)))
 ```
 
 **Option.** The total tangential force (spring plus dashpot) is capped at $\mu$ times
@@ -1337,7 +1357,7 @@ criterion Ft = xmu*Fn, where Ft and Fn are the total tangential and normal force
 components in the formulas above."
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(tangential = 0)))
+pack(algorithm = DampedDynamics(damping_model = ContactDamping(ratio_damping_tangential = 0)))
 ```
 
 **Option.** Tangential damping off, LAMMPS's `dampflag` switch: [LAMMPSgran]
@@ -1345,28 +1365,28 @@ pack(algorithm = DampedDynamics(damping = ContactDamping(tangential = 0)))
 or 1 if tangential damping force is excluded or included".
 
 ```julia
-pack(algorithm = DampedDynamics(drag = StokesDrag(velocity = rate, spin = rate, during = :always)))  # rate: required, no default
+pack(algorithm = DampedDynamics(drag_model = StokesDrag(rate_drag_velocity = rate, rate_drag_spin = rate, active_during = :always)))  # rate: required, no default
 ```
 
 **Decision.** The option's defaults: force $\mathbf{F} = -a_v\,m\,\mathbf{v}$ and
-torque $\mathbf{T} = -a_s\,I\,\boldsymbol{\omega}$, with rates $a_v$ (`velocity`) and
-$a_s$ (`spin`) in units of $1/\tau$. This is the mass-proportional term $a\mathbf M$ of
+torque $\mathbf{T} = -a_s\,I\,\boldsymbol{\omega}$, with rates $a_v$ (`rate_drag_velocity`) and
+$a_s$ (`rate_drag_spin`) in units of $1/\tau$. This is the mass-proportional term $a\mathbf M$ of
 Rayleigh damping (channels above).
 
-- `velocity` has **no default** and must be given. [Shimada2026] and [Xiong2019]
+- `rate_drag_velocity` has **no default** and must be given. [Shimada2026] and [Xiong2019]
   do not state numerical values in their texts, and the right size depends on the
   packing's soft-mode frequencies, which change with pressure and system size.
   [Xiong2019] chose theirs "so that the dynamics for the translational and
   rotational degrees of freedom are in the overdamped limit." [Shimada2026] use
   separate rates for velocity and spin, "which are added to accelerate the
   convergence to inherent structures."
-- `spin = velocity`: **SoftPack choice**, so translation and rotation of a free
+- `rate_drag_spin = rate_drag_velocity`: **SoftPack choice**, so translation and rotation of a free
   particle decay at the same rate. Set it separately as [Shimada2026] do.
-- `during = :always`: drag on for the whole run, as in [Shimada2026] and
+- `active_during = :always`: drag on for the whole run, as in [Shimada2026] and
   [Xiong2019].
-- `during = :compression`: drag on, for velocity and spin together, in every
+- `active_during = :compression`: drag on, for velocity and spin together, in every
   minimization of the compression protocol (§2) until the pressure is first within
-  `pressure_tolerance` of the target, then off, and the packing settles under contact
+  `tolerance_pressure` of the target, then off, and the packing settles under contact
   damping alone. The
   Leiden packings are made with drag that is later removed: [Somfai2007] "The
   packings are constructed by cooling while slowly inflating the particle radii in
@@ -1375,7 +1395,7 @@ Rayleigh damping (channels above).
   preparation is a **SoftPack choice**; the paper does not give one.
 
 ```julia
-pack(algorithm = DampedDynamics(drag = StokesDrag(velocity = 0, spin = rate)))
+pack(algorithm = DampedDynamics(drag_model = StokesDrag(rate_drag_velocity = 0, rate_drag_spin = rate)))
 ```
 
 **Option.** Spin drag only: contact dashpots do not damp pure rolling (one particle
@@ -1460,15 +1480,16 @@ estimate (our derivation).
 
 ## 9. Rattler rules
 
-`rattlers` takes any function of the contact network that returns a true/false mask
+`rattlers_criteria` takes any function of the contact network that returns a true/false mask
 per particle. Built-in rules: `ContactCount()` (default), `TwoContact()`,
-`ForceFloor()`, `Unresolved()`. Every rule takes a `cone_test` option, on by default.
-Rattlers are removed by default; `rattlers = nothing` keeps every particle.
-`find_rattlers(packing, rule)` applies a rule to a finished packing. The mean force
-$\langle f\rangle$ is taken over all contacts before anything is removed.
+`ForceFloor()`, `Unresolved()`. Every rule but `TwoContact()` takes a `use_cone_test`
+option, on by default.
+Rattlers are removed by default; `rattlers_criteria = nothing` keeps every particle.
+`find_rattlers(packing, rattlers_criteria)` applies a rule to a finished packing. The mean
+force $\langle f\rangle$ is taken over all contacts before anything is removed.
 
 ```julia
-pack(rattlers = ContactCount(cone_test = true))
+pack(rattlers_criteria = ContactCount(use_cone_test = true))
 ```
 
 **Decision.** Repeatedly remove particles with fewer than $D + 1$ contacts when
@@ -1481,10 +1502,10 @@ frictionless ($D$ the dimension) or fewer than 2 when frictional.
   rattlers."
 
 ```julia
-pack(rattlers = ContactCount(cone_test = true))  # cone_test is a setting of every rule
+pack(rattlers_criteria = ContactCount(use_cone_test = true))  # use_cone_test is a setting of every rule
 ```
 
-**Decision.** `cone_test = true` in every rule: a two-contact particle is removed when
+**Decision.** `use_cone_test = true` in every rule that takes it: a two-contact particle is removed when
 no forces inside its friction cones can hold it.
 
 - [Gilabert2007] "Without cohesion, the Coulomb condition restricts
@@ -1493,11 +1514,11 @@ no forces inside its friction cones can hold it.
   the line joining the centers of 1 and 2 and the one joining the contact points be
   smaller than the angle of friction, for the total contact force to stay within the
   Coulomb cone." On by default for every rule: **SoftPack choice** (a particle that
-  fails it cannot carry load). `cone_test = false` gives back the published
+  fails it cannot carry load). `use_cone_test = false` gives back the published
   contact-count rule.
 
 ```julia
-pack(rattlers = TwoContact(cone_test = true))
+pack(rattlers_criteria = TwoContact())
 ```
 
 **Decision.** The option: repeatedly remove particles with two or fewer contacts.
@@ -1510,7 +1531,7 @@ pack(rattlers = TwoContact(cone_test = true))
   pseudo-rattlers".
 
 ```julia
-pack(rattlers = ForceFloor(floor = 1e-3, cone_test = true))
+pack(rattlers_criteria = ForceFloor(floor_force = 1e-3, use_cone_test = true))
 ```
 
 **Decision.** The option: contacts with force below
@@ -1522,7 +1543,7 @@ contacts are removed.
   contacts."
 
 ```julia
-pack(rattlers = Unresolved(floor = :tolerance, cone_test = true))
+pack(rattlers_criteria = Unresolved(floor_force = :tolerance_force, use_cone_test = true))
 ```
 
 **Decision.** The option's default: remove particles whose contacts all carry less
@@ -1530,13 +1551,13 @@ than the packing's force tolerance.
 
 - [Agnolin2007] "We also discard from the backbone all spheres with only forces
   smaller than the tolerance." Tying the floor to the packing's own tolerance
-  (`floor = :tolerance`) is a **SoftPack choice**: the rule means "below the stopping
+  (`floor_force = :tolerance_force`) is a **SoftPack choice**: the rule means "below the stopping
   rule's noise".
-- The tolerance is that of the force test the `convergence` option applies (§5):
-  `RelativeForce`'s `tolerance`, and `RelativeForce`'s default for `KineticEnergy` and
-  `RestartTest`, whose own `tolerance` is a kinetic energy or absent.
+- The tolerance is that of the force test the `convergence_criteria` option applies (§5):
+  `RelativeForce`'s `tolerance_force`, and `RelativeForce`'s default for `KineticEnergy`
+  and `RestartTest`, which hold a `tolerance_energy` instead.
   `LeidenAcceleration` and a user function replace the force test, so they have none:
-  with them `floor = :tolerance` is refused and the floor is given as a number.
+  with them `floor_force = :tolerance_force` is refused and the floor is given as a number.
 
 ## 10. Reproducibility
 
@@ -1609,14 +1630,14 @@ write_packing("packing.h5", packing; rattlers_file = false)
 **Decision.** When a rattler rule is applied (the default), the main datasets hold
 only the remaining particles, with their original ids. `rattlers_file = true` also
 writes a second file with every particle and a rattler flag in the same layout. With
-`rattlers = nothing` there is one file with every particle and no rattler flag.
+`rattlers_criteria = nothing` there is one file with every particle and no rattler flag.
 
 - **SoftPack choice**: the second file doubles the output.
 - The second file is named after the main file: `_rattlers` goes before the extension,
   so `packing.h5` gives `packing_rattlers.h5`, in the same directory. A path without an
   extension gets `_rattlers` at the end. There is no separate keyword for its path.
   **SoftPack choice.**
-- `rattlers_file = true` with `rattlers = nothing`: `write_packing` warns that no
+- `rattlers_file = true` with `rattlers_criteria = nothing`: `write_packing` warns that no
   rattler rule was run, then writes both files. They hold the same particles, and the
   flag in the second file marks none of them as a rattler. **SoftPack choice.**
 
@@ -1668,7 +1689,7 @@ from them (`movie = Movie(path; every = interval)`).
 - **SoftPack choice**: both cost time and disk. `every` has no default: a useful
   interval depends on how long the run is.
 
-**State passed to a user function.** `convergence = my_test` (§5) receives a `RunState`,
+**State passed to a user function.** `convergence_criteria = my_test` (§5) receives a `RunState`,
 a read-only view of the run state (§6). **SoftPack choice**, and the names are mine.
 
 - Per particle: `positions`, `velocities`, `rotations`, `spins`, `diameters` and
@@ -1676,9 +1697,9 @@ a read-only view of the run state (§6). **SoftPack choice**, and the names are 
 - Per particle, from the contacts: `forces` and `torques`, the net elastic force and
   torque ($\mathbf F_i$, $\mathbf T_i$ of §5; dashpot and drag forces are not included).
 - Per contact: the two particle indices (the wall for a wall contact), `overlaps`,
-  `normal_forces` and `tangential_forces`.
-- The box: its side `L` and its `boundary` (§2).
-- The run: `pressure` ($P$ of §2), `step` (counted from the start of the packing, as in §6)
+  `forces_normal` and `forces_tangential`.
+- The box: its side `length_box_side` ($L$) and its `boundary` (§2).
+- The run: `pressure` ($P$ of §2), `index_step` (counted from the start of the packing, as in §6)
   and `settings`.
 
 ```julia
@@ -1709,7 +1730,7 @@ radius or diameter size".
 - The scale has 8 bits per channel, so two diameters closer than one step of the scale
   share a color. A frame states the ordering, not the exact diameter.
 - The option is a field of `Movie` as well as a keyword of `render_frame!` and
-  `render_packing`, and a restart file written before it existed reads back as `:auto`.
+  `render_packing`.
 
 **The run trace** (added Nov 30 2026). A run samples its own diagnostics: every 20 steps it
 records the step, the pressure, the packing fraction, the force residual $\max_i|F_i| /
@@ -1781,7 +1802,7 @@ written as an XML entity so no literal Unicode math reaches the file.
 ## 12. Time step
 
 ```julia
-pack(timestep = CollisionTime(fraction = 1/50))
+pack(timestep = CollisionTime(fraction_collision_time = 1/50))
 ```
 
 **Decision.** The time step is 1/50 of the shortest binary collision time
@@ -1823,13 +1844,13 @@ FIRE this is the starting step; FIRE then adapts it (§14).
 
 ## 13. Friction models
 
-`friction = nothing` (frictionless, §2) is the default. Two friction models are
+`friction_model = nothing` (frictionless, §2) is the default. Two friction models are
 options. Keyword names follow §1 (full words, no symbols). How damping and the
 Coulomb limit interact is in §8. The contact history (when it resets, which normal force
 caps it, the sliding flag and its rotation) is in §7.
 
 ```julia
-pack(friction = CundallStrack(friction_coefficient = 0.5, stiffness_ratio = :matched))
+pack(friction_model = CundallStrack(coefficient_friction = 0.5, ratio_stiffness = :matched))
 ```
 
 **Decision.** The option's defaults: a linear tangential spring with Coulomb slip.
@@ -1839,15 +1860,15 @@ Works with `Hookean` or `Hertzian` contacts.
   Strack, 1979)" of [Santos2024].
 
 ```julia
-pack(contact = Hertzian(stiffness = 1.0),
-     friction = Mindlin(friction_coefficient = 0.5, poisson_ratio = 0.0))
+pack(law_contact = Hertzian(stiffness = 1.0),
+     friction_model = Mindlin(coefficient_friction = 0.5, ratio_poisson = 0.0))
 ```
 
 **Decision.** The option's defaults: the Hertz-Mindlin tangential force, whose
 stiffness grows with the overlap. Needs `Hertzian` contacts.
 
 ```julia
-pack(friction = CundallStrack(friction_coefficient = 0.5))
+pack(friction_model = CundallStrack(coefficient_friction = 0.5))
 ```
 
 **Decision.** The Coulomb friction coefficient $\mu$ is 0.5 in both models.
@@ -1857,10 +1878,10 @@ pack(friction = CundallStrack(friction_coefficient = 0.5))
   common value, not a material constant. Frictional studies usually vary $\mu$:
   [Henkes2010] cover $\mu$ from $10^{-3}$ to $10^{3}$, and [Agnolin2007] use "a
   moderate,
-  plausible value µ = 0.3". Production runs should set `friction_coefficient`.
+  plausible value µ = 0.3". Production runs should set `coefficient_friction`.
 
 ```julia
-pack(friction = CundallStrack(stiffness_ratio = :matched))
+pack(friction_model = CundallStrack(ratio_stiffness = :matched))
 ```
 
 **Decision.** The tangential over the normal stiffness is
@@ -1883,7 +1904,7 @@ rotation, §8) exactly as fast as the normal one for two equal particles. That i
   contact dynamics are not very sensitive to the precise value of this ratio." Any
   number can be given instead.
 
-- With equal damping ratios and `tangential_mass = :with_rotation` (§8), it also makes
+- With equal damping ratios and `mass_tangential = :with_rotation` (§8), it also makes
   contact damping exactly proportional to the unstressed stiffness. Each direction has
   $b = \gamma/k = 2\zeta/\omega$, and $\omega = \sqrt{k_n/M_n} = \sqrt{k_t/M_t}$ is the
   same in both, so $\boldsymbol\Gamma = b\,\mathbf K_0$ and every underdamped mode decays
@@ -1900,7 +1921,7 @@ $$\beta_\ell \approx \frac12\left[b\,\omega_\ell^2 + (b_t - b)\,\langle v_\ell|\
   contact. **SoftPack note** (our derivation).
 
 ```julia
-pack(contact = Hertzian(), friction = Mindlin(poisson_ratio = 0.0))
+pack(law_contact = Hertzian(), friction_model = Mindlin(ratio_poisson = 0.0))
 ```
 
 **Decision.** The particle material's Poisson ratio $\nu$ is 0 in `Mindlin`.
@@ -1919,7 +1940,7 @@ pack(contact = Hertzian(), friction = Mindlin(poisson_ratio = 0.0))
 
 `FIRE()` uses the FIRE 2.0 defaults of LAMMPS, listed in [Guenole2020] (Table 1), the
 paper that assessed FIRE 2.0 and implemented it in LAMMPS. FIRE itself is from
-[Bitzek2006]. Every value below except `integrator`, `damping` and `drag` is from that
+[Bitzek2006]. Every value below except `integrator`, `damping_model` and `drag_model` is from that
 table (LAMMPS `min_modify` defaults for FIRE 2.0).
 
 ```julia
@@ -1935,56 +1956,56 @@ pack(algorithm = FIRE(timestep_min = 0.02))
 **Decision.** Smallest step: 0.02 times the starting step.
 
 ```julia
-pack(algorithm = FIRE(delay = 20))
+pack(algorithm = FIRE(steps_number_delay = 20))
 ```
 
 **Decision.** Wait 20 steps after an uphill move before the step may grow.
 
 ```julia
-pack(algorithm = FIRE(timestep_grow = 1.1))
+pack(algorithm = FIRE(factor_timestep_grow = 1.1))
 ```
 
 **Decision.** The step grows by a factor 1.1.
 
 ```julia
-pack(algorithm = FIRE(timestep_shrink = 0.5))
+pack(algorithm = FIRE(factor_timestep_shrink = 0.5))
 ```
 
 **Decision.** The step shrinks by a factor 0.5 after an uphill move.
 
 ```julia
-pack(algorithm = FIRE(mixing_coefficient = 0.25))
+pack(algorithm = FIRE(coefficient_mixing = 0.25))
 ```
 
 **Decision.** The coefficient for mixing the velocity and force directions starts at
 0.25.
 
 ```julia
-pack(algorithm = FIRE(mixing_shrink = 0.99))
+pack(algorithm = FIRE(factor_mixing_shrink = 0.99))
 ```
 
 **Decision.** That coefficient shrinks by a factor 0.99.
 
 ```julia
-pack(algorithm = FIRE(uphill_max = 2000))
+pack(algorithm = FIRE(uphill_steps_number_max = 2000))
 ```
 
 **Decision.** Stop after 2000 consecutive uphill moves.
 
-- A run that reaches `uphill_max` is returned with `converged = false` (§6), where
+- A run that reaches `uphill_steps_number_max` is returned with `converged = false` (§6), where
   LAMMPS ends the minimization. **SoftPack choice**, to match §6.
 
 ```julia
-pack(algorithm = FIRE(inertia_correction = true))
+pack(algorithm = FIRE(use_inertia_correction = true))
 ```
 
 **Decision.** Move back half a step after an uphill move (LAMMPS `halfstepback`).
 
-- `inertia_correction` is their name for the half step back: LAMMPS `halfstepback`,
+- `use_inertia_correction` is their name for the half step back: LAMMPS `halfstepback`,
   "yes activates the inertia correction" [Guenole2020].
 
 ```julia
-pack(algorithm = FIRE(delay_initial = true))
+pack(algorithm = FIRE(use_initial_delay = true))
 ```
 
 **Decision.** Apply the delay at the start of the run too.
@@ -2002,7 +2023,7 @@ pack(algorithm = FIRE(integrator = :semi_implicit_euler))
   Euler), Leapfrog or Velocity Verlet are more robust against varying timesteps".
 
 ```julia
-pack(algorithm = FIRE(damping = nothing, drag = nothing))
+pack(algorithm = FIRE(damping_model = nothing, drag_model = nothing))
 ```
 
 **Decision.** No contact damping and no drag; see §8.
@@ -2060,20 +2081,20 @@ the rattler counts (§9).
 - **Decision.** Friction is compared at Silbert's stiffness ratio λ = k_t/k_n = 1, five seeds, four pressures. The default `:matched` ratio (1/3 in 2D, 2/7 in 3D) stays the default and is reported as a sensitivity check (`silbert_lambda_sensitivity.md`). **Why.** Silbert's arXiv v1 p. 2 says "λ ≡ k_t/k_n = 1, for this study". The matched ratio moves 2D φ_c by at most 0.006. **Source.** arXiv:1108.0012 v1 p. 2.
 - **Decision.** Scorecard tolerances are fixed in `analyze.jl` before the comparison: φ_c 0.006; φ at N = 4096 0.003; c 10 percent relative; ζ and free z_c 0.10 absolute; friction φ_c and z_c 4 percent relative (Silbert's stated upper bound). The labels `protocol` and `see text` are removed; every check is `within` or `outside`. **Why.** Those labels were not tolerance-based and hid two checks outside tolerance. **Source.** This audit; `analyze.jl`.
 - **Decision.** A friction point is reported only when its P → 0 slope in φ is positive at three standard errors. Three points (2D μ = 1, 3D μ = 0.5, 3D μ = 1) are listed as unresolved. **Why.** The old extrapolation reported intercepts from slopes that are zero or negative within errors. **Source.** `silbert_table.md`.
-- **Decision.** `contact_number` counts a wall contact once: z = (2 × pair contacts + wall contacts) / N_remaining. Before, every contact counted twice. **Why.** A pair contact touches two particles; a wall contact touches one. **Source.** `src/contacts.jl` (a wall contact has `second == 0`); test `contact number counts a wall contact once (§9)`. The paper benchmarks are periodic (`Periodic()` is the default), so their numbers do not change. The Walls rows in `benchmarks/coverage.csv` and `benchmarks/factorial.csv` used the old rule and were not regenerated (UNVERIFIED impact).
-- **Decision.** The default run is 256 disks (`pack(seed = 1)`). Every figure comparison that starts from the default run (FIRE, DampedDynamics, damping models, integrators, drag, pressure tolerance, criteria) uses 256 disks. The 128-disk runs stay only for `steps_max`, the timestep figure and the walls movie, and their captions say 128. At 256 disks the damped runs do not converge: `DampedDynamics()` reached the 2,000,000-step cap, and the damping-model and integrator runs reached the 600,000-step cap; the drag runs at `velocity = 2.0` stall at phi = 0.255 (the drag page says so). The captions say this. **Why.** The 128-disk captions were not checked against the 256-disk default. **Source.** `docs/figures/runs/*.jl` and the regenerated `docs/figures/data/*.csv`, Dec 2026. **Open.** Whether damped dynamics should converge at 256 disks in the step budget used here is not decided (UNVERIFIED). **Why.** The docs described a 256-disk default, the data script ran 128 disks, and some figures mixed the two sizes. **Source.** `docs/figures/runs/default_run.jl` and the `docs/figures/runs/*.jl` scripts.
+- **Decision.** `contacts_number_per_particle` counts a wall contact once: z = (2 × pair contacts + wall contacts) / N_remaining. Before, every contact counted twice. **Why.** A pair contact touches two particles; a wall contact touches one. **Source.** `src/contacts.jl` (a wall contact has `second == 0`); test `contact number counts a wall contact once (§9)`. The paper benchmarks are periodic (`Periodic()` is the default), so their numbers do not change. The Walls rows in `benchmarks/coverage.csv` and `benchmarks/factorial.csv` used the old rule and were not regenerated (UNVERIFIED impact).
+- **Decision.** The default run is 256 disks (`pack(seed = 1)`). Every figure comparison that starts from the default run (FIRE, DampedDynamics, damping models, integrators, drag, pressure tolerance, criteria) uses 256 disks. The 128-disk runs stay only for `steps_number_max`, the timestep figure and the walls movie, and their captions say 128. At 256 disks the damped runs do not converge: `DampedDynamics()` reached the 2,000,000-step cap, and the damping-model and integrator runs reached the 600,000-step cap; the drag runs at `rate_drag_velocity = 2.0` stall at phi = 0.255 (the drag page says so). The captions say this. **Why.** The 128-disk captions were not checked against the 256-disk default. **Source.** `docs/figures/runs/*.jl` and the regenerated `docs/figures/data/*.csv`, Dec 2026. **Open.** Whether damped dynamics should converge at 256 disks in the step budget used here is not decided (UNVERIFIED). **Why.** The docs described a 256-disk default, the data script ran 128 disks, and some figures mixed the two sizes. **Source.** `docs/figures/runs/default_run.jl` and the `docs/figures/runs/*.jl` scripts.
 - **Decision.** The benchmark pages state the effective pair stiffness that follows from O'Hern's Eq. 1, $\epsilon/\sigma_{ij}^{\alpha}$, so a pair of large particles is softer than a pair of small ones; they no longer attribute a $1/\sigma_{ij}^{\alpha}$ scaling to O'Hern. **Why.** That scaling was not found in either paper; the statement follows from Eq. 1 directly. **Source.** Literature check, December 2026.
 - **Decision (reversed, December 2026).** The plotting helpers stay exported. `reference/figures.md` documents them as SoftPack's API, and the earlier removal broke that page's example for `using SoftPack` users. **Source.** Audit, Dec 2026.
-- **Decision (December 2026).** FIRE's damped step ceiling and the run-time check include each contact's dashpot damping (§12). **Why.** The design requires the damped stable step (§8, §12), and the code had left it out for `ViscousRate` and `RelativeVelocityDamping`. Default settings do not change: FIRE has no damping by default, and the centered integrator's step does not depend on damping. **Source.** Audit, Dec 2026; `check_timestep` in `src/timestep.jl`.
+- **Decision (December 2026).** FIRE's damped step ceiling and the run-time check include each contact's dashpot damping (§12). **Why.** The design requires the damped stable step (§8, §12), and the code had left it out for `ViscousRate` and `RelativeVelocityDamping`. Default settings do not change: FIRE has no damping by default, and the centered integrator's step does not depend on damping. **Source.** Audit, Dec 2026; `compute_frequency_and_timestep_stable` in `src/timestep.jl`.
 - **Decision (December 2026).** `force_residual` divides by $\max(\langle f_n\rangle, f_\text{floor})$, the scale of the convergence test, as the trace does (§11). Before this the packing used the plain mean, so a converged packing could report a residual above its tolerance. **Source.** Audit, Dec 2026; `finish_packing` in `src/pack.jl`.
 - **Decision (not changed).** The 12 PROVISIONAL markers in `src/` stay. FIRE's exact-zero cutoff for a vanishing force or torque term is a SoftPack choice; LAMMPS uses 1e-20. Changing it would change benchmark numbers, so it needs Colton's decision (`src/fire.jl`).
 - **Decision (not changed).** Threaded runs can settle into a different jammed state from the one-thread run: 3D, N = 512, seed 1 gives φ = 0.6404 at one thread and 0.6464 at two. `threads.md` says so; the thread-count dependence is not characterized beyond this case (UNVERIFIED).
-- **Decision (December 2026).** A checkpoint written in the middle of a compression trial holds the state the trial started from, and the resumed run repeats that trial from its start step. The reported step count is the same as the uninterrupted run's. The FIRE state is not stored: each trial's minimizer starts fresh, so the file carries none. **Why.** The resume restored the step counter at the checkpoint, so the steps repeated since the trial began were counted twice (211 extra steps in the 64-disk check, seed 5). **Source.** Restart audit, December 2026; `checkpoint!`, `compress!`, `read_state`.
+- **Decision (December 2026).** A checkpoint written in the middle of a compression trial holds the state the trial started from, and the resumed run repeats that trial from its start step. The reported step count is the same as the uninterrupted run's. The FIRE state is not stored: each trial's minimizer starts fresh, so the file carries none. **Why.** The resume restored the step counter at the checkpoint, so the steps repeated since the trial began were counted twice (211 extra steps in the 64-disk check, seed 5). **Source.** Restart audit, December 2026; `write_checkpoint!`, `compress_to_target!`, `read_state`.
 - **Decision (December 2026).** The explicit `RelativeVelocityDamping` force damps a wall contact on the particle's own velocity, the wall being at rest, as the implicit damping matrix, the stable-step check and the other two dashpot models do (§8). **Why.** The explicit path skipped wall contacts while the matrix and the stable step included them, so the explicit and the centered velocity Verlet integrators solved different problems for a packing on a wall. **Check.** The test "relative-velocity dashpots: explicit force equals -Gamma v, walls included" fails on the old code and passes on the new.
 - **Decision (December 2026).** The benchmark verdicts use $z$-scores (the difference over the combined standard error of SoftPack's seed bootstrap and of the published value), not the fixed tolerances of the first version. The tolerances were set in commit 0c4421f after the first look at the committed results, so they could not serve as a test. **Why.** A fixed tolerance chosen after the fact can be tuned to pass. The $z$-score rule uses the errors that the data and the paper state. **Verdicts that changed.** 2D Hookean $\varphi_c$ (within, now tension, $z = -2.3$); 2D Hertzian $\zeta$ (within, now tension, $+2.2$); 3D $\varphi_c$ for both contacts (within, now tension, $-6.3$ and $-4.1$); 3D Hertzian free $z_c$ (outside, now tension, $-3.8$); 3D Hookean free $z_c$ (within, now consistent, $-1.0$); 3D friction $z_c$ at $\mu = 0.2$ (outside, now tension, $+2.6$). **Check.** The scorecard is written by `analyze.jl` from the committed CSVs; `docs/src/benchmarks/scorecard.md` is its copy.
 - **Decision (December 2026).** Every exponent case at $N = 1024$ has eight seeds at every pressure: 2D Hookean and Hertzian gained seeds 5 to 8; 3D Hookean gained seeds 4 to 8 at every pressure; 3D Hertzian gained seeds 4 to 8 at $10^{-5}$, $3 \times 10^{-5}$, $3 \times 10^{-3}$ and $10^{-2}$. The paper set is 480 runs. **Why.** The first version had two, three or four seeds in some cases, and each exponent rested on three pressure points, so the errors were set by a few runs. The 3D Hookean $c$ moved from $1.09 \pm 0.09$ (three seeds) to $1.07 \pm 0.11$ (eight seeds, stable from $1.02$ to $1.07$ across windows). **Check.** The 720 runs are all converged. The first 609 rows were rerun with the current code and reproduce exactly.
 - **Decision (December 2026).** The fit windows and filters are stated in the tables and README: $P \ge 10^{-4}$ on the exponent fits, the fallback window, and the $z - z_c > 0.01$ cut on $\zeta$. The windows were chosen for their point counts, not read from O'Hern's Fig. 9, and `window_scan.md` shows how far $c$ and $\zeta$ move. The $z_c$ column keeps the $\zeta = 1/2$ intercept, as Table I does; the free-$\zeta$ intercept is reported beside it (3D $6.03$), and the 3D Hertzian tension depends on that choice. **Why.** The first version stated some of these choices as fixed, and two of the paper's claims were attributed to O'Hern without being found in the paper (the pressure unit formulas, and the pair stiffness $\epsilon/\sigma^\alpha$).
-- **Decision (December 2026).** On a restart, `steps_max` counts from the step the restart resumes at. For a file written in the middle of a compression trial that is the step the interrupted trial began, not the step the file was written. This refines the rule in section 6 that a restart's budget counts from the step the run stopped at (its bullet on run-control settings), which holds only for a file written between trials. **Why.** The resumed run repeats the interrupted trial, so counting from the checkpoint step would stop it at a different step from the uninterrupted run. **Source.** Restart audit, December 2026; `read_state` (`RunControl` with `step_at_start`) and the restart docstring in `src/pack.jl`.
+- **Decision (December 2026).** On a restart, `steps_number_max` counts from the step the restart resumes at. For a file written in the middle of a compression trial that is the step the interrupted trial began, not the step the file was written. This refines the rule in section 6 that a restart's budget counts from the step the run stopped at (its bullet on run-control settings), which holds only for a file written between trials. **Why.** The resumed run repeats the interrupted trial, so counting from the checkpoint step would stop it at a different step from the uninterrupted run. **Source.** Restart audit, December 2026; `read_state` (`RunControl` with `index_step_at_start`) and the restart docstring in `src/pack.jl`.
 
 ## 17. Shear-stability check (December 2026)
 
@@ -2085,10 +2106,11 @@ the rattler counts (§9).
   SPEC's not-goals keep a shear solver out of the package; a reader who needs the modulus
   can copy the forty lines of assembly, and a public API would need its own design section.
 - **Decision.** The frictionless rows are exact, and all three assembled blocks are
-  checked: the particle block `K0` against finite differences of the forces in
-  `src/contacts.jl` to $10^{-10}$ (2D and 3D); the strain coupling `C` and the strain block
-  `Ks` — which set every $G$ — against finite differences of the same forces on a 2D
-  Hookean lattice and the 3D Mindlin lattice (`Ks = g' C` with `g` the affine map), gaps
+  checked: the particle block `stiffness_particles` against finite differences of the
+  forces in `src/contacts.jl` to $10^{-10}$ (2D and 3D); the strain coupling
+  `stiffness_coupling` ($C$) and the strain block `stiffness_strain` ($K_s$) — which set
+  every $G$ — against finite differences of the same forces on a 2D Hookean lattice and
+  the 3D Mindlin lattice ($K_s = g^T C$ with $g$ the affine map), gaps
   $1.8\times10^{-11}$ to $6.8\times10^{-11}$. The production configuration (`:sticking` spins, `:from_table` sliding,
   rattlers dropped) is asserted identical to the fully checked one wherever nothing slides
   and no rattler is present. The frictional rows use the conservative spring model
@@ -2102,7 +2124,7 @@ the rattler counts (§9).
   $G$ is the Supplemental Material's $G = q^T K q / (\gamma^2 V)$ with $\gamma$ the amplitude
   along a unit strain tensor; with an orthonormal strain basis that is twice the
   engineering-shear modulus, and the paper's own axes use the same definition.
-- **Decision.** One CSV per invocation: `shearmain` rewrites the header at the start, so a
+- **Decision.** One CSV per invocation: `main_shear` rewrites the header at the start, so a
   rerun never appends a second copy of the grid to a stale file. Paper-block rates use
   converged packings only; the grid block's fractions include every row with a verdict
   (its rows are deliberate interaction tests, many nonconverged by construction), and each
@@ -2112,12 +2134,12 @@ the rattler counts (§9).
   get no verdict either. The paper-block rates use converged packings only: a run that
   stalls at the Float64 force floor before reaching the target pressure is not a packing at
   that pressure, and at $P \le 10^{-4}$, $N \ge 64$ that is 57 of the 515 runs.
-- **Decision.** The grid block runs through an `OBSERVER` hook on `benchmarks/factorial.jl`
+- **Decision.** The grid block runs through an `ATTEMPT_OBSERVER` hook on `benchmarks/factorial.jl`
   (the settings grid itself moved to `benchmarks/factorial_grid.jl`), so the check cannot
   drift from the sweep it claims to cover. Its rows are deliberate interaction tests, so a
   nonconverged row still carries a verdict; verdicts at $|\lambda_\text{min}| < 10^{-9}$
   (a mechanism, not a modulus) are counted as marginal in the tables instead of trusted.
-- **Check.** `benchmarks/shear_modulus.jl selftest` passes (`K0`, `C` and `Ks` against
+- **Check.** `benchmarks/shear_modulus.jl selftest` passes (the three blocks against
   finite differences to $10^{-10}$, translation null vector $10^{-10}$, production path
   identical where nothing slides); the paper block reproduces the collapse in the converged
   population (fraction with $G < 0$ reaches one as $N\Delta z^\text{CO} \to 2$, one excess

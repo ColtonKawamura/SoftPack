@@ -50,9 +50,9 @@ not the frictionless finite-size value.
 | setting | N | phi | z | steps | time (s) |
 |---|---|---|---|---|---|
 | Hertzian | 256 | 0.8447 | 4.1526 | 44485 | 0.8 |
-| Hertzian + Mindlin | 128 | 0.8006 | 3.3097 | 128464 | 1.1 |
-| Walls (friction on) | 256 | 0.8115 | 4.0415 | 95151 | 1.5 |
-| Walls(friction = false), mu = 0.3 | 256 | 0.7781 | 3.5085 | 67024 | 1.3 |
+| Hertzian + Mindlin | 128 | 0.8023 | 3.3500 | 64670 | 1.0 |
+| Walls (friction on) | 256 | 0.8115 | 3.8382 | 95151 | 1.6 |
+| Walls(has_friction = false), coefficient_friction = 0.3 | 256 | 0.7781 | 3.3263 | 67024 | 1.4 |
 | Density masses | 256 | 0.8355 | 4.0244 | 83791 | 0.8 |
 
 ## Cost of the force tolerance, 2D, N = 256, P = 1e-4
@@ -67,8 +67,8 @@ not the frictionless finite-size value.
 
 | mu | tolerance | N | converged | status | phi | P reached | steps | time (s) |
 |---|---|---|---|---|---|---|---|---|
-| none | 0.0001 | 32 | false | steps_max | 0.8308 | 1.16e-03 | 500000 | 64.0 |
-| CundallStrack(0.3) | 0.001 | 32 | false | steps_max | 0.8143 | 2.50e-05 | 500000 | 79.6 |
+| none | 0.0001 | 32 | false | steps_number_max | 0.8308 | 1.16e-03 | 500000 | 64.0 |
+| CundallStrack(0.3) | 0.001 | 32 | false | steps_number_max | 0.8143 | 2.50e-05 | 500000 | 79.6 |
 
 Damped dynamics is stable and correct (the pair tests in the suite converge for all three
 integrators), but it does not reach the tight force tolerances here in 5e5 steps with
@@ -76,4 +76,4 @@ drag during compression: the contact dashpots die out slowest on the soft modes 
 §8), and with drag off after the band the few free particles keep drifting. FIRE, which
 zeroes the velocities on an uphill step, has no such tail. This is the timing the release
 checklist asks for, and it supports keeping FIRE as the default and using a looser
-tolerance or `StokesDrag(during = :always)` for production frictional runs.
+tolerance or `StokesDrag(active_during = :always)` for production frictional runs.

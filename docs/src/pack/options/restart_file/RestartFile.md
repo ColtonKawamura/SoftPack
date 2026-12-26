@@ -58,7 +58,7 @@ packing = pack(                  # run the packing
         "run.h5",                # the restart file to write
         every = 10_000,          # steps between saves
     ),                           # end of RestartFile call
-    particles_count = 256,       # number of particles
+    particles_number = 256,      # number of particles
     seed = 1,                    # fixed random seed
 )                                # end of pack call
 ```

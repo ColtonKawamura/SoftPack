@@ -56,14 +56,13 @@ together than one step of the scale share a color: the scale has 8 bits per chan
 
 ![A polydisperse packing with the size scale](rendering_2d_polydisperse.png)
 
-*256 disks drawn uniformly with `spread = 0.2` at $P = 10^{-4}$, 800 pixels square, the
+*256 disks drawn uniformly with `spread_diameter = 0.2` at $P = 10^{-4}$, 800 pixels square, the
 default `:auto` with `shading = :ball`. Every particle carries its own color, from the
 smallest (dark purple) to the largest (yellow), so the size distribution is legible in the
 frame instead of being collapsed into two populations.*
 
 The same option is a field of [`Movie()`](../pack/options/movie/Movie.md), so the frames of
-a movie are colored the same way as a still, and a restart file written before the option
-existed reads back as `:auto`.
+a movie are colored the same way as a still.
 
 ```julia
 render_packing("packing.ppm", packing)                        # :auto, the default
@@ -97,10 +96,10 @@ table below.
 default is white.
 
 ```julia
-render_packing("packing.ppm", packing; size = 720)      # one 720 px frame
-render_packing("flat.ppm", packing; shading = :flat)    # print-style flat fill
+render_packing("packing.ppm", packing; size_pixels = 720)  # one 720 px frame
+render_packing("flat.ppm", packing; shading = :flat)       # print-style flat fill
 render_packing("dark.ppm", packing; background = (20, 22, 28))   # a dark page
-render_packing("plain.ppm", packing, markers = false)   # no rotation lines
+render_packing("plain.ppm", packing, markers = false)      # no rotation lines
 ```
 
 ## The rotation marker
@@ -117,7 +116,7 @@ smooth one-pixel stroke rather than a dashed one.
 
 ![A 2D packing with the rotation markers](rendering_2d_friction.png)
 
-*256 disks with `CundallStrack(friction_coefficient = 0.3)`: the diameter lines are drawn
+*256 disks with `CundallStrack(coefficient_friction = 0.3)`: the diameter lines are drawn
 on every particle, at its own rotation angle, and the packing is looser than the
 frictionless one above.*
 
@@ -127,11 +126,11 @@ force the lines on or off; the default `nothing` follows the friction setting.
 ## Movies
 
 ```julia
-options = (; every = 250, size = 800, fps = 20)  # settings both movies share
-shaded = Movie("packing.mp4"; options...)        # lit frames, the default
-flat = Movie("flat.mp4"; options..., shading = :flat)  # flat, about half the cost
-sized = Movie("sizes.mp4"; options..., particles_color = :diameter)  # one color per size
-pack(movie = shaded)                             # frames during the run
+options = (; every = 250, size_pixels = 800, frames_per_second = 20)  # what the movies share
+shaded = Movie("packing.mp4"; options...)                             # lit frames, the default
+flat = Movie("flat.mp4"; options..., shading = :flat)                 # flat, about half the cost
+sized = Movie("sizes.mp4"; options..., particles_color = :diameter)   # one color per size
+pack(movie = shaded)                                                  # frames during the run
 ```
 
 A `Movie` renders a frame every `every` steps (or every elapsed interval) into a

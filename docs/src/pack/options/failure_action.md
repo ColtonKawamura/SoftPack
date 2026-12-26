@@ -9,7 +9,7 @@ What a run does when it stops without converging. The default is a **SoftPack ch
 | `:warn` | **default** | log a warning and return the packing with `converged = false` |
 | `:error` |  | throw an error instead |
 
-The default returns the packing because a run that stopped at `steps_max` or `:uphill_max`
+The default returns the packing because a run that stopped at `steps_number_max` or `:uphill_steps_number_max`
 still holds a physically meaningful state, and because a batch of seeds should not die on
 one bad one: the results say which runs failed and the caller decides what to do.
 
@@ -51,7 +51,7 @@ using SoftPack                # load the package
 
 packing = pack(               # run the packing
     failure_action = :error,  # throw PackingError instead of warning
-    particles_count = 256,    # number of particles
+    particles_number = 256,   # number of particles
     seed = 1,                 # fixed random seed
 )                             # end of pack call
 ```

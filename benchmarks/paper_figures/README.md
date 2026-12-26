@@ -118,15 +118,16 @@ Top two rows: packing fraction and coordination, SoftPack against Silbert's Tabl
 uncertainty (1, 2 or 4 percent by $\mu$, assumed). A gray $\times$ marks a $\mu$ where SoftPack's
 $P \to 0$ extrapolation does not resolve: it shows Silbert's value alone.
 
-The comparison is like for like. Silbert extrapolates $\varphi_c$ and $z_c$ to $P \to 0$; a single
-SoftPack run at $P = 10^{-4}$ would not. SoftPack therefore runs four pressures at each $\mu$
-($10^{-4}$, $3 \times 10^{-4}$, $10^{-3}$, $3 \times 10^{-3}$), fits $\varphi(P)$ linearly and $z(\sqrt{P})$
-linearly (for Hookean contacts $\Delta\varphi \propto P$ and $z - z_c \propto \Delta\varphi^{1/2}$), and
-compares the intercepts. The stiffness ratio is Silbert's: his arXiv v1 gives $\lambda \equiv k_t/k_n = 1$
-"for this study" (p. 2), so the friction runs use $\lambda = 1$ and five seeds. The SoftPack default,
-`stiffness_ratio = :matched`, is $1/3$ in 2D and $2/7$ in 3D. The matched sweep (two seeds) is a
-sensitivity check in `silbert_lambda_sensitivity.md`: it moves 2D $\varphi_c$ by at most $0.006$ (at
-$\mu = 0.2$) and 2D $z_c$ by at most $0.020$.
+The comparison is like for like. Silbert extrapolates $\varphi_c$ and $z_c$ to $P \to 0$; a
+single SoftPack run at $P = 10^{-4}$ would not. SoftPack therefore runs four pressures at
+each $\mu$ ($10^{-4}$, $3 \times 10^{-4}$, $10^{-3}$, $3 \times 10^{-3}$), fits $\varphi(P)$
+linearly and $z(\sqrt{P})$ linearly (for Hookean contacts $\Delta\varphi \propto P$ and
+$z - z_c \propto \Delta\varphi^{1/2}$), and compares the intercepts. The stiffness ratio is
+Silbert's: his arXiv v1 gives $\lambda \equiv k_t/k_n = 1$ "for this study" (p. 2), so the
+friction runs use $\lambda = 1$ and five seeds. The SoftPack default,
+`ratio_stiffness = :matched`, is $1/3$ in 2D and $2/7$ in 3D. The matched sweep (two seeds)
+is a sensitivity check in `silbert_lambda_sensitivity.md`: it moves 2D $\varphi_c$ by at
+most $0.006$ (at $\mu = 0.2$) and 2D $z_c$ by at most $0.020$.
 
 | D | mu | phi SoftPack | phi Silbert | delta phi | z SoftPack | z Silbert | delta z |
 |---|---|---|---|---|---|---|---|
@@ -282,8 +283,8 @@ to draw the contacts and adds no table rows.
 - **Not in the benchmark.** The pair correlation function and the contact-force distribution. Both are
   natural next checks, not claims made here. The O'Hern pair stiffness $\epsilon/\sigma_{ij}^{\alpha}$ was not
   found in the 2003 paper or its preprint, so no statement about it is made here.
-- **Walls.** None of these runs used walls. The wall-contact counting defect in `contact_number` was fixed in
-  December 2026 (DECISIONS, section 16).
+- **Walls.** None of these runs used walls. The wall-contact counting defect in
+  `contacts_number_per_particle` was fixed in December 2026 (DECISIONS, section 16).
 
 ## Conclusion
 

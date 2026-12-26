@@ -34,7 +34,7 @@ pack(                                           # run the packing
 ## Related keywords
 
 - [`particles_diameters`](../particles_diameters.md): give the diameters themselves instead of drawing them from a distribution.
-- [`particles_count`](../particles_count.md): the number of particles $N$.
+- [`particles_number`](../particles_number.md): the number of particles $N$.
 - [Units and length unit](../../../reference/units.md): how the length unit sets every other unit.
 
 ## Theory
@@ -55,7 +55,7 @@ pack(                                                    # run the packing
 
 - `particles_size_distribution = UniformPolydisperse()` — a continuous spread about a mean instead of two sizes.
   - For details, see [`UniformPolydisperse()`](UniformPolydisperse.md).
-- `spread` and `diameter_mean` are not given, so they keep their defaults of 0.2 and 1.0.
+- `spread_diameter` and `diameter_mean` are not given, so they keep their defaults of 0.2 and 1.0.
 
 ```julia
 pack(                                             # run the packing
@@ -75,7 +75,7 @@ using SoftPack                                 # load the package
 packing = pack(                                # run the packing
     particles_size_distribution = Bidisperse(  # the default two-diameter mixture
         diameter_small = 1.0,                  # small diameter, the unit
-        diameter_ratio = 1.4,                  # large diameter divided by small
+        ratio_diameter = 1.4,                  # large diameter divided by small
         fraction_small = 0.5,                  # half the particles are small
     ),                                         # end of the call
     seed = 1,                                  # fixed random seed

@@ -1,4 +1,4 @@
-block,id,name,status,detail,pack_s,check_s,D,N,rattlers,P,phi,z,dz,ndz,dof,lam,gmin,gmax,gdc,contact,friction,boundary,type
+block,index_attempt,name,status,detail,seconds_pack,seconds_check,dimension,particles_number,rattlers_number,pressure,fraction_packing,contacts_number_per_particle,contacts_number_excess_per_particle,contacts_number_excess,components_number_free,eigenvalue_min,modulus_shear_min,modulus_shear_max,modulus_shear_mean,law_contact,friction_model,boundary,shear_type
 physics,1,D2|bidisperse|frictionless|EqualMass|Periodic,ok,,1.46,0.00,2,32,1,0.000999781,0.830965,4.06452,0.193548,6,60,0.000222602,0.00423162,0.0622533,0.0332425,Hookean,none,Periodic,I
 physics,2,D2|bidisperse|frictionless|EqualMass|Walls,ok,,0.68,0.00,2,32,3,0.00103883,0.76905,3.58621,-0.275862,-8,0,NaN,NaN,NaN,NaN,Hookean,none,Walls,na
 physics,3,D2|bidisperse|frictionless|EqualMass|Walls-no-friction,ok,,0.01,0.00,2,32,3,0.00103883,0.76905,3.58621,-0.275862,-8,0,NaN,NaN,NaN,NaN,Hookean,none,Walls,na

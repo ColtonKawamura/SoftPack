@@ -1,4 +1,4 @@
-step,pressure,fraction,residual,acceleration,energy
+index_step,pressure,fraction_packing,force_residual,acceleration_max,energy_kinetic_mean
 20,5.62359e-06,0.255076,1.61324,0.00347485,1.77612e-07
 60,7.26024e-05,0.265539,1.48813,0.0130276,1.2319e-07
 100,7.29e-05,0.270931,1.30757,0.00841176,2.14217e-06

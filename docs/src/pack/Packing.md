@@ -8,7 +8,7 @@ what `write_packing`, `find_rattlers` and a restart read.
 
 ![A finished packing](packing.png)
 
-*A finished `Packing`: 256 disks at $P = 10^{-4}$, $\varphi = 0.8387$, $z = 4.016$ after the rattlers are removed. The arrays in this section are the same state: `positions` holds these centers, `diameters` these sizes, `forces` the net elastic force on each particle, and `rattlers` marks the twelve disks that carry no load.*
+*A finished `Packing`: 256 disks at $P = 10^{-4}$, $\varphi = 0.8387$, $z = 4.016$ after the rattlers are removed. The arrays in this section are the same state: `positions` holds these centers, `diameters` these sizes, `forces` the net elastic force on each particle, and `is_rattler` marks the twelve disks that carry no load.*
 
 ## Per particle
 
@@ -22,28 +22,28 @@ Each field has one entry per particle, in particle order, and the index is the p
 | `masses` | vector | the mass of each particle |
 | `forces` | $D \times N$ matrix | net elastic force |
 | `torques` | $N_R \times N$ matrix | net elastic torque |
-| `rattlers` | `BitVector` | `true` for a particle the rule removed |
+| `is_rattler` | `BitVector` | `true` for a particle the rule removed |
 
 ## Contacts and results
 
 | Field | Meaning |
 |:---|:---|
-| `contacts` | the final `ContactTable`: pairs, walls, overlaps, forces, sliding flags |
-| `box_side` | the side of the box at the end of the run |
+| `contacts_table` | the final `ContactTable`: pairs, walls, overlaps, forces, sliding flags |
+| `length_box_side` | the side of the box at the end of the run |
 | `pressure` | the elastic virial pressure |
-| `packing_fraction` | $\sum_i \pi d_i^D / (2^D V)$, all particles |
-| `contact_number` | $z$ after the rattler removal |
+| `fraction_packing` | $\sum_i \pi d_i^D / (2^D V)$, all particles |
+| `contacts_number_per_particle` | $z$ after the rattler removal |
 | `force_residual` | $\max_i \lVert F_i \rVert / \max(\langle f_n \rangle, f_\text{floor})$, the scale of the convergence test (§5) |
 
 ## Run and provenance
 
-`converged`, `stop_reason` (`:converged`, `:steps_max`, `:uphill_max`, `:strain_step_min`),
-`steps`, `compression_steps_accepted`, `compression_steps_rejected`, `strain_step_final`,
+`converged`, `stop_reason` (`:converged`, `:steps_number_max`, `:uphill_steps_number_max`, `:strain_step_min`),
+`steps_number`, `compressions_number_accepted`, `compressions_number_rejected`, `strain_step_final`,
 `timestep_start`, `runtime_seconds`, `diameter_reference`, `diameter_mean`,
 `mass_reference`, `settings`, `seed`, `random_number_generator`, `softpack_version`,
 `softpack_commit`, `julia_version`.
 
-`design_revision()` is the git hash of `DECISIONS.md` (the bytes of the document, as `git hash-object` reports them), so a packing file records the revision of the design it was made under. It returns `"unknown"` outside a git checkout.
+`read_design_revision()` is the git hash of `DECISIONS.md` (the bytes of the document, as `git hash-object` reports them), so a packing file records the revision of the design it was made under. It returns `"unknown"` outside a git checkout.
 
 ## The state
 
@@ -55,20 +55,20 @@ them.
 
 | Function | Returns |
 |:---|:---|
-| `contact_pressure(p)` | the measured pressure |
-| `mean_normal_force(p)` | the mean normal force over the contacts |
-| `is_converged(p)` | whether the run met its test |
-| `run_state(p)` | a `RunState` of the final state, for a user test or rule |
-| `find_rattlers(p, rule)` | a `BitVector`, what another rule would say |
+| `compute_pressure_contact(packing)` | the measured pressure |
+| `compute_force_normal_mean(packing)` | the mean normal force over the contacts |
+| `is_converged(packing)` | whether the run met its test |
+| `build_run_state(packing)` | a `RunState` of the final state, for a user test or rule |
+| `find_rattlers(packing, rattlers_criteria)` | a `BitVector`, what another rule would say |
 
 ## Example
 
 ```julia
-using SoftPack                                      # load the package
+using SoftPack                                                    # load the package
 
-packing = pack(                                     # run the packing
-    particles_count = 256,                          # number of particles
-    seed = 1,                                       # fixed random seed
-)                                                   # end of pack call
-(packing.packing_fraction, packing.contact_number)  # packing fraction and coordination number
+packing = pack(                                                   # run the packing
+    particles_number = 256,                                       # number of particles
+    seed = 1,                                                     # fixed random seed
+)                                                                 # end of pack call
+(packing.fraction_packing, packing.contacts_number_per_particle)  # packing fraction and coordination number
 ```

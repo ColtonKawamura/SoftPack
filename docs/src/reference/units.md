@@ -7,8 +7,8 @@ unit is attached only at the end, when a result is compared with an experiment.
 
 Every other unit follows from three references and the contact-law exponent $\alpha$ of
 $U(\delta) = (k/\alpha)\,\delta^{\alpha}$: $\alpha = 2$ for
-[`Hookean`](../pack/options/contact/Hookean.md) contacts and $5/2$ for
-[`Hertzian`](../pack/options/contact/Hertzian.md) ones.
+[`Hookean`](../pack/options/law_contact/Hookean.md) contacts and $5/2$ for
+[`Hertzian`](../pack/options/law_contact/Hertzian.md) ones.
 
 | Quantity | General | Hooke ($\alpha = 2$) | Hertz ($\alpha = 5/2$) | Default |
 |:---|:---|:---|:---|:---|

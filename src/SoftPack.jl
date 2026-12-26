@@ -25,19 +25,17 @@ using StableRNGs
 using StaticArrays: SVector
 using HDF5
 
-export pack, PackParams, Packing, PackingError, ContactTable, RunState, find_rattlers, write_packing,
-       write_lammps,
-       is_converged, run_state, contact_pressure, mean_normal_force,
-       softpack_version, softpack_commit, design_revision, available_threads, effective_threads,
-       Bidisperse, UniformPolydisperse, Monodisperse,
-       Hookean, Hertzian, CundallStrack, Mindlin,
+export pack, PackParameters, Packing, PackingError, ContactTable, RunState, find_rattlers,
+       write_packing, write_lammps, is_converged, build_run_state, compute_pressure_contact,
+       compute_force_normal_mean, read_softpack_version, read_softpack_commit,
+       read_design_revision, count_available_threads, count_effective_threads, Bidisperse,
+       UniformPolydisperse, Monodisperse, Hookean, Hertzian, CundallStrack, Mindlin,
        EqualMass, Density, Pressure, Periodic, Walls, Dilute, IsotropicCompression,
-       RelativeForce, LeidenAcceleration, KineticEnergy, RestartTest,
-       FIRE, DampedDynamics, ContactDamping, ViscousRate, RelativeVelocityDamping,
-       StokesDrag, CollisionTime, ContactCount, TwoContact, ForceFloor, Unresolved,
-       Snapshots, Movie, RestartFile,
+       RelativeForce, LeidenAcceleration, KineticEnergy, RestartTest, FIRE, DampedDynamics,
+       ContactDamping, ViscousRate, RelativeVelocityDamping, StokesDrag, CollisionTime,
+       ContactCount, TwoContact, ForceFloor, Unresolved, Snapshots, Movie, RestartFile,
        Figure, Axis, figure, axis!, lines!, scatter!, band!, text!, arrow!, threshold!,
-       text_width, legend!, save
+       estimate_text_width, legend!, save
 
 include("settings.jl")
 include("particles.jl")

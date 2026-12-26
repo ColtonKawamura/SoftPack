@@ -45,7 +45,7 @@ packing = pack(                       # run the packing
     snapshots = Snapshots(            # store positions during the run
         every = 10_000,               # steps between snapshots
     ),                                # end of Snapshots call
-    particles_count = 256,            # number of particles
+    particles_number = 256,           # number of particles
     seed = 1,                         # fixed random seed
 )                                     # end of pack call
 write_packing("packing.h5", packing)  # write the snapshots into the file

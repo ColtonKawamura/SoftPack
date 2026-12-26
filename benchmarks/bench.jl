@@ -4,73 +4,84 @@
 # same line. The table in results.md was built from such a file.
 using SoftPack, Printf
 
-const OUT = joinpath(@__DIR__, "bench.csv")
-open(OUT, "w") do io
-    println(io, "group,dimension,count,pressure,friction,contact,algorithm,tolerance,seed,",
-                "converged,status,seconds,steps,accepted,rejected,packing_fraction,",
-                "contact_number,rattlers,pressure_measured")
+const OUTPUT_PATH = joinpath(@__DIR__, "bench.csv")
+open(OUTPUT_PATH, "w") do io
+    println(io, "group,dimension,particles_number,pressure_target,friction_model," *
+                "law_contact,algorithm,tolerance_force,seed,converged,status,seconds," *
+                "steps_number,compressions_number_accepted,compressions_number_rejected," *
+                "fraction_packing,contacts_number_per_particle,rattlers_number,pressure")
 end
 
-function record(group; dimension = 2, count = 256, pressure = 1e-4,
-                label_friction = "none", label_contact = "Hookean",
-                label_algorithm = "FIRE", tolerance = 1e-8, seed = 1, options...)
-    print(group, " ", count, " ", label_friction, " ", label_algorithm, " ... ")
-    t = time()
-    p = try
-        pack(; dimension = dimension, particles_count = count, target = Pressure(pressure),
-             seed = seed, options...)
-    catch e
-        println("FAILED: ", sprint(showerror, e)[1:min(end, 200)])
+function run_benchmark(group; dimension = 2, particles_number = 256, pressure_target = 1e-4,
+                       friction_label = "none", contact_label = "Hookean",
+                       algorithm_label = "FIRE", tolerance_force = 1e-8, seed = 1,
+                       options...)
+    print(group, " ", particles_number, " ", friction_label, " ", algorithm_label, " ... ")
+    time_started = time()
+    packing = try
+        pack(; dimension = dimension, particles_number = particles_number,
+             target = Pressure(pressure_target), seed = seed, options...)
+    catch exception
+        println("FAILED: ", sprint(showerror, exception)[1:min(end, 200)])
         return
     end
-    seconds = time() - t
-    line = join(Any[group, dimension, count, pressure, label_friction, label_contact,
-                    label_algorithm, tolerance, seed, p.converged, p.stop_reason,
-                    @sprintf("%.3f", seconds), p.steps, p.compression_steps_accepted,
-                    p.compression_steps_rejected,
-                    @sprintf("%.5f", p.packing_fraction),
-                    @sprintf("%.4f", p.contact_number), sum(p.rattlers),
-                    @sprintf("%.4e", p.pressure)], ",")
-    open(io -> println(io, line), OUT, "a")
-    println(line)
+    seconds = time() - time_started
+    csv_line = join(Any[group, dimension, particles_number, pressure_target, friction_label,
+                        contact_label, algorithm_label, tolerance_force, seed,
+                        packing.converged, packing.stop_reason, @sprintf("%.3f", seconds),
+                        packing.steps_number, packing.compressions_number_accepted,
+                        packing.compressions_number_rejected,
+                        @sprintf("%.5f", packing.fraction_packing),
+                        @sprintf("%.4f", packing.contacts_number_per_particle),
+                        sum(packing.is_rattler), @sprintf("%.4e", packing.pressure)],
+                    ",")
+    open(io -> println(io, csv_line), OUTPUT_PATH, "a")
+    println(csv_line)
     flush(stdout)
-    return p
+    return packing
 end
 
-pack(particles_count = 32)   # compile
+pack(particles_number = 32)   # compile
 
-for count in (256, 1024, 4096)
-    record("scaling"; count = count)
+for particles_number in (256, 1024, 4096)
+    run_benchmark("scaling"; particles_number = particles_number)
 end
-for count in (512, 4096)
-    record("scaling3d"; dimension = 3, count = count)
+for particles_number in (512, 4096)
+    run_benchmark("scaling3d"; dimension = 3, particles_number = particles_number)
 end
-for pressure in (1e-2, 1e-3, 1e-4, 1e-5), seed in 1:3
-    record("pressure"; pressure = pressure, seed = seed)
+for pressure_target in (1e-2, 1e-3, 1e-4, 1e-5), seed in 1:3
+    run_benchmark("pressure"; pressure_target = pressure_target, seed = seed)
 end
-for μ in (0.1, 0.3, 0.5)
-    record("friction"; label_friction = "CundallStrack($μ)",
-           friction = CundallStrack(friction_coefficient = μ))
+for coefficient_friction in (0.1, 0.3, 0.5)
+    run_benchmark("friction"; friction_label = "CundallStrack($coefficient_friction)",
+                  friction_model = CundallStrack(coefficient_friction =
+                                                     coefficient_friction))
 end
-record("hertzian"; label_contact = "Hertzian", contact = Hertzian())
-record("hertzian_mindlin"; count = 128, label_contact = "Hertzian",
-       label_friction = "Mindlin", contact = Hertzian(),
-       friction = Mindlin(poisson_ratio = 0.0))
-record("walls"; boundary = Walls())
-record("walls_frictionless"; boundary = Walls(friction = false),
-       friction = CundallStrack(friction_coefficient = 0.3))
-record("density"; mass = Density(1.0))
-for tolerance in (1e-4, 1e-6), seed in 1:2
-    record("tolerance"; tolerance = tolerance, seed = seed,
-           convergence = RelativeForce(tolerance = tolerance))
+run_benchmark("hertzian"; contact_label = "Hertzian", law_contact = Hertzian())
+run_benchmark("hertzian_mindlin"; particles_number = 128, contact_label = "Hertzian",
+              friction_label = "Mindlin", law_contact = Hertzian(),
+              friction_model = Mindlin(ratio_poisson = 0.0))
+run_benchmark("walls"; boundary = Walls())
+run_benchmark("walls_frictionless"; boundary = Walls(has_friction = false),
+              friction_model = CundallStrack(coefficient_friction = 0.3))
+run_benchmark("density"; mass_rule = Density(1.0))
+for tolerance_force in (1e-4, 1e-6), seed in 1:2
+    run_benchmark("tolerance"; tolerance_force = tolerance_force, seed = seed,
+                  convergence_criteria = RelativeForce(tolerance_force = tolerance_force))
 end
 # damped dynamics, the slow path (see results.md)
-record("damped_dynamics"; count = 32, label_algorithm = "DampedDynamics",
-       tolerance = 1e-4,
-       algorithm = DampedDynamics(drag = StokesDrag(velocity = 1.0, during = :compression)),
-       convergence = RelativeForce(tolerance = 1e-4), steps_max = 500_000)
-record("damped_dynamics_friction"; count = 32, label_friction = "CundallStrack(0.3)",
-       label_algorithm = "DampedDynamics", tolerance = 1e-3,
-       friction = CundallStrack(friction_coefficient = 0.3),
-       algorithm = DampedDynamics(drag = StokesDrag(velocity = 1.0, during = :compression)),
-       convergence = RelativeForce(tolerance = 1e-3), steps_max = 500_000)
+run_benchmark("damped_dynamics"; particles_number = 32, algorithm_label = "DampedDynamics",
+              tolerance_force = 1e-4,
+              algorithm = DampedDynamics(drag_model = StokesDrag(rate_drag_velocity = 1.0,
+                                                                 active_during =
+                                                                     :compression)),
+              convergence_criteria = RelativeForce(tolerance_force = 1e-4),
+              steps_number_max = 500_000)
+run_benchmark(
+    "damped_dynamics_friction"; particles_number = 32,
+    friction_label = "CundallStrack(0.3)", algorithm_label = "DampedDynamics",
+    tolerance_force = 1e-3, friction_model = CundallStrack(coefficient_friction = 0.3),
+    algorithm = DampedDynamics(drag_model = StokesDrag(rate_drag_velocity = 1.0,
+                                                       active_during = :compression)),
+    convergence_criteria = RelativeForce(tolerance_force = 1e-3),
+    steps_number_max = 500_000)

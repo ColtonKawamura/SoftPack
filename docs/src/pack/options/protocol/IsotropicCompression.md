@@ -80,7 +80,7 @@ packing = pack(                       # run the packing
     protocol = IsotropicCompression(  # shrink every side by the same factor
         strain_step = 1e-2,           # first box shrink, one percent
     ),                                # end of IsotropicCompression call
-    particles_count = 256,            # number of particles
+    particles_number = 256,           # number of particles
     seed = 1,                         # fixed random seed
 )                                     # end of pack call
 packing.strain_step_final             # box strain at the end

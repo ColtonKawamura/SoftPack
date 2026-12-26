@@ -1,4 +1,4 @@
-overlap,hookean,hertzian
+overlap,force_hookean,force_hertzian
 0.0,0.0,0.0
 0.0005,0.0005,1.1180339887498949e-5
 0.001,0.001,3.1622776601683795e-5

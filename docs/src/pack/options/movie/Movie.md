@@ -85,23 +85,23 @@ movie is the page-sized picture, because the contacts are what a reader looks fo
 ## Adding the frame size
 
 ```julia
-using SoftPack            # load the package
+using SoftPack              # load the package
 
-packing = pack(           # run the packing
-    movie = Movie(        # render a movie of the run
-        "packing.mp4",    # required, the movie file to write
-        every = 500,      # required, steps between frames
-        shading = :ball,  # lit particles, the default
-        size = 640,       # pixels square, the default
-    ),                    # end of Movie call
-)                         # end of pack call
+packing = pack(             # run the packing
+    movie = Movie(          # render a movie of the run
+        "packing.mp4",      # required, the movie file to write
+        every = 500,        # required, steps between frames
+        shading = :ball,    # lit particles, the default
+        size_pixels = 640,  # pixels square, the default
+    ),                      # end of Movie call
+)                           # end of pack call
 ```
 
-`size` is the frame's width and height in pixels. It changes nothing about the run — the
+`size_pixels` is the frame's width and height in pixels. It changes nothing about the run — the
 frame is drawn from the same positions at any size — so it only sets how many pixels each
 frame carries, and with that the cost of drawing and encoding one. A 720-pixel frame of 256
 disks takes about 5 ms, so a frame every 250 steps over 87,757 steps costs about 2.5 s,
-against 0.8 s for the packing itself; doubling `size` quadruples the pixels and the frame
+against 0.8 s for the packing itself; doubling `size_pixels` quadruples the pixels and the frame
 cost. The frames are large (about 1 MB each as PPM at 640 pixels) but they live in the
 temporary directory and only the encoded movie is kept. 640 is the default; the benchmarks
 page records the same run at 800.
@@ -109,30 +109,31 @@ page records the same run at 800.
 ## Adding the frame rate
 
 ```julia
-using SoftPack            # load the package
+using SoftPack                   # load the package
 
-packing = pack(           # run the packing
-    movie = Movie(        # render a movie of the run
-        "packing.mp4",    # required, the movie file to write
-        every = 500,      # required, steps between frames
-        shading = :ball,  # lit particles, the default
-        size = 640,       # pixels square, the default
-        fps = 25,         # frames per second, the default
-    ),                    # end of Movie call
-)                         # end of pack call
+packing = pack(                  # run the packing
+    movie = Movie(               # render a movie of the run
+        "packing.mp4",           # required, the movie file to write
+        every = 500,             # required, steps between frames
+        shading = :ball,         # lit particles, the default
+        size_pixels = 640,       # pixels square, the default
+        frames_per_second = 25,  # frames per second, the default
+    ),                           # end of Movie call
+)                                # end of pack call
 ```
 
-`fps` sets how many of the recorded frames are shown each second, so it sets how long the
-film plays, not how many frames exist: a frame is drawn every `every` steps, and `fps` only
-re-times the ones already there. That is why raising `fps` alone does not make a film
-smoother: it plays the same frames faster. The same 87 frames of one run, written at 5, 25
-and 60 frames per second, run 17.4 s, 3.5 s and 1.4 s, and come out at 1.56 MB, 0.91 MB and
-0.66 MB — the slow film is the largest, because each frame sits on the screen longer and the
-encoder spends more bits on it. The file-size knob is the frame count, which `every` sets:
-the same run at 560 pixels is 0.91 MB with 87 frames (`every = 1000`) and 2.51 MB with 351
-(`every = 250`). So choose `every` for the motion you want to show and `fps` for the time it
-takes to show it: 25 to 30 frames per second plays smoothly at page size, and below about 15
-a film reads as a slideshow.
+`frames_per_second` sets how many of the recorded frames are shown each second, so it sets
+how long the film plays, not how many frames exist: a frame is drawn every `every` steps,
+and `frames_per_second` only re-times the ones already there. That is why raising
+`frames_per_second` alone does not make a film smoother: it plays the same frames faster.
+The same 87 frames of one run, written at 5, 25 and 60 frames per second, run 17.4 s, 3.5 s
+and 1.4 s, and come out at 1.56 MB, 0.91 MB and 0.66 MB — the slow film is the largest,
+because each frame sits on the screen longer and the encoder spends more bits on it. The
+file-size knob is the frame count, which `every` sets: the same run at 560 pixels is 0.91 MB
+with 87 frames (`every = 1000`) and 2.51 MB with 351 (`every = 250`). So choose `every` for
+the motion you want to show and `frames_per_second` for the time it takes to show it: 25 to
+30 frames per second plays smoothly at page size, and below about 15 a film reads as a
+slideshow.
 
 ```@raw html
 <!-- Absolute URL on purpose, for the reason given above. -->
@@ -158,8 +159,8 @@ packing = pack(                   # run the packing
         "packing.mp4",            # required, the movie file to write
         every = 500,              # required, steps between frames
         shading = :ball,          # lit particles, the default
-        size = 640,               # pixels square, the default
-        fps = 25,                 # frames per second, the default
+        size_pixels = 640,        # pixels square, the default
+        frames_per_second = 25,   # frames per second, the default
         particles_color = :auto,  # color from the diameter, the default
     ),                            # end of Movie call
 )                                 # end of pack call
@@ -198,8 +199,8 @@ stores each frame on its own, so a shaded movie is about ten times smaller as MP
 |:---|:---|:---|
 | `path` | required | the movie file; the extension picks the container ffmpeg writes |
 | `every` | required | steps (an integer) or a period between frames |
-| `size` | `640` | the frame's width and height in pixels |
-| `fps` | `25` | frames per second of the movie |
+| `size_pixels` | `640` | the frame's width and height in pixels |
+| `frames_per_second` | `25` | frames per second of the movie |
 | `shading` | `:ball` | the shading of every frame: `:ball` (lit) or `:flat` (one color) |
 | `particles_color` | `:auto` | how a diameter becomes a color: `:auto`, `:diameter` (one color per size) or `:species` (two colors) |
 
@@ -213,13 +214,13 @@ packing = pack(                   # run the packing
         "packing.mp4",            # the movie file to write
         every = 500,              # steps between frames
         shading = :ball,          # lit particles, the default
-        size = 720,               # frames 720 pixels wide
-        fps = 30,                 # 30 frames per second
+        size_pixels = 720,        # frames 720 pixels wide
+        frames_per_second = 30,   # 30 frames per second
         particles_color = :auto,  # one color per size when polydisperse
     ),                            # end of Movie call
-    particles_count = 256,        # number of particles
+    particles_number = 256,       # number of particles
     seed = 1,                     # fixed random seed
 )                                 # end of pack call
 
-packing.packing_fraction          # measured packing fraction
+packing.fraction_packing          # measured packing fraction
 ```

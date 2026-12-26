@@ -30,7 +30,7 @@ write_packing("my_packing.h5", my_packing)  # HDF5, chosen by the .h5 extension
 | Group | Contents |
 |:---|:---|
 | `particles` | one 1-D dataset per column: `id` (0-based), `diameter`, `mass`, `position_x` …, `force_x` … |
-| `contacts` | `first`, `second` (0-based; `second = -1` marks a wall), `wall_id`, `overlap`, `normal_force`, `tangential_force`, `sliding` |
+| `contacts` | `particle_first`, `particle_second` (0-based; `particle_second = -1` marks a wall), `index_wall`, `overlap`, `force_normal`, `force_tangential`, `is_sliding` |
 | `state` | every particle and the full dynamic state, enough for `restart_packing` |
 | `snapshots` | `positions`, one column per snapshot, when `snapshots` was set |
 
@@ -56,10 +56,10 @@ write_packing("out.dat", my_packing; format = :csv)  # format given explicitly
 ## Example
 
 ```julia
-using SoftPack                                  # load the package
+using SoftPack                                   # load the package
 
-packing = pack(particles_count = 64, seed = 1)  # a small packing to write
-write_packing("packing.csv", packing)           # CSV from the extension
+packing = pack(particles_number = 64, seed = 1)  # a small packing to write
+write_packing("packing.csv", packing)            # CSV from the extension
 ```
 
 ## References

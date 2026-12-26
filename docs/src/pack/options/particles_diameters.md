@@ -19,13 +19,13 @@ pack(                               # run the packing
 ## Giving the diameters
 
 ```julia
-pack(                                            # run the packing with given diameters
-    particles_diameters = [1.0, 1.4, 1.0, 1.4]   # exactly these diameters, one per particle; particles_count is then 4
-)                                                # end of pack call
+pack(                                           # run the packing with given diameters
+    particles_diameters = [1.0, 1.4, 1.0, 1.4]  # exactly these diameters, one per particle; particles_number is then 4
+)                                               # end of pack call
 ```
 
 - `particles_diameters = [1.0, 1.4, 1.0, 1.4]` — exactly these diameters, one per particle.
-  - `particles_count` is then the number of diameters, here 4.
+  - `particles_number` is then the number of diameters, here 4.
   - Give a distribution or the diameters, not both.
 - The length unit is then whatever unit the given diameters are in.
   - With $k = 1$ the pressure unit follows from it.

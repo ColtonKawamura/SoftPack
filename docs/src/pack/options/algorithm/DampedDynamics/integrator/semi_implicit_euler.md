@@ -35,7 +35,7 @@ packing = pack(                             # run the packing
     algorithm = DampedDynamics(             # damped dynamics
         integrator = :semi_implicit_euler,  # explicit, first-order update
     ),                                      # end of DampedDynamics call
-    particles_count = 64,                   # small, fast example
+    particles_number = 64,                  # small, fast example
     seed = 1,                               # fixed random seed
 )                                           # end of pack call
 packing.converged                           # true if the run met the stopping test

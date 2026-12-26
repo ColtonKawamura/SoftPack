@@ -29,190 +29,220 @@ using Printf
 struct CompareError <: Exception
     message::String
 end
-Base.showerror(io::IO, err::CompareError) = print(io, err.message)
+Base.showerror(io::IO, compare_error::CompareError) = print(io, compare_error.message)
 
-fail(parts...) = throw(CompareError(string(parts...)))
+throw_compare_error(message_parts...) = throw(CompareError(string(message_parts...)))
 
 # Format like Python's "%.<digits>e": nan, inf and -inf spelled the Python way.
-function sci(x::Real, digits::Int)
-    isnan(x) && return "nan"
-    isinf(x) && return x > 0 ? "inf" : "-inf"
-    return Printf.format(Printf.Format("%.$(digits)e"), x)
+function format_scientific(value::Real, digits_number::Int)
+    isnan(value) && return "nan"
+    isinf(value) && return value > 0 ? "inf" : "-inf"
+    return Printf.format(Printf.Format("%.$(digits_number)e"), value)
 end
 
-function parse_float(token::AbstractString, where_::AbstractString)
+function parse_float(token::AbstractString, source_name::AbstractString)
     value = tryparse(Float64, token)
-    value === nothing && fail("cannot read '", token, "' as a number in ", where_)
+    value === nothing &&
+        throw_compare_error("cannot read '", token, "' as a number in ", source_name)
     return value
 end
 
 # What the reader of a data file header needs
 struct DataHeader
-    pair_coeffs::Vector{String}
-    two_d::Bool
+    pair_coefficients::Vector{String}
+    is_two_dimensional::Bool
     pressure::Float64
 end
 
-function read_header(lines::Vector{String}, data::AbstractString)
-    coeffs = String[strip(chopprefix(line, "#")) for line in lines
-                    if startswith(line, "# pair_coeff")]
-    zlo_lines = [line for line in lines if occursin("zlo zhi", line)]
-    isempty(zlo_lines) && fail("no 'zlo zhi' line in ", data)
-    zlo = parse_float(first(split(first(zlo_lines))), data)
-    two_d = zlo < 0.0
+function read_header(lines::Vector{String}, path_data::AbstractString)
+    pair_coefficients = String[strip(chopprefix(line, "#")) for line in lines
+                               if startswith(line, "# pair_coeff")]
+    z_min_lines = [line for line in lines if occursin("zlo zhi", line)]
+    isempty(z_min_lines) && throw_compare_error("no 'zlo zhi' line in ", path_data)
+    z_min = parse_float(first(split(first(z_min_lines))), path_data)
+    is_two_dimensional = z_min < 0.0
 
     diameter_lines = [line for line in lines if startswith(line, "# diameter_reference")]
-    isempty(diameter_lines) && fail("no '# diameter_reference' line in ", data)
-    pieces = split(first(diameter_lines), "pressure ")
-    if length(pieces) < 2 || isempty(split(pieces[2]))
-        fail("no pressure value after 'pressure ' in the '# diameter_reference' line of ", data)
+    isempty(diameter_lines) &&
+        throw_compare_error("no '# diameter_reference' line in ", path_data)
+    text_pieces = split(first(diameter_lines), "pressure ")
+    if length(text_pieces) < 2 || isempty(split(text_pieces[2]))
+        throw_compare_error(
+            "no pressure value after 'pressure ' in the '# diameter_reference' line of ",
+            path_data)
     end
-    pressure = parse_float(first(split(pieces[2])), data)
-    return DataHeader(coeffs, two_d, pressure)
+    pressure = parse_float(first(split(text_pieces[2])), path_data)
+    return DataHeader(pair_coefficients, is_two_dimensional, pressure)
 end
 
-# Rows of a comma-separated file after its one header line, like numpy.loadtxt(skiprows = 1).
-function read_table(path::AbstractString, columns::Int)
-    isfile(path) || fail("no such file: ", path)
+# Rows of a comma-separated file after its one header line, like numpy.loadtxt(skiprows =
+# 1).
+function read_table(path::AbstractString, columns_number::Int)
+    isfile(path) || throw_compare_error("no such file: ", path)
     lines = readlines(path)
     rows = Vector{Float64}[]
-    for line in Iterators.drop(lines, 1)
-        isempty(strip(line)) && continue
-        fields = split(line, ',')
-        length(fields) == columns || fail(path, ": expected ", columns, " columns, found ",
-                                          length(fields), " in '", line, "'")
+    for csv_line in Iterators.drop(lines, 1)
+        isempty(strip(csv_line)) && continue
+        fields = split(csv_line, ',')
+        length(fields) == columns_number ||
+            throw_compare_error(path, ": expected ", columns_number, " columns, found ",
+                                length(fields), " in '", csv_line, "'")
         push!(rows, [parse_float(strip(field), path) for field in fields])
     end
-    table = Matrix{Float64}(undef, length(rows), columns)
-    for (r, row) in enumerate(rows)
-        table[r, :] = row
+    values_table = Matrix{Float64}(undef, length(rows), columns_number)
+    for (index_row, row_values) in enumerate(rows)
+        values_table[index_row, :] = row_values
     end
-    return table
+    return values_table
 end
 
 # Atom ids and forces from a LAMMPS custom dump written with `id fx fy fz`.
-function read_dump(path::AbstractString)
+function read_lammps_dump(path::AbstractString)
     lines = readlines(path)
-    start = findfirst(line -> startswith(line, "ITEM: ATOMS"), lines)
-    start === nothing && fail("no ATOMS section in ", path)
-    columns = split(lines[start])[3:end]
-    column(name) = (k = findfirst(==(name), columns);
-                    k === nothing ? fail("no '", name, "' column in ", path) : k)
-    c_id, c_fx, c_fy, c_fz = column("id"), column("fx"), column("fy"), column("fz")
-    rows = [split(line) for line in lines[start + 1:end] if !isempty(strip(line))]
-    ids = Float64[]
+    index_header = findfirst(line -> startswith(line, "ITEM: ATOMS"), lines)
+    index_header === nothing && throw_compare_error("no ATOMS section in ", path)
+    columns = split(lines[index_header])[3:end]
+    find_column(name) = (index_column = findfirst(==(name), columns);
+                         index_column === nothing ?
+                         throw_compare_error("no '", name, "' column in ", path) :
+                         index_column)
+    column_id, column_force_x, column_force_y, column_force_z =
+        find_column("id"), find_column("fx"), find_column("fy"), find_column("fz")
+    rows = [split(line) for line in lines[index_header + 1:end] if !isempty(strip(line))]
+    particles_ids = Float64[]
     forces = Matrix{Float64}(undef, length(rows), 3)
-    for (r, row) in enumerate(rows)
-        length(row) == length(columns) || fail("dump line has ", length(row),
-                                               " fields, expected ", length(columns), " in ", path)
-        push!(ids, parse_float(row[c_id], path))
-        forces[r, 1] = parse_float(row[c_fx], path)
-        forces[r, 2] = parse_float(row[c_fy], path)
-        forces[r, 3] = parse_float(row[c_fz], path)
+    for (index_row, row_values) in enumerate(rows)
+        length(row_values) == length(columns) ||
+            throw_compare_error("dump line has ", length(row_values), " fields, expected ",
+                                length(columns), " in ", path)
+        push!(particles_ids, parse_float(row_values[column_id], path))
+        forces[index_row, 1] = parse_float(row_values[column_force_x], path)
+        forces[index_row, 2] = parse_float(row_values[column_force_y], path)
+        forces[index_row, 3] = parse_float(row_values[column_force_z], path)
     end
-    return ids, forces
+    return particles_ids, forces
 end
 
 const LAMMPS_NAMES = ("lmp", "lmp_serial", "lmp_mpi", "lammps")
 
-function lammps_executable()
+function find_lammps_executable()
     chosen = get(ENV, "SOFTPACK_LMP", "")
     if !isempty(chosen)
-        Sys.isexecutable(chosen) || fail("SOFTPACK_LMP is set to '", chosen,
-                                         "', which is not an executable file")
+        Sys.isexecutable(chosen) ||
+            throw_compare_error("SOFTPACK_LMP is set to '", chosen,
+                                "', which is not an executable file")
         return chosen
     end
     for name in LAMMPS_NAMES
         found = Sys.which(name)
         found === nothing || return found
     end
-    fail("LAMMPS not found: set SOFTPACK_LMP to the lmp executable, or put lmp, ",
-         "lmp_serial, lmp_mpi or lammps on PATH")
+    throw_compare_error(
+        "LAMMPS not found: set SOFTPACK_LMP to the lmp executable, or put lmp, ",
+        "lmp_serial, lmp_mpi or lammps on PATH")
 end
 
-function last_lines(path::AbstractString; count::Int = 20)
-    text = split(read(path, String), '\n')
-    return join(text[max(1, end - count + 1):end], "\n")
+function read_last_lines(path::AbstractString; lines_number::Int = 20)
+    text_lines = split(read(path, String), '\n')
+    return join(text_lines[max(1, end - lines_number + 1):end], "\n")
 end
 
 # Zero-step run on the data file: per-atom forces (sorted by id) and the pressure.
-function run_lammps(exe::AbstractString, data::AbstractString, header::DataHeader)
-    mktempdir() do work
-        script = joinpath(work, "compare.in")
-        dump = joinpath(work, "forces.dump")
-        pressure = joinpath(work, "pressure.txt")
-        logfile = joinpath(work, "lammps.out")
+function run_lammps(path_executable::AbstractString, path_data::AbstractString,
+                    header::DataHeader)
+    mktempdir() do directory_work
+        path_script = joinpath(directory_work, "compare.in")
+        path_dump = joinpath(directory_work, "forces.dump")
+        path_pressure = joinpath(directory_work, "pressure.txt")
+        path_log = joinpath(directory_work, "lammps.out")
         commands = String["units lj"]
-        header.two_d && push!(commands, "dimension 2")
+        header.is_two_dimensional && push!(commands, "dimension 2")
         append!(commands, ["atom_style sphere", "comm_modify vel yes", "boundary p p p",
-                           "read_data \"$(abspath(data))\"", "pair_style granular"])
-        append!(commands, header.pair_coeffs)
-        append!(commands, ["run 0 post no",
-                           "write_dump all custom \"$dump\" id fx fy fz modify sort id " *
-                           "format float \"%.17g\"",
-                           "variable press_value equal press",
-                           "variable press_text format press_value \"%.17g\"",
-                           "print \"\${press_text}\" file \"$pressure\" screen no"])
-        write(script, join(commands, "\n") * "\n")
+                           "read_data \"$(abspath(path_data))\"", "pair_style granular"])
+        append!(commands, header.pair_coefficients)
+        append!(commands,
+                ["run 0 post no",
+                 "write_dump all custom \"$path_dump\" id fx fy fz modify sort id " *
+                 "format float \"%.17g\"",
+                 "variable press_value equal press",
+                 "variable press_text format press_value \"%.17g\"",
+                 "print \"\${press_text}\" file \"$path_pressure\" screen no"])
+        write(path_script, join(commands, "\n") * "\n")
 
-        process = run(pipeline(ignorestatus(Cmd(`$exe -log none -in $script`; dir = work));
-                               stdout = logfile, stderr = logfile))
-        success(process) || fail("LAMMPS exited with status ", process.exitcode,
-                                 "; end of its output:\n", last_lines(logfile))
-        (isfile(dump) && isfile(pressure)) || fail("LAMMPS ran but wrote no dump or pressure file")
+        process =
+            run(pipeline(ignorestatus(Cmd(`$path_executable -log none -in $path_script`;
+                                          dir = directory_work));
+                         stdout = path_log, stderr = path_log))
+        success(process) ||
+            throw_compare_error("LAMMPS exited with status ", process.exitcode,
+                                "; end of its output:\n", read_last_lines(path_log))
+        (isfile(path_dump) && isfile(path_pressure)) ||
+            throw_compare_error("LAMMPS ran but wrote no dump or pressure file")
 
-        ids, forces = read_dump(dump)
-        pressure_value = parse_float(strip(read(pressure, String)), pressure)
-        return ids, forces, pressure_value
+        particles_ids, forces = read_lammps_dump(path_dump)
+        pressure = parse_float(strip(read(path_pressure, String)), path_pressure)
+        return particles_ids, forces, pressure
     end
 end
 
-function compare(directory::AbstractString, tag::AbstractString)
-    data = joinpath(directory, tag * ".lammps")
-    particles_path = joinpath(directory, tag * "_particles.csv")
-    contacts_path = joinpath(directory, tag * "_contacts.csv")
-    isfile(data) || fail("no such file: ", data)
-    header = read_header(readlines(data), data)
+function compare_case(directory::AbstractString, case_name::AbstractString)
+    path_data = joinpath(directory, case_name * ".lammps")
+    particles_path = joinpath(directory, case_name * "_particles.csv")
+    contacts_path = joinpath(directory, case_name * "_contacts.csv")
+    isfile(path_data) || throw_compare_error("no such file: ", path_data)
+    header = read_header(readlines(path_data), path_data)
 
-    reference = read_table(particles_path, 7)     # id, x, y, z, fx, fy, fz
-    contacts = read_table(contacts_path, 4)       # first, second, overlap, normal_force
-    size(contacts, 1) > 0 || fail("no contacts in ", contacts_path, ": <f_n> is undefined")
-    size(reference, 1) > 0 || fail("no particles in ", particles_path)
-    scale = sum(view(contacts, :, 4)) / size(contacts, 1)
+    particles_softpack = read_table(particles_path, 7)     # id, x, y, z, fx, fy, fz
+    # first, second, overlap, normal_force
+    contacts_softpack = read_table(contacts_path, 4)
+    size(contacts_softpack, 1) > 0 ||
+        throw_compare_error("no contacts in ", contacts_path, ": <f_n> is undefined")
+    size(particles_softpack, 1) > 0 ||
+        throw_compare_error("no particles in ", particles_path)
+    force_normal_mean = sum(view(contacts_softpack, :, 4)) / size(contacts_softpack, 1)
 
-    ids, forces, lammps_pressure = run_lammps(lammps_executable(), data, header)
-    lmp_order = sortperm(ids)
-    atom_force = forces[lmp_order, :]
-    lmp_ids = ids[lmp_order]
-    nlocal = size(atom_force, 1)
+    particles_ids, forces, pressure_lammps = run_lammps(find_lammps_executable(), path_data,
+                                                        header)
+    order_lammps = sortperm(particles_ids)
+    forces_lammps = forces[order_lammps, :]
+    ids_lammps = particles_ids[order_lammps]
+    particles_number = size(forces_lammps, 1)
 
-    reference = reference[sortperm(reference[:, 1]), :]
-    nlocal == size(reference, 1) || fail("LAMMPS has ", nlocal, " atoms but ",
-                                         particles_path, " has ", size(reference, 1))
-    lmp_ids == reference[:, 1] || fail("atom ids in LAMMPS and in ", particles_path,
-                                       " differ; the atoms cannot be paired")
+    particles_softpack = particles_softpack[sortperm(particles_softpack[:, 1]), :]
+    particles_number == size(particles_softpack, 1) ||
+        throw_compare_error("LAMMPS has ", particles_number, " atoms but ", particles_path,
+                            " has ", size(particles_softpack, 1))
+    ids_lammps == particles_softpack[:, 1] ||
+        throw_compare_error("atom ids in LAMMPS and in ", particles_path,
+                            " differ; the atoms cannot be paired")
 
-    forces_ref = view(reference, :, 5:7)
-    atom_max = maximum(abs.(atom_force .- forces_ref))
-    mean_force = sum(abs, forces_ref) / length(forces_ref)
+    forces_softpack = view(particles_softpack, :, 5:7)
+    force_difference_max = maximum(abs.(forces_lammps .- forces_softpack))
+    force_mean = sum(abs, forces_softpack) / length(forces_softpack)
 
-    softpack_pressure = header.pressure
-    softpack_pressure == 0 && fail("SoftPack pressure in ", data,
-                                   " is zero, so the relative pressure gap is undefined")
-    pressure_gap = abs(lammps_pressure - softpack_pressure) / softpack_pressure
+    pressure_softpack = header.pressure
+    pressure_softpack == 0 &&
+        throw_compare_error("SoftPack pressure in ", path_data,
+                            " is zero, so the relative pressure gap is undefined")
+    pressure_gap = abs(pressure_lammps - pressure_softpack) / pressure_softpack
 
-    println("atoms: $nlocal, contacts: $(size(contacts, 1)), <f_n>: $(sci(scale, 6))")
-    println("atom forces: max |datom| = $(sci(atom_max, 3)), mean |f| = $(sci(mean_force, 3))")
-    println("pressure: softpack $(sci(softpack_pressure, 6)), lammps $(sci(lammps_pressure, 6))")
-    println("max |datom| / <f_n> = $(sci(atom_max / scale, 3))")
-    println("pressure relative = $(sci(pressure_gap, 3))")
+    println("atoms: $particles_number, contacts: $(size(contacts_softpack, 1)), <f_n>: " *
+            "$(format_scientific(force_normal_mean, 6))")
+    println("atom forces: max |datom| = $(format_scientific(force_difference_max, 3)), " *
+            "mean |f| = $(format_scientific(force_mean, 3))")
+    println("pressure: softpack $(format_scientific(pressure_softpack, 6)), lammps " *
+            "$(format_scientific(pressure_lammps, 6))")
+    println("max |datom| / <f_n> = " *
+            "$(format_scientific(force_difference_max / force_normal_mean, 3))")
+    println("pressure relative = $(format_scientific(pressure_gap, 3))")
     return nothing
 end
 
-function main(args)
-    length(args) >= 2 || fail("usage: julia --project=. benchmarks/cross_code/compare.jl ",
-                              "<directory> <tag>")
-    compare(args[1], args[2])
+function main(arguments)
+    length(arguments) >= 2 ||
+        throw_compare_error("usage: julia --project=. benchmarks/cross_code/compare.jl ",
+                            "<directory> <tag>")
+    compare_case(arguments[1], arguments[2])
 end
 
 end # module CompareLAMMPS
@@ -220,9 +250,9 @@ end # module CompareLAMMPS
 if abspath(PROGRAM_FILE) == abspath(@__FILE__)
     try
         CompareLAMMPS.main(ARGS)
-    catch err
-        err isa CompareLAMMPS.CompareError || rethrow()
-        println(stderr, "compare.jl: ", err.message)
+    catch compare_error
+        compare_error isa CompareLAMMPS.CompareError || rethrow()
+        println(stderr, "compare.jl: ", compare_error.message)
         exit(1)
     end
 end

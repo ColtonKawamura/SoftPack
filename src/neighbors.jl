@@ -8,170 +8,206 @@
 #  history of design §7: the tangential spring and its sliding flag.
 # ---------------------------------------------------------------------------
 
-mutable struct NeighborList{D}
-    skin::Float64
-    first::Vector{Int}
-    second::Vector{Int}
-    reference_positions::Vector{SVector{D,Float64}}
-    side::Float64
-    periodic::Bool
-    tangential::Vector{SVector{D,Float64}}
-    sliding::BitVector
+mutable struct NeighborList{Dimension}
+    thickness_skin::Float64
+    particles_first::Vector{Int}
+    particles_second::Vector{Int}
+    positions_reference::Vector{SVector{Dimension,Float64}}
+    length_box_side::Float64
+    is_periodic::Bool
+    springs_tangential::Vector{SVector{Dimension,Float64}}
+    is_sliding::BitVector
 end
 
-NeighborList{D}(skin::Float64) where {D} =
-    NeighborList{D}(skin, Int[], Int[], SVector{D,Float64}[], NaN, true,
-                    SVector{D,Float64}[], falses(0))
+NeighborList{Dimension}(thickness_skin::Float64) where {Dimension} =
+    NeighborList{Dimension}(thickness_skin, Int[], Int[], SVector{Dimension,Float64}[], NaN,
+                            true, SVector{Dimension,Float64}[], falses(0))
 
 """
-    separation(a, b, side, periodic)
+    compute_separation(position_first, position_second, length_box_side, is_periodic)
 
-The vector from `b` to `a`: the nearest periodic image when `periodic`, the plain
-difference at walls.
+The vector from `position_second` to `position_first`: the nearest periodic image when
+`is_periodic`, the plain difference at walls.
 """
-@inline separation(a::SVector{D,Float64}, b::SVector{D,Float64}, side::Float64,
-                   periodic::Bool) where {D} =
-    periodic ? minimum_image(a - b, side) : a - b
+@inline compute_separation(position_first::SVector{Dimension,Float64},
+                           position_second::SVector{Dimension,Float64},
+                           length_box_side::Float64, is_periodic::Bool) where {Dimension} =
+    is_periodic ? find_minimum_image(position_first - position_second, length_box_side) :
+    position_first - position_second
 
 """
     CellGrid
 
-Particles binned into `cells_per_side^D` cells of side at least `reach`, stored as linked
-lists (`head` per cell, `next` per particle). Two particles closer than `reach` are in
-the same or adjacent cells. With fewer than 3 cells per side the grid is not used.
+Particles binned into `cells_number_per_side^D` cells of side at least `length_cell_min`,
+stored as linked lists (`first_particle_in_cell` per cell, `next_particle_in_cell` per
+particle). Two particles closer than `length_cell_min` are in the same or adjacent cells.
+With fewer than 3 cells per side the grid is not used.
 """
-struct CellGrid{D}
-    cells_per_side::Int
-    head::Vector{Int}
-    next::Vector{Int}
-    cell_of::Vector{CartesianIndex{D}}
+struct CellGrid{Dimension}
+    cells_number_per_side::Int
+    first_particle_in_cell::Vector{Int}
+    next_particle_in_cell::Vector{Int}
+    particle_cell::Vector{CartesianIndex{Dimension}}
 end
 
-function CellGrid(positions::Vector{SVector{D,Float64}}, side::Float64, reach::Float64,
-                  capacity::Int = length(positions)) where {D}
-    cells_per_side = max(1, floor(Int, side / reach))
-    head = zeros(Int, cells_per_side^D)
-    grid = CellGrid{D}(cells_per_side, head, zeros(Int, capacity),
-                       Vector{CartesianIndex{D}}(undef, capacity))
-    for i in eachindex(positions)
-        insert!(grid, i, positions[i], side)
+function CellGrid(positions::Vector{SVector{Dimension,Float64}}, length_box_side::Float64,
+                  length_cell_min::Float64,
+                  particles_number_max::Int = length(positions)) where {Dimension}
+    cells_number_per_side = max(1, floor(Int, length_box_side / length_cell_min))
+    first_particle_in_cell = zeros(Int, cells_number_per_side^Dimension)
+    cell_grid = CellGrid{Dimension}(
+        cells_number_per_side, first_particle_in_cell, zeros(Int, particles_number_max),
+        Vector{CartesianIndex{Dimension}}(undef, particles_number_max))
+    for index_particle in eachindex(positions)
+        insert!(cell_grid, index_particle, positions[index_particle], length_box_side)
     end
-    return grid
+    return cell_grid
 end
 
-@inline function cell_index(grid::CellGrid{D}, x::SVector{D,Float64}, side::Float64) where {D}
-    n = grid.cells_per_side
-    return CartesianIndex(ntuple(a -> clamp(floor(Int, x[a] / side * n) + 1, 1, n), Val(D)))
+@inline function find_cell_index(cell_grid::CellGrid{Dimension},
+                                 position::SVector{Dimension,Float64},
+                                 length_box_side::Float64) where {Dimension}
+    cells_number_per_side = cell_grid.cells_number_per_side
+    return CartesianIndex(ntuple(index_axis -> clamp(floor(Int, position[index_axis] /
+                                                                length_box_side *
+                                                                cells_number_per_side) + 1,
+                                                     1, cells_number_per_side),
+                                 Val(Dimension)))
 end
 
-@inline linear_index(grid::CellGrid{D}, c::CartesianIndex{D}) where {D} =
-    LinearIndices(ntuple(_ -> grid.cells_per_side, Val(D)))[c]
+@inline find_linear_index(cell_grid::CellGrid{Dimension},
+                          cell::CartesianIndex{Dimension}) where {Dimension} =
+    LinearIndices(ntuple(_ -> cell_grid.cells_number_per_side, Val(Dimension)))[cell]
 
-function Base.insert!(grid::CellGrid{D}, i::Int, x::SVector{D,Float64},
-                      side::Float64) where {D}
-    c = cell_index(grid, x, side)
-    grid.cell_of[i] = c
-    l = linear_index(grid, c)
-    grid.next[i] = grid.head[l]
-    grid.head[l] = i
-    return grid
+function Base.insert!(cell_grid::CellGrid{Dimension}, index_particle::Int,
+                      position::SVector{Dimension,Float64},
+                      length_box_side::Float64) where {Dimension}
+    cell = find_cell_index(cell_grid, position, length_box_side)
+    cell_grid.particle_cell[index_particle] = cell
+    index_cell = find_linear_index(cell_grid, cell)
+    cell_grid.next_particle_in_cell[index_particle] =
+        cell_grid.first_particle_in_cell[index_cell]
+    cell_grid.first_particle_in_cell[index_cell] = index_particle
+    return cell_grid
 end
 
 """
-    foreach_nearby(f, grid, cell)
+    visit_nearby_particles(visit_particle, cell_grid, cell)
 
-Call `f(j)` for every particle in `cell` and its `3^D - 1` neighbor cells. Needs at least
-3 cells per side, so that the neighbor cells are distinct.
+Call `visit_particle(index_particle)` for every particle in `cell` and its `3^D - 1`
+neighbor cells. Needs at least 3 cells per side, so that the neighbor cells are distinct.
 """
-@inline function foreach_nearby(f::F, grid::CellGrid{D}, c::CartesianIndex{D}) where {F,D}
-    n = grid.cells_per_side
-    for offset in CartesianIndices(ntuple(_ -> -1:1, Val(D)))
-        neighbor = CartesianIndex(ntuple(a -> mod1(c[a] + offset[a], n), Val(D)))
-        j = grid.head[linear_index(grid, neighbor)]
-        while j != 0
-            f(j)
-            j = grid.next[j]
+@inline function visit_nearby_particles(
+    visit_particle::VisitFunction, cell_grid::CellGrid{Dimension},
+    cell::CartesianIndex{Dimension}) where {VisitFunction,Dimension}
+    cells_number_per_side = cell_grid.cells_number_per_side
+    for cell_offset in CartesianIndices(ntuple(_ -> -1:1, Val(Dimension)))
+        cell_neighbor = CartesianIndex(ntuple(index_axis -> mod1(cell[index_axis] +
+                                                                 cell_offset[index_axis],
+                                                                 cells_number_per_side),
+                                              Val(Dimension)))
+        index_particle =
+            cell_grid.first_particle_in_cell[find_linear_index(cell_grid, cell_neighbor)]
+        while index_particle != 0
+            visit_particle(index_particle)
+            index_particle = cell_grid.next_particle_in_cell[index_particle]
         end
     end
     return nothing
 end
 
 """
-    build!(list, positions, diameters, side, periodic)
+    build_neighbors_list!(neighbors_list, positions, diameters, length_box_side,
+                          is_periodic)
 
 Wrap the positions into a periodic box (in place) and rebuild the pair list, carrying the
 tangential spring and sliding flag of every pair that was already in the old list.
 """
-function build!(list::NeighborList{D}, positions::Vector{SVector{D,Float64}},
-                diameters::Vector{Float64}, side::Float64,
-                periodic::Bool = true) where {D}
-    count = length(positions)
-    reach = maximum(diameters) + list.skin
+function build_neighbors_list!(neighbors_list::NeighborList{Dimension},
+                               positions::Vector{SVector{Dimension,Float64}},
+                               diameters::Vector{Float64}, length_box_side::Float64,
+                               is_periodic::Bool = true) where {Dimension}
+    particles_number = length(positions)
+    length_cell_min = maximum(diameters) + neighbors_list.thickness_skin
     # PROVISIONAL: tiny systems, where one pair could touch through two images, are refused
-    # rather than handled; the design allows any particles_count >= 2 (design §2).
-    if periodic
-        side > 2 * reach || throw(ArgumentError(
-            "the box side $(side) is too small for the nearest-image rule with the " *
-            "largest diameter $(maximum(diameters)); use more particles"))
-        for i in 1:count
-            positions[i] = wrap(positions[i], side)
+    # rather than handled; the design allows any particles_number >= 2 (design §2).
+    if is_periodic
+        length_box_side > 2 * length_cell_min ||
+        throw(ArgumentError(
+                  "the box side $(length_box_side) is too small for the nearest-image " *
+                  "rule with the " *
+                  "largest diameter $(maximum(diameters)); use more particles"))
+        for index_first in 1:particles_number
+            positions[index_first] = wrap_into_box(positions[index_first], length_box_side)
         end
     end
-    previous = Dict{Tuple{Int,Int},Int}()
-    for p in eachindex(list.first)
-        previous[(list.first[p], list.second[p])] = p
+    index_pair_previous = Dict{Tuple{Int,Int},Int}()
+    for index_pair in eachindex(neighbors_list.particles_first)
+        index_pair_previous[(neighbors_list.particles_first[index_pair],
+                             neighbors_list.particles_second[index_pair])] =
+            index_pair
     end
-    old_tangential = copy(list.tangential)
-    old_sliding = copy(list.sliding)
-    empty!(list.first)
-    empty!(list.second)
-    empty!(list.tangential)
-    empty!(list.sliding)
-    consider = (i, j) -> begin
-        cutoff = (diameters[i] + diameters[j]) / 2 + list.skin
-        dx = separation(positions[i], positions[j], side, periodic)
-        if dot_in_order(dx, dx) < cutoff^2
-            push!(list.first, i)
-            push!(list.second, j)
-            p = get(previous, (i, j), 0)
-            if p == 0
-                push!(list.tangential, zero(SVector{D,Float64}))
-                push!(list.sliding, false)
+    springs_tangential_previous = copy(neighbors_list.springs_tangential)
+    is_sliding_previous = copy(neighbors_list.is_sliding)
+    empty!(neighbors_list.particles_first)
+    empty!(neighbors_list.particles_second)
+    empty!(neighbors_list.springs_tangential)
+    empty!(neighbors_list.is_sliding)
+    add_pair_if_close = (index_first, index_second) -> begin
+        distance_cutoff = (diameters[index_first] + diameters[index_second]) / 2 +
+                          neighbors_list.thickness_skin
+        displacement = compute_separation(positions[index_first], positions[index_second],
+                                          length_box_side, is_periodic)
+        if dot_in_order(displacement, displacement) < distance_cutoff^2
+            push!(neighbors_list.particles_first, index_first)
+            push!(neighbors_list.particles_second, index_second)
+            index_pair = get(index_pair_previous, (index_first, index_second), 0)
+            if index_pair == 0
+                push!(neighbors_list.springs_tangential, zero(SVector{Dimension,Float64}))
+                push!(neighbors_list.is_sliding, false)
             else
-                push!(list.tangential, old_tangential[p])
-                push!(list.sliding, old_sliding[p])
+                push!(neighbors_list.springs_tangential,
+                      springs_tangential_previous[index_pair])
+                push!(neighbors_list.is_sliding, is_sliding_previous[index_pair])
             end
         end
     end
-    grid = CellGrid(positions, side, reach)
-    if grid.cells_per_side < 3
-        for i in 1:count-1, j in i+1:count
-            consider(i, j)
+    cell_grid = CellGrid(positions, length_box_side, length_cell_min)
+    if cell_grid.cells_number_per_side < 3
+        for index_first in 1:particles_number-1,
+            index_second in index_first+1:particles_number
+            add_pair_if_close(index_first, index_second)
         end
     else
-        for i in 1:count
-            foreach_nearby(j -> (j > i && consider(i, j)), grid, grid.cell_of[i])
+        for index_first in 1:particles_number
+            visit_nearby_particles(index_second -> (index_second > index_first &&
+                                                    add_pair_if_close(index_first,
+                                                                      index_second)),
+                                   cell_grid, cell_grid.particle_cell[index_first])
         end
     end
-    list.reference_positions = copy(positions)
-    list.side = side
-    list.periodic = periodic
-    return list
+    neighbors_list.positions_reference = copy(positions)
+    neighbors_list.length_box_side = length_box_side
+    neighbors_list.is_periodic = is_periodic
+    return neighbors_list
 end
 
 """
-    needs_rebuild(list, positions, side) -> Bool
+    needs_rebuild(neighbors_list, positions, length_box_side) -> Bool
 
 True when the box side has changed or some particle has moved more than half the skin
 since the last build.
 """
-function needs_rebuild(list::NeighborList{D}, positions::Vector{SVector{D,Float64}},
-                       side::Float64) where {D}
-    side == list.side || return true
-    limit = (list.skin / 2)^2
-    @inbounds for i in eachindex(positions)
-        dx = separation(positions[i], list.reference_positions[i], side, list.periodic)
-        dot_in_order(dx, dx) > limit && return true
+function needs_rebuild(neighbors_list::NeighborList{Dimension},
+                       positions::Vector{SVector{Dimension,Float64}},
+                       length_box_side::Float64) where {Dimension}
+    length_box_side == neighbors_list.length_box_side || return true
+    distance_squared_max = (neighbors_list.thickness_skin / 2)^2
+    @inbounds for index_particle in eachindex(positions)
+        displacement = compute_separation(
+            positions[index_particle], neighbors_list.positions_reference[index_particle],
+            length_box_side, neighbors_list.is_periodic)
+        dot_in_order(displacement, displacement) > distance_squared_max && return true
     end
     return false
 end

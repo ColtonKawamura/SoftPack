@@ -54,7 +54,7 @@ engineering-shear modulus; verdicts at $|\lambda_\text{min}| < 10^{-9}$ are marg
 
 | block | packings | what it runs |
 |:--|--:|:--|
-| `grid` | 2470 | every packing-producing attempt of `factorial.jl` (the 2480 attempts less the ten `write_packing` rows), through its `OBSERVER` hook: the same grid, not a copy of it |
+| `grid` | 2470 | every packing-producing attempt of `factorial.jl` (the 2480 attempts less the ten `write_packing` rows), through its `ATTEMPT_OBSERVER` hook: the same grid, not a copy of it |
 | `paper` | 515 | the paper's own 2D grid: $N \in \lbrace 16 \dots 1024 \rbrace$, $P \in \lbrace 10^{-6} \dots 10^{-2} \rbrace$, 20/20/20/20/10/8/5 seeds |
 
 The `grid` block includes the 18 documented geometric refusals and 1281 nonconverged rows
@@ -69,8 +69,12 @@ julia --project=. benchmarks/shear_modulus.jl all        # grid, then paper
 julia --project=. benchmarks/shear_modulus_analyze.jl    # figures and the tables below
 ```
 
-One CSV row per packing, appended as soon as the row ends:
-`block,id,name,status,detail,pack_s,check_s,D,N,rattlers,P,phi,z,dz,ndz,dof,lam,gmin,gmax,gdc,contact,friction,boundary,type`.
+One CSV row per packing, appended as soon as the row ends: `block`, `index_attempt`, `name`,
+`status`, `detail`, `seconds_pack`, `seconds_check`, `dimension`, `particles_number`,
+`rattlers_number`, `pressure`, `fraction_packing`, `contacts_number_per_particle`,
+`contacts_number_excess_per_particle`, `contacts_number_excess`, `components_number_free`,
+`eigenvalue_min`, `modulus_shear_min`, `modulus_shear_max`, `modulus_shear_mean`,
+`law_contact`, `friction_model`, `boundary`, `shear_type`.
 
 ## What the run found
 

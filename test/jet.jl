@@ -10,7 +10,7 @@
 #
 #  The report is not a gate. Most findings at this stage are inside HDF5 and
 #  StaticArrays, which the package does not control; what it found in SoftPack
-#  itself (a `stiffness_ratio` that was neither `:matched` nor a number, and
+#  itself (a `ratio_stiffness` that was neither `:matched` nor a number, and
 #  died inside the force loop) is now fixed and tested in the suite.
 # ---------------------------------------------------------------------------
 

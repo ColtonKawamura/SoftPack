@@ -1,8 +1,8 @@
 section,name,status,detail,seconds
-api,contact_pressure,ok,9.999168728783112e-5,0.00
-api,mean_normal_force,ok,0.00012141028051940173,0.00
+api,compute_pressure_contact,ok,9.999168728783112e-5,0.00
+api,compute_force_normal_mean,ok,0.00012141028051940173,0.00
 api,is_converged,ok,true,0.00
-api,run_state,ok,RunState of 32 particles,0.00
+api,build_run_state,ok,RunState of 32 particles,0.00
 api,find_rattlers ContactCount,ok,rattlers=2,0.00
 api,find_rattlers ContactCount,ok,rattlers=2,0.00
 api,find_rattlers TwoContact,ok,rattlers=2,0.00
@@ -246,7 +246,7 @@ recording,snapshots,ok,phi=0.8310 z=4.0645 conv=true steps=6484,0.02
 recording,movie,ok,phi=0.8310 z=4.0645 conv=true steps=6484,0.04
 recording,all three,ok,phi=0.8310 z=4.0645 conv=true steps=6484,0.04
 recording,restart_packing continuation,ok,phi=0.8310 z=4.0645 conv=true steps=6484,1.19
-recording,restart rejects a physics change,refused,ArgumentError: a restart may change only steps_max; failure_action; convergence; restart_file; snapshots; movie; pressure_tolerance; not :friction (design §6),0.05
+recording,restart rejects a physics change,refused,ArgumentError: You requested a restart with friction_model = CundallStrack(0.3; :matched); but the restart_packing you passed stores friction_model = nothing. A restart may change only steps_number_max; failure_action; c,0.05
 restart,continue FIRE Periodic friction=off,ok,phi=0.8310 z=4.0645 conv=true steps=6484,0.11
 restart,continue DampedDynamics Periodic friction=off,ok,phi=0.8455 z=4.1250 conv=true steps=71292,9.87
 restart,continue FIRE Walls friction=off,ok,phi=0.7690 z=3.5862 conv=true steps=7993,0.26
@@ -256,13 +256,13 @@ restart,continue DampedDynamics Periodic friction=on,ok,phi=0.8236 z=3.5000 conv
 restart,continue FIRE Walls friction=on,ok,phi=0.7017 z=2.9667 conv=true steps=4788,0.22
 restart,continue DampedDynamics Walls friction=on,ok,phi=0.7254 z=3.1364 conv=true steps=31186,2.58
 refusal,dimension 4,refused,ArgumentError: dimension must be 2 or 3; got 4,0.00
-refusal,one particle,refused,ArgumentError: particles_count must be at least 2; got 1,0.00
+refusal,one particle,refused,ArgumentError: particles_number must be at least 2; got 1,0.00
 refusal,Mindlin with Hookean,refused,ArgumentError: Mindlin friction needs Hertzian contacts (design §13),0.00
 refusal,unknown integrator,refused,ArgumentError: integrator must be :centered_velocity_verlet; :lagged_velocity_verlet or :semi_implicit_euler; got nope,0.00
 refusal,negative stiffness,refused,ArgumentError: stiffness must be positive,0.00
-refusal,steps_max 0,refused,ArgumentError: steps_max must be at least 1,0.00
+refusal,steps_number_max 0,refused,ArgumentError: steps_number_max must be at least 1,0.00
 refusal,failure_action bad,refused,ArgumentError: failure_action must be :warn or :error,0.00
-refusal,negative tolerance,refused,ArgumentError: tolerance must be positive,0.00
-refusal,bad drag during,refused,ArgumentError: during must be :always or :compression,0.00
-refusal,coulomb_limit total,refused,ArgumentError: coulomb_limit = :total is designed but not implemented yet: it needs the normal dashpot back from the algorithm (§7). Use the default :elastic.,0.00
-refusal,negative rattler floor,refused,ArgumentError: ForceFloor floor must be non-negative,0.00
+refusal,negative tolerance,refused,ArgumentError: RelativeForce tolerance_force must be positive,0.00
+refusal,bad drag during,refused,ArgumentError: active_during must be :always or :compression,0.00
+refusal,limit_coulomb total,refused,ArgumentError: limit_coulomb = :total is designed but not implemented yet: it needs the normal dashpot back from the algorithm (§7). Use the default :elastic.,0.00
+refusal,negative rattler floor,refused,ArgumentError: ForceFloor floor_force must be non-negative,0.00

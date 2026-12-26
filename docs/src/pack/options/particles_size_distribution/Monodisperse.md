@@ -34,13 +34,13 @@ using SoftPack                                   # load the package
 
 packing = pack(                                  # run the packing
     dimension = 3,                               # monodisperse disks crystallize in 2D
-    particles_count = 512,                       # more particles for better statistics
+    particles_number = 512,                      # more particles for better statistics
     particles_size_distribution = Monodisperse(  # one diameter for every particle
         diameter = 1.0,                          # every particle has this diameter
     ),                                           # end Monodisperse call
     seed = 1,                                    # fixed random seed
 )                                                # end of pack call
-packing.packing_fraction                         # measured packing fraction
+packing.fraction_packing                         # measured packing fraction
 ```
 
 ## References

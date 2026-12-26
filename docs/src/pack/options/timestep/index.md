@@ -11,7 +11,7 @@ also accepted; it is interpreted in units of $\sqrt{m_{\mathrm{min}}/k}$.
 
 ![Two fixed time steps on the same run](timestep.svg)
 
-*The mean kinetic energy through the same 128-disk run with a fixed step of $0.05\,\tau$ (blue) and $0.5\,\tau$ (red), where $\tau = \sqrt{m/k}$. The coarse step resolves the collision badly: the energy floors ten orders of magnitude higher and the run reaches `steps_max` without meeting the force test. The `CollisionTime()` default keeps the step at $1/50$ of the contact time for this reason.*
+*The mean kinetic energy through the same 128-disk run with a fixed step of $0.05\,\tau$ (blue) and $0.5\,\tau$ (red), where $\tau = \sqrt{m/k}$. The coarse step resolves the collision badly: the energy floors ten orders of magnitude higher and the run reaches `steps_number_max` without meeting the force test. The `CollisionTime()` default keeps the step at $1/50$ of the contact time for this reason.*
 
 ## Call
 
@@ -44,14 +44,14 @@ pack(                # run the packing
 ## Example
 
 ```julia
-using SoftPack              # load the package
+using SoftPack               # load the package
 
-packing = pack(             # run the packing
-    timestep = 0.02,        # a fixed step, in units of sqrt(m_min/k)
-    particles_count = 256,  # number of particles
-    seed = 1,               # fixed random seed
-)                           # end of pack call
-packing.timestep_start      # the initial time step
+packing = pack(              # run the packing
+    timestep = 0.02,         # a fixed step, in units of sqrt(m_min/k)
+    particles_number = 256,  # number of particles
+    seed = 1,                # fixed random seed
+)                            # end of pack call
+packing.timestep_start       # the initial time step
 ```
 
 ## References
