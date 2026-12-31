@@ -76,8 +76,13 @@ A run that stops short (step budget, strain step too small, target out of reach)
   giving the same packing across Julia versions.
 - **A restart continues the same trajectory** (§6). The file holds the state the current
   compression trial started from, the step at which that trial began, and the contact
-  history. Each trial's FIRE minimizer starts fresh, so no FIRE state is stored. Any new
-  piece of run state has to go into `write_state` and `read_state` too.
+  history of that moment, for pairs and walls. Each trial's FIRE minimizer starts fresh, so
+  no FIRE state is stored. A file whose run had not converged and whose
+  `convergence_criteria` and `tolerance_pressure` are the stored ones repeats its trial
+  without evaluating the forces first, because an evaluation updates the friction springs:
+  `resume_packing` uses the stored `converged`. A changed tolerance or a finished packing
+  evaluates the forces again. Any new piece of run state has to go into `write_state` and
+  `read_state` too.
 - **A threaded run is reproducible at its own thread count**, not across counts, so a run
   keeps the count it resolved (§7).
 - **Open choices are marked `PROVISIONAL` in the source.** `grep -rn PROVISIONAL src`
@@ -90,9 +95,9 @@ A setting is more than its type. Touch every place that applies:
 1. `DECISIONS.md`: the call, the default, the reason and the source (§0 first).
 2. `settings.jl`: the type and its `validate_*`; `throw_not_implemented` for values refused.
 3. The file that uses it (the table above says which).
-4. `restart.jl`: the `*_dict` and `*_from_dict` pair for its kind of setting, so it
-   survives a restart. The test "every serializable setting survives the restart round
-   trip" covers this.
+4. `restart.jl`: the `parse_*` function for its kind of setting, so it survives a restart
+   (writing needs nothing: every field of the type is stored under its own name). The test
+   "every serializable setting survives the restart round trip" covers this.
 5. `test/runtests.jl`, with the section number in the test name.
 6. `benchmarks/factorial.jl` (a new discrete axis) and `benchmarks/coverage.jl` (one run).
 7. The docs-site page under `docs/src/pack/options/`, and the wiki page for the section.

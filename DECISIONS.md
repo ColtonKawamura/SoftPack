@@ -758,11 +758,11 @@ packing = pack(restart_packing = "packing.h5")  # continues where it stopped
   system configuration from a restart file. This allows continuation of a previous
   run."
 - Everything needed is in the file (§11): every particle, including rattlers; positions,
-  velocities, rotations and spins; the contact history (tangential springs and their sliding flags, wall contacts included); the box and its boundary;
-  the algorithm's internal state (FIRE's current step and mixing coefficient and its
-  counters); the state of the compression protocol (§2: the accepted state, the strain
-  step, the counts of accepted and rejected steps, and whether drag is on); the step
-  count; every setting; and
+  velocities, rotations and spins; the contact history (tangential springs and their
+  sliding flags, wall contacts included); the box and its boundary; the state of the
+  compression protocol (§2: the accepted state, the strain step, the counts of accepted
+  and rejected steps, and whether drag is on); the state the compression trial in
+  progress started from; the step count; every setting; and
   the SoftPack and Julia versions. A restart needs no other input. LAMMPS does not do
   this: [LAMMPSwriterestart] "Although the purpose of restart files is to enable
   restarting a simulation from where it left off, not all information about a
@@ -776,12 +776,25 @@ packing = pack(restart_packing = "packing.h5")  # continues where it stopped
   velocities, which are used at half-step values every timestep when forces are
   computed. When a run restarts, forces are initially evaluated with a full-step
   velocity, which is different than if the run had continued." SoftPack's dashpots
-  depend on velocity too, so the file records which `DampedDynamics` integrator wrote it
-  and stores that integrator's state (§8, "Integrator"). The lagged velocity Verlet
-  stores the forces and torques of the last evaluation, because they were built from a
-  half-step velocity and cannot be rebuilt from the stored positions and velocities;
-  the centered velocity Verlet and the semi-implicit Euler store only positions and
-  velocities. The exact-continuation test runs for each integrator. **SoftPack choice.**
+  depend on velocity too, so a restart never continues in the middle of a relaxation. It
+  repeats the compression trial that was in progress from the start of that trial, where
+  every particle is at rest and the algorithm starts fresh. It needs no half-step force
+  (§8, "Integrator"), and no step, mixing coefficient or counter of FIRE. The
+  exact-continuation test runs for FIRE and for each `DampedDynamics` integrator, in a
+  periodic box and between frictional walls. **SoftPack choice.**
+- **Decision (December 2026).** A file saved in the middle of a trial holds the contact
+  history twice: as it is, and as it was when the trial began. A restart reads the
+  second, for the walls as for the pairs. **Why.** The wall springs used to be those of
+  the moment of the save. None of 40 restarts between frictional walls then ended in the
+  packing of the uninterrupted run (24 or 64 particles, 2D and 3D), and a particle ended
+  up to 0.32 small-particle diameters away.
+- **Decision (December 2026).** A restart whose file says the run had not converged
+  (`converged = false`) and that keeps the stored `convergence_criteria` and
+  `tolerance_pressure` repeats its trial without evaluating the forces first, using the
+  stored `converged`. **Why.** That evaluation updated the friction springs and could
+  clear a sliding flag the uninterrupted run kept; with the check skipped, 8 of 8
+  frictional seeds matched the uninterrupted run (5 of 8 on `main`). A changed tolerance
+  or a finished packing evaluates the forces again.
 - On a different SoftPack or Julia version the restart runs but warns that it may not
   be exact, as LAMMPS does: [LAMMPSreadrestart] "Several things can prevent exact
   restarts due to round-off effects, in which case the trajectories in the 2 runs will
@@ -799,15 +812,18 @@ packing = pack(restart_packing = "packing.h5")  # continues where it stopped
   those keywords as it checks keywords: a run-control setting is applied, and any other setting
   raises an error, even at its default value. The record is not written to the file.
   **SoftPack choice.**
-- **Decision (December 2026).** The file carries a format tag, `softpack-2`, and a file
+- **Decision (December 2026).** The file carries a format tag, `softpack-3`, and a file
   with any other tag is refused with an error that names both tags. The entries of the
   file are spelled like the fields they fill (§1), so a file from before the names
   changed cannot be read: rerun the packing, or read the file with the version that wrote
-  it. **SoftPack choice**: one spelling per quantity, instead of a second reader that
-  translates the old one.
+  it. The tag changes when the entries do: a `softpack-2` file does not hold the wall
+  springs a trial started with. **SoftPack choice**: one spelling per quantity, instead of
+  a second reader that translates the old one.
 - A converged packing can be restarted too, for example with a tighter `convergence_criteria`
-  tolerance. The test of §5 runs at step 0, so the same settings stop at once. The output
-  records each restart (file and step).
+  tolerance. The test of §5 runs at step 0, so the same settings stop at once, with every
+  particle where it was. The forces are evaluated once more, so with friction they can
+  change by rounding error, and a contact at the Coulomb limit can change its sliding
+  flag. The output records each restart (file and step).
 
 ```julia
 pack(restart_file = nothing)
@@ -1431,7 +1447,7 @@ separate setting (§14).
 - Velocity Verlet with a velocity-dependent force is first order: [Golshan2023] "When the force depends on the velocity ... the scheme is first-order accurate for both position and velocity", and still more accurate than the explicit Euler in practice.
 - The cost of the centered form: it needs a linear solve over the contacts every step, $\left(\mathbf M + \tfrac{\Delta t}{2}\boldsymbol\Gamma\right)\mathbf v_{n+1} = \mathbf M\mathbf v_{n+1/2} + \tfrac{\Delta t}{2}\mathbf F(\mathbf r_{n+1})$. [Samiei2013] find in DEM that "though the implicit integration enables larger time steps ... the overall speed up is overruled by higher computational costs of the implicit method". **SoftPack note**: the default is to be checked against the cost on packings (a benchmark is planned); if the solve dominates, the default changes.
 - The algorithm assembles $\boldsymbol\Gamma$ from the contact table of §7: each contact's normal and tangential dashpot coefficients from its stiffnesses and the masses, its normal and lever arms, and its sliding flag. The force model therefore does not need to know which integrator runs. **SoftPack choice.**
-- The half-step state is defined per integrator. Only the lagged form has one: the forces and torques of the last evaluation, because they used $\mathbf v_{n-1/2}$. For the other two, the forces and torques are a function of the stored positions, velocities and contact history (sliding flags included), and a restart recomputes them. The exact-continuation test (§6) runs for each integrator, and a failure means a piece of state is missing. **SoftPack choice.**
+- The half-step state is defined per integrator. Only the lagged form has one: the forces and torques of the last evaluation, because they used $\mathbf v_{n-1/2}$. For the other two, the forces and torques are a function of the positions, velocities and contact history (sliding flags included). A restart needs neither, because it repeats the interrupted compression trial from rest (§6). The exact-continuation test runs for each integrator, and a failure means a piece of state is missing. **SoftPack choice.**
 - Failure mechanism: each integrator blows up when $\Delta t$ exceeds its stable step. The lagged form and the Euler lose stable step as damping grows; the centered form does not. The run-time check of §12 compares $\Delta t$ with the stable step of the chosen integrator and warns; it does not change the step.
 - We did not find a paper that compares these three for relaxing jammed packings with contact dashpots (a few searches, 2026-11-24). Related work: [Rougier2004], [Hanley2016], [Vyas2025] and [deKlerk2022] on DEM integrators, and [Martys1999] and [GronbechJensen2013] on Verlet schemes with velocity-dependent or linear friction forces. A benchmark of the three is planned for the SoftPack paper.
 
