@@ -116,8 +116,8 @@ function compress_to_target!(system::ParticleSystem{Dimension}, parameters::Pack
         # The state this trial starts from, kept so that a checkpoint written in the middle
         # of the trial can be read back as the trial's own start (see write_checkpoint!):
         # the reset above moves the positions but not the rotation angles, and the pair
-        # order and reference positions of the neighbor list are part of the state a chaotic
-        # trajectory needs.
+        # order and reference positions of the neighbor list and the friction springs of
+        # pairs and walls are part of the state a chaotic trajectory needs.
         compression_state.index_step_trial_start = control.index_step
         compression_state.positions_trial_start = copy(system.positions)
         compression_state.rotations_trial_start = copy(system.rotations)
@@ -131,6 +131,9 @@ function compress_to_target!(system::ParticleSystem{Dimension}, parameters::Pack
              thickness_skin = system.neighbors_list.thickness_skin,
              length_box_side = system.neighbors_list.length_box_side,
              is_periodic = system.neighbors_list.is_periodic)
+        compression_state.walls_trial_start =
+            (springs_tangential = copy(system.springs_wall_tangential),
+             is_sliding = copy(system.is_wall_sliding))
         steps_number_left =
             control.steps_number_max - (control.index_step - control.index_step_at_start)
         steps_number_left <= 0 &&

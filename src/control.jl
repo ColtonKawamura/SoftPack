@@ -9,7 +9,7 @@
 
 What the compression protocol must remember between trials (design §2): the accepted
 positions and side, the strain step, the counts of accepted and rejected steps, whether
-drag is on, and FIRE's state when a restart lands in the middle of a trial.
+drag is on, and the state the trial in progress started from, which a restart repeats.
 """
 mutable struct CompressionState{Dimension}
     positions_accepted::Vector{SVector{Dimension,Float64}}
@@ -24,13 +24,14 @@ mutable struct CompressionState{Dimension}
     positions_trial_start::Union{Nothing,Any}
     length_box_side_trial_start::Float64
     neighbors_list_trial_start::Union{Nothing,Any}
+    walls_trial_start::Union{Nothing,Any}
     is_trial_resumed::Bool
 end
 
 CompressionState(positions::Vector{SVector{Dimension,Float64}}, length_box_side::Float64,
                  strain_step::Float64) where {Dimension} =
     CompressionState{Dimension}(copy(positions), length_box_side, strain_step, 0, 0, false,
-                                0, false, nothing, nothing, 0.0, nothing, false)
+                                0, false, nothing, nothing, 0.0, nothing, nothing, false)
 
 """
     RecordingSchedule

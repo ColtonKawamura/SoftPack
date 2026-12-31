@@ -7,9 +7,13 @@ from a [`restart_file`](restart_file/index.md) saved during the run with
 [`RestartFile()`](restart_file/RestartFile.md) [LAMMPSreadrestart]: the stored state is
 loaded and the run continues from it: the compression state, the contact
 history and the settings all come back, so the continuation is the same run, not a new one.
-A restart redoes the compression trial that was in progress from the accepted state, which
-is why continuing a finished packing leaves it unchanged and why an interrupted run reaches the
-same packing in the same number of steps as the uninterrupted one.
+A restart redoes the compression trial that was in progress from the start of that trial, with the
+friction springs that contacts and walls had then. An interrupted run continued with the same
+tolerances therefore reaches the same packing, bit for bit, in the same number of steps as the
+uninterrupted one, on the same machine and with the same SoftPack and Julia versions. A finished packing restarted with the same settings
+stops at once, with every particle where it was; with friction its forces are evaluated once more,
+so they can change by rounding error, and a contact at the Coulomb limit can change its sliding
+flag.
 
 Only run-control settings may differ from the stored ones: `steps_number_max`, `failure_action`,
 `convergence_criteria`, `restart_file`, `snapshots`, `movie` and `tolerance_pressure`. Any other
@@ -19,8 +23,9 @@ from step 0 of the run, so a restart gets a fresh budget of `steps_number_max` s
 the step its interrupted trial began (the step the file stopped at, when it was written between
 trials), whether or not the restart passes one; a recording schedule counts `every` from that same step.
 
-The file carries a format tag, `softpack-2`. A file with any other tag was written by a version
-with other names, and is refused; read it with the version that wrote it, or rerun the packing.
+The file carries a format tag, `softpack-3`. A file with any other tag was written by a version
+with other names or entries, and is refused; read it with the version that wrote it, or rerun the
+packing.
 
 A resumed run keeps the stored `restart_file` unless the call passes another one, so its checkpoints
 go on being written to the same file, and a copy taken before the restart is the only way to keep the

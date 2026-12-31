@@ -25,7 +25,7 @@ struct RunResults
 end
 
 "The format tag every restart file carries; a file with another tag is refused."
-const RESTART_FORMAT = "softpack-2"
+const RESTART_FORMAT = "softpack-3"
 
 # --- Settings serialization --------------------------------------------------
 
@@ -384,22 +384,13 @@ function write_state(
                                       "state/compression_state/neighbors_list_trial_start",
                                       compression_state.neighbors_list_trial_start,
                                       compression_level)
+                write_wall_springs!(
+                    file, "state/compression_state/walls_trial_start",
+                    compression_state.walls_trial_start.springs_tangential,
+                    compression_state.walls_trial_start.is_sliding, compression_level)
             end
-            if size(system.springs_wall_tangential, 1) > 0
-                walls_number, particles_number = size(system.springs_wall_tangential)
-                springs_tangential = Array{Float64}(undef, Dimension, walls_number,
-                                                    particles_number)
-                for index_wall in 1:walls_number, index_particle in 1:particles_number,
-                    index_axis in 1:Dimension
-                    springs_tangential[index_axis, index_wall, index_particle] =
-                        system.springs_wall_tangential[index_wall, index_particle][
-                            index_axis]
-                end
-                write_dataset!(file, "state/walls/springs_tangential", springs_tangential,
-                               compression_level)
-                write_dataset!(file, "state/walls/is_sliding",
-                               collect(UInt8.(system.is_wall_sliding)), compression_level)
-            end
+            write_wall_springs!(file, "state/walls", system.springs_wall_tangential,
+                                system.is_wall_sliding, compression_level)
             attributes(file)["compression_length_box_side_accepted"] =
                 compression_state.length_box_side_accepted
             attributes(file)["compression_strain_step"] = compression_state.strain_step
@@ -429,6 +420,32 @@ function write_state(
         rm(temporary_path; force = true)
         rethrow()
     end
+    return nothing
+end
+
+"""
+    write_wall_springs!(file, group_path, springs_tangential, is_sliding, compression_level)
+
+Write the wall tangential springs and wall sliding flags under `group_path`: the springs as
+a `Dimension` x walls x particles array and the flags as `UInt8`. Writes nothing when
+there are no walls, as in a periodic box.
+"""
+function write_wall_springs!(file, group_path::AbstractString,
+                             springs_tangential::Matrix{SVector{Dimension,Float64}},
+                             is_sliding, compression_level) where {Dimension}
+    size(springs_tangential, 1) > 0 || return nothing
+    walls_number, particles_number = size(springs_tangential)
+    springs_tangential_array = Array{Float64}(undef, Dimension, walls_number,
+                                              particles_number)
+    for index_wall in 1:walls_number, index_particle in 1:particles_number,
+        index_axis in 1:Dimension
+        springs_tangential_array[index_axis, index_wall, index_particle] =
+            springs_tangential[index_wall, index_particle][index_axis]
+    end
+    write_dataset!(file, group_path * "/springs_tangential", springs_tangential_array,
+                   compression_level)
+    write_dataset!(file, group_path * "/is_sliding", collect(UInt8.(is_sliding)),
+                   compression_level)
     return nothing
 end
 
@@ -520,9 +537,9 @@ function read_state(path::AbstractString)
         moments_inertia = read(file["state/particles/moments_inertia"])
         # A file written in the middle of a compression trial holds the state the *trial*
         # started from, because the trial is what the resumed run repeats (see
-        # write_checkpoint!). Those are the positions, rotations, side and neighbor list
-        # read here; the mid-trial velocities and spins are dropped, since a trial starts
-        # from rest.
+        # write_checkpoint!). Those are the positions, rotations, side, neighbor list and
+        # wall springs read here; the mid-trial velocities and spins are dropped, since a
+        # trial starts from rest.
         is_trial_resumed = file_attributes["compression_is_mid_trial"] &&
                            haskey(file, "state/compression_state/positions_trial_start")
         positions_matrix = read(file[is_trial_resumed ?
@@ -556,15 +573,17 @@ function read_state(path::AbstractString)
                                 is_trial_resumed ?
                                 "state/compression_state/neighbors_list_trial_start" :
                                 "state/neighbors_list")
+        group_path_walls = is_trial_resumed ?
+                           "state/compression_state/walls_trial_start" : "state/walls"
         if size(system.springs_wall_tangential, 1) > 0
-            springs_wall_tangential = read(file["state/walls/springs_tangential"])
+            springs_wall_tangential = read(file[group_path_walls * "/springs_tangential"])
             for index_wall in axes(system.springs_wall_tangential, 1),
                 index_particle in axes(system.springs_wall_tangential, 2)
                 system.springs_wall_tangential[index_wall, index_particle] =
                     SVector{dimension,Float64}(
                         springs_wall_tangential[:, index_wall, index_particle])
             end
-            system.is_wall_sliding .= Bool.(read(file["state/walls/is_sliding"]))
+            system.is_wall_sliding .= Bool.(read(file[group_path_walls * "/is_sliding"]))
         end
         copyto!(system.positions_last, system.positions)
         copyto!(system.rotations_last, system.rotations)
