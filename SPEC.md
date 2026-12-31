@@ -25,7 +25,7 @@ stored in the output file. A packing is describable by the arguments that made i
 | R4 | Failure is a value: a run that stops short returns `converged = false` and a `stop_reason`; `failure_action = :error` makes it throw. | README, DECISIONS §6 | "failure handling (§6)", "unreachable target pressure (§2)" |
 | R5 | Compress isotropically to a target pressure, stop by a named convergence test, find and flag rattlers by a named rule. | README, DECISIONS §2, §5, §9 | "convergence tests (§5)", "rattler rules (§9)" |
 | R6 | A seed gives the same packing on every supported Julia version. A threaded run is reproducible at its own thread count, not across counts. | README, DECISIONS §10, §7 | "threads (§7)"; `sum_in_order` ([ARCHITECTURE.md](ARCHITECTURE.md)) |
-| R7 | `restart_packing` continues a run exactly (bit for bit), frictional runs included. | README, DECISIONS §6 | "write_packing and restart (§6, §11)" |
+| R7 | `restart_packing` continues a run exactly (bit for bit), frictional runs included. | README, DECISIONS §6 | "a restart repeats a frictional run exactly (§6)", "a restart is exact with each integrator, and twice in a row (§6, §8)" |
 | R8 | An output file carries its settings, seed, random-number generator, code version, git commit and design revision; HDF5 by default, CSV as an option. | README, DECISIONS §11 | "write_packing and restart (§6, §11)" |
 | R9 | The benchmarks reproduce the published jamming and friction results of O'Hern et al. (2003) and Silbert et al. (2010). README states 720 runs. | README | `benchmarks/paper_figures/` |
 | R10 | `write_lammps` writes a LAMMPS data file from which LAMMPS computes the same forces, to about $10^{-11}$ of the mean contact force. | README | `benchmarks/cross_code.jl`, "write_lammps (§11)" |

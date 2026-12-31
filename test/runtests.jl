@@ -711,6 +711,50 @@ end
     @test packing_damped isa Packing
 end
 
+"""
+    find_fields_different_nested(value, value_expected, field_path) -> Vector{String}
+
+Return the paths of the fields where the two values are not `isequal`. A struct is compared
+field by field, nested ones too, because `isequal` on a mutable struct only asks whether
+both are the same object. An array is compared as a whole.
+"""
+function find_fields_different_nested(value, value_expected, field_path::String)
+    isequal(value, value_expected) && return String[]
+    is_compared_by_field = typeof(value) == typeof(value_expected) &&
+                           !(value isa AbstractArray) && fieldcount(typeof(value)) > 0
+    is_compared_by_field || return [field_path]
+    return reduce(vcat, [find_fields_different_nested(getfield(value, field_name),
+                                                      getfield(value_expected, field_name),
+                                                      "$field_path.$field_name")
+                         for field_name in fieldnames(typeof(value))])
+end
+
+"""
+    find_fields_different(packing::Packing, packing_expected::Packing) -> Vector{String}
+
+Return the paths of the fields where the two packings are not `isequal`, such as `"forces"`
+or `"system.velocities"`. Compares `Packing` with everything inside `system`, and the
+compression state in `control`, because a restart continues from both. Leaves out what
+belongs to the call: `runtime_seconds`, `settings`, `trace`, the rest of `control`, and the
+count of force evaluations in `system`, which starts over on a restart.
+"""
+function find_fields_different(packing::Packing, packing_expected::Packing)
+    fields_left_out = (:runtime_seconds, :settings, :control, :trace)
+    fields_different = String[]
+    for field_name in fieldnames(Packing)
+        field_name in fields_left_out && continue
+        append!(fields_different,
+                find_fields_different_nested(getfield(packing, field_name),
+                                             getfield(packing_expected, field_name),
+                                             string(field_name)))
+    end
+    append!(fields_different,
+            find_fields_different_nested(packing.control.compression_state,
+                                         packing_expected.control.compression_state,
+                                         "control.compression_state"))
+    return filter(!=("system.force_evaluations_number"), fields_different)
+end
+
 @testset "write_packing and restart (§6, §11)" begin
     mktempdir() do directory
         path = joinpath(directory, "packing.h5")
@@ -782,28 +826,7 @@ end
             # a 10 000-step checkpoint needs more than that to reach the converged packing
             packing_resumed = pack(restart_packing = path_checkpoint,
                                    steps_number_max = 2_000_000)
-            @test packing_resumed.converged == packing_uninterrupted.converged
-            @test packing_resumed.steps_number == packing_uninterrupted.steps_number
-            @test packing_resumed.positions == packing_uninterrupted.positions
-            @test packing_resumed.diameters == packing_uninterrupted.diameters
-            @test packing_resumed.masses == packing_uninterrupted.masses
-            @test packing_resumed.forces == packing_uninterrupted.forces
-            @test packing_resumed.torques == packing_uninterrupted.torques
-            @test packing_resumed.is_rattler == packing_uninterrupted.is_rattler
-            @test packing_resumed.pressure == packing_uninterrupted.pressure
-            @test packing_resumed.fraction_packing == packing_uninterrupted.fraction_packing
-            @test packing_resumed.contacts_number_per_particle ==
-                  packing_uninterrupted.contacts_number_per_particle
-            @test packing_resumed.strain_step_final ==
-                  packing_uninterrupted.strain_step_final
-            @test packing_resumed.contacts_table.overlaps ==
-                  packing_uninterrupted.contacts_table.overlaps
-            @test packing_resumed.contacts_table.forces_normal ==
-                  packing_uninterrupted.contacts_table.forces_normal
-            @test packing_resumed.contacts_table.forces_tangential ==
-                  packing_uninterrupted.contacts_table.forces_tangential
-            @test packing_resumed.contacts_table.is_sliding ==
-                  packing_uninterrupted.contacts_table.is_sliding
+            @test isempty(find_fields_different(packing_resumed, packing_uninterrupted))
             return packing_uninterrupted, packing_resumed
         end
         compare_restart_bitwise("frictionless")
@@ -1696,6 +1719,99 @@ end
     @test error_format isa ArgumentError &&
           occursin("softpack-1", sprint(showerror, error_format)) &&
           occursin(SoftPack.RESTART_FORMAT, sprint(showerror, error_format))
+end
+
+"""
+    test_restarts_exact(; fractions_stop = (0.15, 0.35, 0.5, 0.65, 0.85), keywords...)
+
+Run `pack` with `keywords` to convergence, then for each fraction stop a run of the same
+settings at that fraction of the converged step count, continue it from the restart file
+the stopped run wrote, and test that every field equals the uninterrupted packing.
+"""
+function test_restarts_exact(; fractions_stop = (0.15, 0.35, 0.5, 0.65, 0.85), keywords...)
+    packing_uninterrupted = pack(; keywords..., steps_number_max = 400_000)
+    @test packing_uninterrupted.converged
+    for fraction_stop in fractions_stop
+        steps_number_stop = floor(Int, fraction_stop * packing_uninterrupted.steps_number)
+        path = joinpath(mktempdir(), "restart.h5")
+        # the stopped run warns that it did not converge, which is expected here
+        Test.collect_test_logs() do
+            pack(; keywords..., steps_number_max = steps_number_stop,
+                 restart_file = RestartFile(path; every = 10^6))
+        end
+        packing_resumed = pack(restart_packing = path, steps_number_max = 400_000)
+        @test isempty(find_fields_different(packing_resumed, packing_uninterrupted))
+    end
+end
+
+@testset "a restart repeats a frictional run exactly (§6)" begin
+    # two runs of the same settings are compared, so the packings may be small and loose
+    settings_common = (particles_number = 64, tolerance_pressure = 1e-2,
+                       convergence_criteria = RelativeForce(tolerance_force = 1e-5))
+    test_restarts_exact(; settings_common...,
+                        friction_model = CundallStrack(coefficient_friction = 0.3),
+                        seed = 2)
+    test_restarts_exact(; settings_common...,
+                        friction_model = CundallStrack(coefficient_friction = 0.3),
+                        seed = 2, dimension = 3)
+    test_restarts_exact(; settings_common..., law_contact = Hertzian(),
+                        friction_model = Mindlin(), seed = 3, dimension = 3)
+    # frictional walls carry springs and sliding flags of their own
+    test_restarts_exact(; settings_common..., boundary = Walls(),
+                        friction_model = CundallStrack(coefficient_friction = 0.3),
+                        seed = 2)
+    test_restarts_exact(; settings_common..., boundary = Walls(), law_contact = Hertzian(),
+                        friction_model = Mindlin(), seed = 5)
+    test_restarts_exact(; settings_common..., boundary = Walls(),
+                        friction_model = CundallStrack(coefficient_friction = 0.3),
+                        seed = 3, dimension = 3)
+end
+
+@testset "a restart is exact with each integrator, and twice in a row (§6, §8)" begin
+    settings_common = (particles_number = 24, tolerance_pressure = 0.05,
+                       convergence_criteria = RelativeForce(tolerance_force = 1e-3),
+                       friction_model = CundallStrack(coefficient_friction = 0.3))
+    test_restarts_exact(; settings_common...,
+                        algorithm = DampedDynamics(integrator = :lagged_velocity_verlet),
+                        seed = 1)
+    test_restarts_exact(; settings_common...,
+                        algorithm = DampedDynamics(integrator = :lagged_velocity_verlet),
+                        boundary = Walls(), seed = 2)
+    test_restarts_exact(; settings_common...,
+                        algorithm = DampedDynamics(integrator = :semi_implicit_euler),
+                        seed = 5)
+    test_restarts_exact(; settings_common...,
+                        algorithm = DampedDynamics(integrator = :semi_implicit_euler),
+                        boundary = Walls(), seed = 2)
+    # the centered form solves a linear system at every step, so it gets fewer particles
+    # and stops
+    test_restarts_exact(; settings_common...,
+                        algorithm = DampedDynamics(
+                            integrator = :centered_velocity_verlet),
+                        seed = 3, particles_number = 12, fractions_stop = (0.5, 0.85))
+    test_restarts_exact(; settings_common...,
+                        algorithm = DampedDynamics(
+                            integrator = :centered_velocity_verlet),
+                        boundary = Walls(), seed = 4, particles_number = 12,
+                        fractions_stop = (0.5, 0.85))
+    # a run stopped twice, as a long cluster job is: the second restart file is written by
+    # a run that already resumed from the first
+    packing_uninterrupted = pack(; settings_common...,
+                                 algorithm = DampedDynamics(
+                                     integrator = :lagged_velocity_verlet),
+                                 boundary = Walls(), seed = 2, steps_number_max = 400_000)
+    steps_number_stop = packing_uninterrupted.steps_number ÷ 3
+    path = joinpath(mktempdir(), "restart.h5")
+    # both stopped runs warn that they did not converge, which is expected here
+    Test.collect_test_logs() do
+        pack(; settings_common...,
+             algorithm = DampedDynamics(integrator = :lagged_velocity_verlet),
+             boundary = Walls(), seed = 2, steps_number_max = steps_number_stop,
+             restart_file = RestartFile(path; every = 10^6))
+        pack(restart_packing = path, steps_number_max = steps_number_stop)
+    end
+    packing_resumed = pack(restart_packing = path, steps_number_max = 400_000)
+    @test isempty(find_fields_different(packing_resumed, packing_uninterrupted))
 end
 
 @testset "wall friction, a movie with no frame and the damping cap run (§7, §12)" begin
