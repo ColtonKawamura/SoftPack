@@ -62,11 +62,20 @@ function resume_packing(keywords)
     control = RunControl(copy(system.positions), system.length_box_side, parameters;
                          index_step = control_previous.index_step, timestep = timestep)
     control.compression_state = control_previous.compression_state
+    context = build_convergence_context(parameters, system, timestep)
+    # The file says whether its run had finished. With the same tolerances that answer still
+    # holds, and evaluating the forces here would change the friction springs.
+    is_tolerance_kept =
+        parameters.convergence_criteria == parameters_stored.convergence_criteria &&
+        parameters.tolerance_pressure == parameters_stored.tolerance_pressure
+    if is_tolerance_kept && !results_previous.converged
+        outcome = compress_to_target!(system, parameters, control, timestep, context)
+        return finish_packing(system, parameters, control, outcome, timestep, time_started)
+    end
     evaluate_forces!(system)
     pressure = compute_pressure_contact(system.contacts_table, system.length_box_side,
                                         parameters.dimension)
     pressure_band = parameters.tolerance_pressure * parameters.target.pressure_target
-    context = build_convergence_context(parameters, system, timestep)
     state = build_run_state(system, pressure, control.index_step, parameters)
     outcome = if abs(pressure - parameters.target.pressure_target) <= pressure_band &&
                  is_converged(parameters.convergence_criteria, state, context)
