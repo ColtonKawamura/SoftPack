@@ -312,29 +312,33 @@ function add_pair_contacts!(system::ParticleSystem{Dimension}, neighbors_list,
         if system.friction_model !== nothing
             stiffness_tangential = compute_stiffness_tangential(system.friction_model,
                                                                 stiffness_normal, Dimension)
-            spring_tangential =
+            displacement_spring_tangential =
                 project_onto_plane(neighbors_list.springs_tangential[index_pair], normal)
             displacement_relative = displacements_since_last[index_first] -
                                     displacements_since_last[index_second]
-            displacement_tangential =
+            displacement_tangential_since_last =
                 project_onto_plane(displacement_relative, normal) +
                 cross_spin_with_position(rotations_since_last[index_first],
                                          vector_arm_first) -
                 cross_spin_with_position(rotations_since_last[index_second],
                                          vector_arm_second)
-            spring_tangential += displacement_tangential
-            length_spring = sqrt(dot_in_order(spring_tangential, spring_tangential))
+            displacement_spring_tangential += displacement_tangential_since_last
+            length_spring_tangential =
+                sqrt(dot_in_order(displacement_spring_tangential,
+                                  displacement_spring_tangential))
             force_tangential_max = system.friction_model.coefficient_friction * force_normal
-            if stiffness_tangential * length_spring > force_tangential_max &&
-               length_spring > 0
-                spring_tangential *=
-                    force_tangential_max / (stiffness_tangential * length_spring)
+            if stiffness_tangential * length_spring_tangential >
+               force_tangential_max &&
+               length_spring_tangential > 0
+                displacement_spring_tangential *=
+                    force_tangential_max /
+                    (stiffness_tangential * length_spring_tangential)
                 neighbors_list.is_sliding[index_pair] = true
             else
                 neighbors_list.is_sliding[index_pair] = false
             end
-            neighbors_list.springs_tangential[index_pair] = spring_tangential
-            force_tangential = -stiffness_tangential * spring_tangential
+            neighbors_list.springs_tangential[index_pair] = displacement_spring_tangential
+            force_tangential = -stiffness_tangential * displacement_spring_tangential
             forces[index_first] += force_tangential
             forces[index_second] -= force_tangential
             torques[index_first] += cross_position_with_force(vector_arm_first,
@@ -489,28 +493,33 @@ function add_wall_contacts!(
                 if has_wall_friction(system)
                     stiffness_tangential = compute_stiffness_tangential(
                         system.friction_model, stiffness_normal, Dimension)
-                    spring_tangential = project_onto_plane(
+                    displacement_spring_tangential = project_onto_plane(
                         system.springs_wall_tangential[index_wall, index_particle], normal)
-                    displacement_tangential =
+                    displacement_tangential_since_last =
                         project_onto_plane(displacements_since_last[index_particle],
                                            normal) +
                         cross_spin_with_position(rotations_since_last[index_particle],
                                                  vector_arm)
-                    spring_tangential += displacement_tangential
-                    length_spring = sqrt(dot_in_order(spring_tangential, spring_tangential))
+                    displacement_spring_tangential += displacement_tangential_since_last
+                    length_spring_tangential =
+                        sqrt(dot_in_order(displacement_spring_tangential,
+                                          displacement_spring_tangential))
                     force_tangential_max =
                         system.friction_model.coefficient_friction * force_normal
-                    if stiffness_tangential * length_spring > force_tangential_max &&
-                       length_spring > 0
-                        spring_tangential *=
-                            force_tangential_max / (stiffness_tangential * length_spring)
+                    if stiffness_tangential * length_spring_tangential >
+                       force_tangential_max &&
+                       length_spring_tangential > 0
+                        displacement_spring_tangential *=
+                            force_tangential_max /
+                            (stiffness_tangential * length_spring_tangential)
                         system.is_wall_sliding[index_wall, index_particle] = true
                     else
                         system.is_wall_sliding[index_wall, index_particle] = false
                     end
                     system.springs_wall_tangential[index_wall, index_particle] =
-                        spring_tangential
-                    force_tangential = -stiffness_tangential * spring_tangential
+                        displacement_spring_tangential
+                    force_tangential =
+                        -stiffness_tangential * displacement_spring_tangential
                     system.forces[index_particle] += force_tangential
                     system.torques[index_particle] +=
                         cross_position_with_force(vector_arm, force_tangential)
